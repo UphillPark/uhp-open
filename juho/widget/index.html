@@ -260,6 +260,7 @@ body.present #side .gallery{grid-template-columns:repeat(var(--gcols,2),minmax(0
 </section>
 <section id="side">
   <h2>후보 (고정 규칙 통과, 점수 순)</h2>
+  <div class="row layers" id="miniDet"><b>평면 디테일</b><label><input type="checkbox" id="mD_wall"> 2라인 도면</label><label><input type="checkbox" id="mD_furn"> 문 · 가구</label><label><input type="checkbox" id="mD_walk"> 동선</label><label><input type="checkbox" id="mD_vga"> 시선 (VGA connectivity)</label></div>
   <div class="cands" id="cands"></div>
   <h2 style="margin-top:12px" title="타입·면적, 위치, 코어 홀 위치만 고정. 베이 수·폭, 존 깊이, 발코니 깊이, 대피공간 방식이 함께 바뀜. 통과 안이 없는 조합은 건너뜀">자유 랜덤 (타입·면적·위치·코어만 고정)</h2>
   <div class="row">
@@ -574,6 +575,7 @@ function balconyDraw(bal,built,X,Y,P,R,scale,W,D,prm){
 }
 function planSVG(c,res,an,anim,opt){
   opt=opt||{}; anim=anim||null;
+  var DET=opt.det||null, ON=DET?function(k){return !!({L_furn:DET.furn,L_walk:DET.walk,L_vga:DET.vga})[k];}:on;
   var W=c.W, D=c.D, pad=opt.pad===undefined?48:opt.pad, maxW=opt.maxW||700, maxH=opt.maxH||440;
   var bal=c.balcony||null, ex={SIDE_L:0,SIDE_R:0,FRONT:0,REAR:0}, built=[];
   if(bal) bal.balconies.forEach(function(B,bi){ (B.runs||[]).forEach(function(R_){ built.push({bi:bi,face:B.face,depth:B.depth,span:R_.span,rect:R_.rect,clear:R_.clear,ends:R_.ends,off:B.off}); }); });
@@ -598,12 +600,12 @@ function planSVG(c,res,an,anim,opt){
     c.skew.open_wedges.forEach(function(wg){ o.push(poly(wg.poly,"#e3eedb",' stroke="#7c9a6b" stroke-width="'+LW.glass+'" stroke-dasharray="3 2"')); });
     var ln=c.skew.line; o.push('<line x1="'+X(ln[0]).toFixed(1)+'" y1="'+Y(ln[1]).toFixed(1)+'" x2="'+X(ln[2]).toFixed(1)+'" y2="'+Y(ln[3]).toFixed(1)+'" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="6 3"/>'); }
   c.rooms.forEach(function(r){ (r.clear&&r.clear.length?r.clear:r.rects).forEach(function(q){ o.push(R(q,KIND_FILL[r.kind]||"#eee")); }); });
-  if(opt.mini){ var mk0=wallMask(c,res,0.05); o.push('<g fill="#444">'+[1,2,3,4].map(function(k){return maskRuns(mk0,X,Y,scale,k);}).join("")+'</g>'); return {w:w,h:h,body:o.join("")}; }
+  if(opt.mini&&!(DET&&DET.wall)){ var mk0=wallMask(c,res,0.05); o.push('<g fill="#444">'+[1,2,3,4].map(function(k){return maskRuns(mk0,X,Y,scale,k);}).join("")+'</g>'); if(!DET) return {w:w,h:h,body:o.join("")}; }
   var g=an?an.grid:0, half=g*scale/2;
   /* VGA heatmap (eye-height graph) */
-  var showVga=an&&(on("L_vga")||(anim&&anim.type==="vis"&&anim.t>0.5));
+  var showVga=an&&(ON("L_vga")||(anim&&anim.type==="vis"&&anim.t>0.5));
   if(showVga){
-    var key=$("vgaMetric").value, vals=an[key], rg=rangeOf(vals), alpha=(anim&&anim.type==="vis")?Math.min(1,(anim.t-0.5)*2):1;
+    var key=DET?"connectivity":$("vgaMetric").value, vals=an[key], rg=rangeOf(vals), alpha=(anim&&anim.type==="vis")?Math.min(1,(anim.t-0.5)*2):1;
     if(rg) an.cells.forEach(function(cl,i){ var v=vals[i]; if(v===null) return; var t=rg[1]>rg[0]?(v-rg[0])/(rg[1]-rg[0]):0.5;
       o.push('<rect x="'+(X(cl[0])-half).toFixed(1)+'" y="'+(Y(cl[1])-half).toFixed(1)+'" width="'+(2*half).toFixed(1)+'" height="'+(2*half).toFixed(1)+'" fill="'+spectral(t)+'" opacity="'+(0.85*alpha).toFixed(2)+'"/>'); });
   }
@@ -614,19 +616,20 @@ function planSVG(c,res,an,anim,opt){
       o.push('<rect x="'+(X(cl[0])-half).toFixed(1)+'" y="'+(Y(cl[1])-half).toFixed(1)+'" width="'+(2*half).toFixed(1)+'" height="'+(2*half).toFixed(1)+'" fill="'+spectral(1-v/mx)+'" opacity="0.55"/>'); });
   }
   /* isovist of the entrance */
-  if(an&&((on("L_diag")&&!anim)||(anim&&anim.type==="vis"&&anim.t<=0.5))){
+  if(an&&((ON("L_diag")&&!anim)||(anim&&anim.type==="vis"&&anim.t<=0.5))){
     var ia=anim?Math.min(1,anim.t*2):1;
     an.isovist.forEach(function(i){ var cl=an.cells[i]; o.push('<rect x="'+(X(cl[0])-half).toFixed(1)+'" y="'+(Y(cl[1])-half).toFixed(1)+'" width="'+(2*half).toFixed(1)+'" height="'+(2*half).toFixed(1)+'" fill="#ffd54a" opacity="'+(0.45*ia).toFixed(2)+'"/>'); });
   }
   /* furniture under the cut walls: Ciriani white (architecture) / grey (furniture) as drawing blocks */
-  if(on("L_furn")) (c.furniture||[]).forEach(function(it){ o.push(furnitureBlock(it,X,Y,scale)); });
+  if(ON("L_furn")) (c.furniture||[]).forEach(function(it){ o.push(furnitureBlock(it,X,Y,scale)); });
   /* cut walls: poche hatch by wall type, openings cut out, one continuous outline at cut-line weight */
-  var mk=wallMask(c,res,0.025);
+  var two=!DET||DET.wall;
+  if(two){ var mk=wallMask(c,res,0.025);
   o.push('<g fill="url(#hExt)">'+maskRuns(mk,X,Y,scale,1)+'</g><g fill="url(#hParty)">'+maskRuns(mk,X,Y,scale,2)+'</g><g fill="url(#hCore)">'+maskRuns(mk,X,Y,scale,3)+'</g><g fill="#ffffff">'+maskRuns(mk,X,Y,scale,4)+'</g>');
-  o.push('<path d="'+maskOutline(mk,X,Y)+'" fill="none" stroke="'+INK+'" stroke-width="'+LW.cut+'" stroke-linecap="square"/>');
+  o.push('<path d="'+maskOutline(mk,X,Y)+'" fill="none" stroke="'+INK+'" stroke-width="'+LW.cut+'" stroke-linecap="square"/>'); }
   function seg2(a,b,wgt,extra){ return '<line x1="'+X(a[0]).toFixed(1)+'" y1="'+Y(a[1]).toFixed(1)+'" x2="'+X(b[0]).toFixed(1)+'" y2="'+Y(b[1]).toFixed(1)+'" stroke="'+INK+'" stroke-width="'+wgt+'"'+(extra||'')+'/>'; }
   /* window block: frame faces + double glass line inside the wall thickness */
-  (c.windows||[]).forEach(function(wn){
+  if(two) (c.windows||[]).forEach(function(wn){
     var s=wn.seg, t=res.params.walls.exterior, vert=Math.abs(s[2]-s[0])<1e-6;
     [[-t/2,LW.frame],[t/2,LW.frame],[-0.03,LW.glass],[0.03,LW.glass]].forEach(function(of){
       var a=vert?[s[0]+of[0],s[1]]:[s[0],s[1]+of[0]], b=vert?[s[2]+of[0],s[3]]:[s[2],s[3]+of[0]]; o.push(seg2(a,b,of[1])); });
@@ -646,20 +649,20 @@ function planSVG(c,res,an,anim,opt){
     o.push('<path d="M'+P(F2)+' A'+(d.w*scale).toFixed(1)+','+(d.w*scale).toFixed(1)+' 0 0 '+sweep+' '+P(L)+'" fill="none" stroke="'+INK+'" stroke-width="'+LW.swing+'"/>');
     if(outward) o.push(seg2(A,B,LW.frame,' stroke-dasharray="4 2"'));
   }
-  (c.doors||[]).forEach(function(d){ doorDraw(d,d.b,false); });
-  if(bal) o.push(balconyDraw(bal,built,X,Y,P,R,scale,W,D,res.params));
+  if(!DET||DET.furn) (c.doors||[]).forEach(function(d){ doorDraw(d,d.b,false); });
+  if(bal&&two) o.push(balconyDraw(bal,built,X,Y,P,R,scale,W,D,res.params));
   if(c.expansion&&c.expansion.applied&&!opt.mini) c.expansion.fire_board.forEach(function(f){   // 고시 4조: 방화판·방화유리창 0.9 m at the new slab edge
     var sg=f.seg, dy=(f.face==="FRONT"?-1:1)*(0.15+(res.params.walls.exterior/2));
     o.push('<line x1="'+X(sg[0]).toFixed(1)+'" y1="'+Y(sg[1]+dy).toFixed(1)+'" x2="'+X(sg[2]).toFixed(1)+'" y2="'+Y(sg[3]+dy).toFixed(1)+'" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 3"'+(f.required?'':' opacity="0.35"')+'><title>방화판·방화유리창 '+FIRE_BOARD_H.toFixed(2)+' m (고시 4조)</title></line>');
   });
-  if(c.front_door) doorDraw(c.front_door,c.front_door.b,true);
+  if(c.front_door&&(!DET||DET.furn)) doorDraw(c.front_door,c.front_door.b,true);
   var cent={};
   c.rooms.forEach(function(r){ var q=(r.clear&&r.clear.length?r.clear:r.rects).slice().sort(function(a,b){return (b[2]-b[0])*(b[3]-b[1])-(a[2]-a[0])*(a[3]-a[1]);})[0]; cent[r.id]=[X((q[0]+q[2])/2),Y((q[1]+q[3])/2)]; });
-  if(on("showGraph")) c.edges.forEach(function(e){ var a=cent[e.a], b=cent[e.b];
+  if(ON("showGraph")) c.edges.forEach(function(e){ var a=cent[e.a], b=cent[e.b];
     o.push('<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="#c0392b" stroke-width="1.2" opacity="0.7"'+(e.kind==="door"?' stroke-dasharray="5 4"':'')+'/>'); });
   /* walking paths */
   function poly(pts,stroke,width,extra){ return '<polyline points="'+pts.map(P).join(" ")+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round"'+(extra||'')+'/>'; }
-  if(an&&(on("L_walk")||(anim&&anim.type==="walk"))){
+  if(an&&(ON("L_walk")||(anim&&anim.type==="walk"))){
     var lim2=Infinity;
     if(anim&&anim.type==="walk"){ var m2=0; an.walk_dist.forEach(function(v){ if(v!==null&&v>m2) m2=v; }); lim2=anim.t*m2; }
     Object.keys(an.paths).forEach(function(lab){
@@ -672,7 +675,7 @@ function planSVG(c,res,an,anim,opt){
     if(an.start) o.push('<circle cx="'+X(an.start[0]).toFixed(1)+'" cy="'+Y(an.start[1]).toFixed(1)+'" r="5" fill="none" stroke="#e67e22" stroke-width="2"/>');
   }
   /* air path */
-  if(an&&(on("L_air")||(anim&&anim.type==="air"))){
+  if(an&&(ON("L_air")||(anim&&anim.type==="air"))){
     ["A","B"].forEach(function(k){ var a=an.air[k]; if(!a||!a.path.length) return;
       o.push(poly(a.path,k==="A"?"#2e86de":"#16a085",2.4,' stroke-dasharray="7 4" marker-end="url(#arr)" opacity="0.9"'));
       if(anim&&anim.type==="air"){
@@ -684,17 +687,17 @@ function planSVG(c,res,an,anim,opt){
     });
   }
   /* longest sight line in living+kitchen */
-  if(an&&on("L_diag")&&an.diagonal.a){ o.push('<line x1="'+X(an.diagonal.a[0]).toFixed(1)+'" y1="'+Y(an.diagonal.a[1]).toFixed(1)+'" x2="'+X(an.diagonal.b[0]).toFixed(1)+'" y2="'+Y(an.diagonal.b[1]).toFixed(1)+'" stroke="#8e44ad" stroke-width="2.4"/>');
+  if(an&&ON("L_diag")&&an.diagonal.a){ o.push('<line x1="'+X(an.diagonal.a[0]).toFixed(1)+'" y1="'+Y(an.diagonal.a[1]).toFixed(1)+'" x2="'+X(an.diagonal.b[0]).toFixed(1)+'" y2="'+Y(an.diagonal.b[1]).toFixed(1)+'" stroke="#8e44ad" stroke-width="2.4"/>');
     o.push('<text x="'+X((an.diagonal.a[0]+an.diagonal.b[0])/2).toFixed(1)+'" y="'+(Y((an.diagonal.a[1]+an.diagonal.b[1])/2)-6).toFixed(1)+'" font-size="10" fill="#8e44ad" text-anchor="middle">'+an.diagonal.m.toFixed(2)+' m</text>'); }
-  c.rooms.forEach(function(r){ var p=cent[r.id];
+  if(!opt.mini) c.rooms.forEach(function(r){ var p=cent[r.id];
     o.push('<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-3).toFixed(1)+'" font-size="12" text-anchor="middle" fill="#1d1d1b" stroke="#fff" stroke-width="3" paint-order="stroke">'+r.name+'</text>');
     o.push('<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+11).toFixed(1)+'" font-size="10" text-anchor="middle" fill="#444" stroke="#fff" stroke-width="3" paint-order="stroke">'+(r.clear_area===null?r.area:r.clear_area).toFixed(1)+'㎡</text>');
-    if(an&&on("L_walk")&&!anim&&an.walk[r.name]!==undefined&&an.walk[r.name]!==null) o.push('<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+23).toFixed(1)+'" font-size="9" text-anchor="middle" fill="#a04000" stroke="#fff" stroke-width="3" paint-order="stroke">보행 '+an.walk[r.name].toFixed(1)+'m</text>'); });
+    if(an&&ON("L_walk")&&!anim&&an.walk[r.name]!==undefined&&an.walk[r.name]!==null) o.push('<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+23).toFixed(1)+'" font-size="9" text-anchor="middle" fill="#a04000" stroke="#fff" stroke-width="3" paint-order="stroke">보행 '+an.walk[r.name].toFixed(1)+'m</text>'); });
   var oF=0.45+ex.FRONT, oB=0.45+ex.REAR, oL=0.45+ex.SIDE_L, oR=0.45+ex.SIDE_R, side={FRONT:[[0,-oF],[W,-oF]],REAR:[[0,D+oB],[W,D+oB]],SIDE_L:[[-oL,0],[-oL,D]],SIDE_R:[[W+oR,0],[W+oR,D]]};
   OPEN_FACES[res.params.position].forEach(function(f){ var s=side[f];
     o.push('<line x1="'+X(s[0][0]).toFixed(1)+'" y1="'+Y(s[0][1]).toFixed(1)+'" x2="'+X(s[1][0]).toFixed(1)+'" y2="'+Y(s[1][1]).toFixed(1)+'" stroke="'+accent+'" stroke-width="3" opacity="0.8"/>'); });
   if(anim&&anim.caption) o.push('<text x="'+pad+'" y="22" font-size="15" font-weight="700" fill="'+ink+'">'+anim.caption+'</text>');
-  o.push('<text x="'+pad+'" y="'+(h-8)+'" font-size="12" fill="'+ink+'">전면 ↓ · 벽 중심선 '+W.toFixed(2)+' × '+D.toFixed(2)+' m · 전용 '+(c.scores?c.scores.area_exclusive.toFixed(2):'-')+' ㎡ · '+c.columns.join(" | ")+'</text>');
+  if(!opt.mini) o.push('<text x="'+pad+'" y="'+(h-8)+'" font-size="12" fill="'+ink+'">전면 ↓ · 벽 중심선 '+W.toFixed(2)+' × '+D.toFixed(2)+' m · 전용 '+(c.scores?c.scores.area_exclusive.toFixed(2):'-')+' ㎡ · '+c.columns.join(" | ")+'</text>');
   return {w:w,h:h,body:o.join("")};
 }
 function jgSVG(c){
@@ -815,6 +818,7 @@ function setView(){ $("viewPlan").classList.toggle("on",view==="plan"); $("viewJ
 var resizeT=null; window.addEventListener("resize",function(){ clearTimeout(resizeT); resizeT=setTimeout(renderPlan,120); });
 $("viewPlan").addEventListener("click",function(){ view="plan"; setView(); renderPlan(); });
 $("viewJG").addEventListener("click",function(){ stopAnim(); view="jg"; setView(); renderPlan(); });
+["mD_wall","mD_furn","mD_walk","mD_vga"].forEach(function(k){ var v=localStorage.getItem("juho."+k); if(v!==null) $(k).checked=v==="1"; $(k).addEventListener("change",function(){ localStorage.setItem("juho."+k,$(k).checked?"1":""); redrawMinis(); }); });
 ["L_furn","L_walk","L_vga","L_air","L_diag","showGraph","vgaMetric"].forEach(function(k){ $(k).addEventListener("change",renderPlan); });
 $("animWalk").addEventListener("click",function(){ playAnim("walk",3200,"동선: 현관에서 퍼져나가는 보행 거리 (가구를 돌아가는 최단 경로)"); });
 $("animAir").addEventListener("click",function(){ playAnim("air",4000,"바람길: 거실·주방 창 → 열린 문·개구부 → 반대편 창"); });
@@ -825,6 +829,16 @@ $("animShow").addEventListener("click",function(){
   next();
 });
 function freeKey(){ var q=params(); return JSON.stringify([q.type,q.position,q.core]); }
+/* candidate-tab thumbnails: optional plan detail (2-line walls, doors+furniture, walk, VGA connectivity) */
+var MINIS=[];
+function miniDet(){ var d={wall:$("mD_wall").checked,furn:$("mD_furn").checked,walk:$("mD_walk").checked,vga:$("mD_vga").checked}; return (d.wall||d.furn||d.walk||d.vga)?d:null; }
+function miniSVG(c,res){
+  var d=miniDet(), an=null;
+  if(d&&(d.walk||d.vga)){ try{ if(!c._an){ var ev=evaluate(c.columns,res.params,true); c._an=analyse(ev._state,res.params); } an=c._an; }catch(e){ an=null; } }
+  return planSVG(c,res,an,null,d?{mini:true,det:d,pad:8,maxW:420,maxH:280}:{mini:true,pad:4,maxW:140,maxH:90});
+}
+function miniHTML(m){ return '<svg viewBox="0 0 '+m.w.toFixed(0)+' '+m.h.toFixed(0)+'">'+m.body+'</svg>'; }
+function redrawMinis(){ MINIS=MINIS.filter(function(x){return x.el.isConnected;}); MINIS.forEach(function(x){ var sv=x.el.querySelector("svg"); if(sv) sv.outerHTML=miniHTML(miniSVG(x.c,x.res)); }); }
 function galleryKey(){ var q=params(); delete q.bay_widths; delete q.depths; delete q.columns; delete q.top; return JSON.stringify(q); }
 function runGallery(seed){
   state.galKey=galleryKey();
@@ -833,7 +847,7 @@ function runGallery(seed){
   function one(){
     if(n>=12) return;
     var r=explore(base,s,1,spread)[0], card=document.createElement("div"); card.className="card";
-    var best=r._best, mini=best?planSVG(best,{params:normalise(sampleParams(base,s,spread))},null,null,{mini:true,pad:4,maxW:140,maxH:90}):null;
+    var best=r._best, gres={params:normalise(sampleParams(base,s,spread))}, mini=best?miniSVG(best,gres):null; if(best) MINIS.push({el:card,c:best,res:gres});
     card.innerHTML=(mini?'<svg viewBox="0 0 '+mini.w.toFixed(0)+' '+mini.h.toFixed(0)+'">'+mini.body+'</svg>':'<div style="height:60px;display:flex;align-items:center;justify-content:center;color:var(--bad)">통과 안 없음</div>')+
       '<div><b>시드 '+r.seed+'</b> · 통과 '+r.n_passed+(best?' · 전용 '+r.area_exclusive.toFixed(1)+'㎡ · ⚠'+r.soft:'')+'</div><div style="color:var(--sub)">'+r.bay_widths.map(function(v){return v.toFixed(2);}).join("/")+' · F'+r.depths[0].toFixed(2)+' R'+r.depths[2].toFixed(2)+'</div>';
     (function(rr){ card.addEventListener("click",function(){
@@ -861,7 +875,7 @@ function runFree(seed){
     var r=freeExplore(base,s,k,1,1)[0]; tried++; s++;
     if(r){
       var card=document.createElement("div"), best=r._best; card.className="card";
-      var mini=planSVG(best,{params:normalise(r._q)},null,null,{mini:true,pad:4,maxW:140,maxH:90});
+      var fres={params:normalise(r._q)}, mini=miniSVG(best,fres); MINIS.push({el:card,c:best,res:fres});
       card.innerHTML='<svg viewBox="0 0 '+mini.w.toFixed(0)+' '+mini.h.toFixed(0)+'">'+mini.body+'</svg>'+
         '<div><b>시드 '+r.seed+'</b> · '+r.params.bay_widths.length+'베이 · 통과 '+r.n_passed+' · ⚠'+r.soft+'</div>'+
         '<div style="color:var(--sub)">'+r.params.bay_widths.map(function(v){return v.toFixed(2);}).join("/")+' · 깊이 '+sum(r.frame.depths).toFixed(2)+' · 발코니 '+r.params.balcony.depth.toFixed(2)+' · '+r.params.balcony.refuge+'</div>';
