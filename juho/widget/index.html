@@ -27,7 +27,7 @@ header{display:flex;align-items:baseline;gap:12px;padding:6px 14px;border-bottom
 header .sub{overflow:hidden;text-overflow:ellipsis}
 header h1{font-size:17px;margin:0}
 header .sub{color:var(--sub);font-size:12px}
-header button{margin-left:auto}
+header button{margin-left:0} header #present{margin-left:auto}
 main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr) 320px 340px;grid-template-areas:"ctl view side rul";gap:10px;padding:10px 12px}
 section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0;min-height:0;overflow:auto}
 #controls{grid-area:ctl} #rules{grid-area:rul} #side{grid-area:side}
@@ -119,13 +119,26 @@ table{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
 .soft{color:var(--ink)}
 pre{border-radius:0;border:1px solid var(--line);background:var(--panel)}
 .scale i{border-radius:0}
+
+/* ---- column resize + presentation mode (1:1) ---- */
+main{position:relative}
+.gut{position:absolute;top:0;bottom:0;width:9px;margin-left:-5px;cursor:col-resize;z-index:20}
+.gut:hover,.gut.drag{background:linear-gradient(90deg,transparent 4px,var(--ink) 4px,var(--ink) 5px,transparent 5px)}
+body.dragging{cursor:col-resize;user-select:none}
+#presentBar{display:none;gap:4px;margin-left:12px}
+body.present #presentBar{display:inline-flex}
+body.present main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"view pane"!important}
+body.present main>section:not(#view):not(.pane){display:none}
+body.present #controls.pane,body.present #side.pane,body.present #rules.pane{display:block;grid-area:pane;border-right:0}
+body.present .gut{display:none}
+@media (max-width:1000px){.gut{display:none} body.present main{display:grid;height:auto}}
 </style>
 </head>
 <body>
 <header>
   <h1>이상주호 유닛 에디터</h1>
   <span class="sub">juho-unit-plan engine v0.7 · 레시피 문법(306열) · 사례 재현표 · 모서리·코어당 3–4세대 · 단지 각도(쐐기 발코니) · 계단형 구조벽(G2·G3, G1) · 확장형 토글 · 홀형(비복도) 고정 · 고정 규칙 = 교수님 지침 + 법규 · 가구 = 시리아니 흰색/회색 · 스페이스 신택스 = Turner 2001 / depthmapX 공식</span>
-  <button id="theme">밝게/어둡게</button>
+  <button id="present" class="tab">발표 1:1</button><span id="presentBar"><button class="tab" data-pane="controls">옵션</button><button class="tab" data-pane="side">후보</button><button class="tab" data-pane="rules">규칙 · 지표</button></span><button id="theme" style="margin-left:8px">밝게/어둡게</button>
 </header>
 <main>
 <section id="controls">
@@ -904,6 +917,58 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
   schedule();
 })();
 
+})();
+</script>
+
+<script>
+/* column drag (4-column layout) + presentation mode: plan | one option pane, 1:1 */
+(function(){
+  var main=document.querySelector("main"), KEY="juho.cols", MIN={controls:200,side:220,rules:240}, VIEWMIN=360;
+  var w=JSON.parse(localStorage.getItem(KEY)||"null")||{controls:300,side:320,rules:340};
+  function fourCols(){return window.innerWidth>1500&&!document.body.classList.contains("present");}
+  function apply(){
+    if(fourCols()) main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px";
+    else main.style.gridTemplateColumns="";
+    place(); window.dispatchEvent(new Event("resize"));
+  }
+  var guts=[["controls","view"],["view","side"],["side","rules"]].map(function(pr){var g=document.createElement("div");g.className="gut";g.dataset.l=pr[0];g.dataset.r=pr[1];main.appendChild(g);return g;});
+  function place(){
+    guts.forEach(function(g){
+      var a=document.getElementById(g.dataset.l), show=fourCols();
+      g.style.display=show?"":"none"; if(!show) return;
+      g.style.left=(a.offsetLeft+a.offsetWidth)+"px";
+    });
+  }
+  guts.forEach(function(g){
+    g.addEventListener("pointerdown",function(e){
+      e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add("drag"); document.body.classList.add("dragging");
+      var x0=e.clientX, s0={controls:w.controls,side:w.side,rules:w.rules}, total=main.clientWidth;
+      function move(ev){
+        var dx=ev.clientX-x0, n={controls:s0.controls,side:s0.side,rules:s0.rules};
+        if(g.dataset.l==="controls") n.controls=s0.controls+dx;          // ctl | view
+        else if(g.dataset.l==="view") n.side=s0.side-dx;                 // view | side
+        else { n.side=s0.side+dx; n.rules=s0.rules-dx; }                 // side | rules
+        for(var k in MIN) if(n[k]<MIN[k]) return;
+        if(total-n.controls-n.side-n.rules<VIEWMIN) return;
+        w=n; main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px"; place();
+      }
+      function up(){ g.removeEventListener("pointermove",move); g.removeEventListener("pointerup",up); g.classList.remove("drag"); document.body.classList.remove("dragging");
+        localStorage.setItem(KEY,JSON.stringify(w)); window.dispatchEvent(new Event("resize")); }
+      g.addEventListener("pointermove",move); g.addEventListener("pointerup",up);
+    });
+    g.addEventListener("dblclick",function(){ w={controls:300,side:320,rules:340}; localStorage.removeItem(KEY); apply(); });
+  });
+  /* presentation mode */
+  var pb=document.getElementById("present"), tabs=[].slice.call(document.querySelectorAll("#presentBar [data-pane]")), pane=localStorage.getItem("juho.pane")||"controls";
+  function setPane(id){ pane=id; localStorage.setItem("juho.pane",id);
+    ["controls","side","rules"].forEach(function(k){document.getElementById(k).classList.toggle("pane",k===id);});
+    tabs.forEach(function(t){t.classList.toggle("on",t.dataset.pane===id);}); apply(); }
+  pb.addEventListener("click",function(){ var on=!document.body.classList.contains("present"); document.body.classList.toggle("present",on); pb.classList.toggle("on",on);
+    localStorage.setItem("juho.present",on?"1":""); setPane(pane); });
+  tabs.forEach(function(t){t.addEventListener("click",function(){setPane(t.dataset.pane);});});
+  if(localStorage.getItem("juho.present")){document.body.classList.add("present");pb.classList.add("on");}
+  setPane(pane);
+  window.addEventListener("resize",function(){ if(!document.body.classList.contains("dragging")) { if(fourCols()&&!main.style.gridTemplateColumns) main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px"; if(!fourCols()) main.style.gridTemplateColumns=""; place(); } });
 })();
 </script>
 </body>
