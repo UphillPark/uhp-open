@@ -238,7 +238,7 @@ function start(snap){
 }
 try{
   var A=window.opener&&window.opener.getPortfolioApi&&window.opener.getPortfolioApi();
-  if(A) start(UHP_ISO.snapshot(A)); else boot("core-planner 창을 찾지 못했습니다.");
+  if(A) start(UHP_ISO.snapshot(A)); else fetch("default-snapshot.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(start).catch(function(){boot("core-planner 창을 찾지 못했습니다.");});
 }catch(e){boot("core-planner에서 읽지 못했습니다 ("+e.message+").");}
 }
 
