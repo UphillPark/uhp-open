@@ -154,7 +154,7 @@ body.present #side .gallery{grid-template-columns:repeat(var(--gcols,2),minmax(0
 <header>
   <h1>이상주호 유닛 에디터</h1>
   <span class="sub">juho-unit-plan engine v0.7 · 레시피 문법(306열) · 사례 재현표 · 모서리·코어당 3–4세대 · 단지 각도(쐐기 발코니) · 계단형 구조벽(G2·G3, G1) · 확장형 토글 · 홀형(비복도) 고정 · 고정 규칙 = 교수님 지침 + 법규 · 가구 = 시리아니 흰색/회색 · 스페이스 신택스 = Turner 2001 / depthmapX 공식</span>
-  <button id="four" class="tab">4열</button><button id="present" class="tab">발표 1:1</button><button id="single" class="tab">단일 탭</button><span id="presentBar"><button class="tab" data-pane="view">평면</button><button class="tab" data-pane="controls">옵션</button><button class="tab" data-pane="side">후보</button><button class="tab" data-pane="rules">규칙 · 지표</button><span id="gridCtl">그리드 <button id="gDown" title="열 줄이기">−</button><b id="gN">2×2</b><button id="gUp" title="열 늘리기">+</button></span></span><button id="theme" style="margin-left:8px">밝게/어둡게</button>
+  <button id="four" class="tab">4열</button><button id="present" class="tab">발표 1:1</button><button id="single" class="tab">단일 탭</button><span id="presentBar"><button class="tab" data-pane="view">평면</button><button class="tab" data-pane="controls">옵션</button><button class="tab" data-pane="side">후보</button><button class="tab" data-pane="rules">규칙 · 지표</button><span id="gridCtl">그리드 <button id="gDown" title="열 줄이기">−</button><b id="gN">2×2</b><button id="gUp" title="열 늘리기">+</button></span></span><button id="uiPrint" class="tab" style="margin-left:8px" title="A4·A3 또는 mm 직접 입력으로 화면을 출력">UI 출력</button><button id="theme" style="margin-left:8px">밝게/어둡게</button>
 </header>
 <main>
 <section id="controls">
@@ -299,6 +299,7 @@ body.present #side .gallery{grid-template-columns:repeat(var(--gcols,2),minmax(0
 </main>
 
 <script src="engine.js"></script>
+<script src="../shared/mm-sheet.js"></script>
 
 <script>
 (function () {
@@ -1019,6 +1020,8 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
   fb.addEventListener("click",function(){ document.body.classList.remove("present"); pb.classList.remove("on"); localStorage.setItem("juho.present",""); setSingle(false);
     main.style.gridTemplateColumns=""; setPane(pane); window.dispatchEvent(new Event("resize")); syncFour(); });
   pb.addEventListener("click",syncFour); sb.addEventListener("click",syncFour);
+  document.getElementById("uiPrint").addEventListener("click",function(){ MMSHEET.uiPrint({canvas:function(){return document.getElementById("plan");},canvasLabel:"평면",
+    tabs:[{key:"controls",label:"옵션 (파라미터)",get:function(){return document.getElementById("controls");}},{key:"side",label:"후보",get:function(){return document.getElementById("side");}},{key:"rules",label:"규칙 · 지표",get:function(){return document.getElementById("rules");}}]}); });
   if(localStorage.getItem("juho.single")&&!document.body.classList.contains("present")) setSingle(true);
   setPane(document.body.classList.contains("single")?solo:pane); syncFour();
   window.addEventListener("resize",function(){ if(!document.body.classList.contains("dragging")) { if(fourCols()) main.style.gridTemplateColumns=colsTpl(); if(!fourCols()) main.style.gridTemplateColumns=""; place(); } });

@@ -338,7 +338,93 @@ function mount(cfg){
   return api;
 }
 
-root.MMSHEET={mount:mount,makePDF:makePDF,titleH:titleH,charW:charW,toPNG:toPNG,chartPages:chartPages,tablePages:tablePages,wrap:wrap,wrapML:wrapML,T:T,esc:esc,PT:PT,FONT:FONT};
+
+/* ---------- UI print: print a live widget's canvas (+ one tab) onto a W × H mm page ----------
+   MMSHEET.uiPrint({canvas:()=>Element, tabs:[{key,label,get:()=>Element}], title}) opens a dialog:
+   paper A4/A3 portrait/landscape or manual mm, margin, layout (canvas only | canvas + tab), split ratio. Print = vector PDF via the browser. */
+function uiPrint(cfg){
+  var PX=96/25.4, d=document, $=function(id){return d.getElementById(id);};
+  if(!$("mmu-css")){ var st=d.createElement("style");st.id="mmu-css";st.textContent=
+    "#mmu-dlg{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;font:12px/1.4 Pretendard,'Noto Sans KR',system-ui,sans-serif;color:#111}"+
+    "#mmu-dlg aside{width:260px;background:#fff;padding:14px;overflow:auto;border-right:1px solid #111}#mmu-dlg h3{margin:0 0 10px;font-size:14px}"+
+    "#mmu-dlg label{display:block;margin:10px 0 3px;font-size:11px;color:#555}#mmu-dlg select,#mmu-dlg input{width:100%;font:inherit;padding:4px;border:1px solid #111;border-radius:0;background:#fff;color:#111}"+
+    "#mmu-dlg .row{display:flex;gap:6px}#mmu-dlg .row>*{flex:1}#mmu-dlg button{width:100%;margin-top:10px;padding:8px;font:inherit;border:1px solid #111;background:#fff;color:#111;border-radius:0;cursor:pointer}#mmu-dlg button.k{background:#111;color:#fff}"+
+    "#mmu-dlg main{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}#mmu-dlg .info{margin-top:10px;color:#555}"+
+    "#mmu-pv{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4);transform-origin:0 0}#mmu-wrap{position:relative}"+
+    ".mmu-page{position:relative;overflow:hidden;background:#fff;color:#111}.mmu-box{position:absolute;overflow:hidden}.mmu-box>.mmu-in{transform-origin:0 0;position:absolute;left:0;top:0}"+
+    ".mmu-box svg{display:block}.mmu-cap{position:absolute;font:600 10pt Pretendard,'Noto Sans KR',sans-serif}"+
+    "#mmu-print{display:none}@media print{body>*:not(#mmu-print){display:none!important}#mmu-print{display:block!important}#mmu-print .mmu-page{page-break-after:avoid}}";
+    d.head.appendChild(st); }
+  var dl=d.createElement("div"); dl.id="mmu-dlg";
+  var tabs=cfg.tabs||[];
+  dl.innerHTML='<aside><h3>UI 출력 (mm)</h3>'+
+    '<label>용지</label><select id="mmu-paper"><option value="297x210">A4 가로</option><option value="210x297">A4 세로</option><option value="420x297" selected>A3 가로</option><option value="297x420">A3 세로</option><option value="m">직접 입력 (mm)</option></select>'+
+    '<label>가로 × 세로 (mm)</label><div class="row"><input id="mmu-w" type="number" min="50" value="420"><input id="mmu-h" type="number" min="50" value="297"></div>'+
+    '<label>여백 (mm)</label><input id="mmu-m" type="number" min="0" value="10">'+
+    '<label>구성</label><select id="mmu-lay"><option value="c">캔버스만</option>'+(tabs.length?'<option value="ct" selected>캔버스 + 탭 (2영역)</option>':'')+'</select>'+
+    (tabs.length?'<label>탭</label><select id="mmu-tab">'+tabs.map(function(t){return '<option value="'+t.key+'">'+esc(t.label)+'</option>';}).join("")+'</select>'+
+    '<label>캔버스 비율 (%)</label><input id="mmu-r" type="number" min="30" max="85" step="5" value="62">':'')+
+    '<label class="c2"><input id="mmu-cap" type="checkbox" checked style="width:auto"> 영역 제목 표시</label>'+
+    '<button class="k" id="mmu-go">인쇄 · PDF로 저장</button><button id="mmu-x">닫기</button><div class="info" id="mmu-info"></div>'+
+    '<div class="info">인쇄 창에서 용지 크기를 같은 크기로, 배율 100 % · 여백 없음으로 두면 mm가 맞는다. 화면의 지금 상태(체크·선택)를 그대로 옮긴다.</div></aside>'+
+    '<main><div id="mmu-wrap"><div id="mmu-pv"></div></div></main>';
+  d.body.appendChild(dl);
+  function cloneLive(el){ var c=el.cloneNode(true), a=el.querySelectorAll("input,select,textarea"), b=c.querySelectorAll("input,select,textarea");
+    for(var i=0;i<a.length;i++){ if(a[i].type==="checkbox"||a[i].type==="radio"){ if(a[i].checked) b[i].setAttribute("checked",""); else b[i].removeAttribute("checked"); }
+      else if(a[i].tagName==="SELECT"){ [].forEach.call(b[i].options,function(o,j){ if(j===a[i].selectedIndex) o.setAttribute("selected",""); else o.removeAttribute("selected"); }); }
+      else b[i].setAttribute("value",a[i].value); }
+    [].forEach.call(c.querySelectorAll("[id]"),function(x){x.removeAttribute("id");}); c.removeAttribute("id"); return c; }
+  function box(page,x,y,w,h,node,natW,cap,capOn,flow){
+    var cs=capOn?4.2:0;
+    if(capOn){ var t=d.createElement("div");t.className="mmu-cap";t.style.left=x+"mm";t.style.top=y+"mm";t.textContent=cap;page.appendChild(t); }
+    var b=d.createElement("div");b.className="mmu-box";b.style.cssText="left:"+x+"mm;top:"+(y+cs)+"mm;width:"+w+"mm;height:"+(h-cs)+"mm";
+    var inn=d.createElement("div");inn.className="mmu-in";inn.style.width=natW+"px";inn.appendChild(node);b.appendChild(inn);page.appendChild(b);
+    return function(){
+      if(!flow){ var nh=inn.scrollHeight||1, k=Math.min(w*PX/natW,(h-cs)*PX/nh); inn.style.transform="scale("+k+")"; return k; }
+      var best=null;   // tabs: flow into n newspaper columns, keep the n that gives the largest text
+      for(var n=1;n<=8;n++){ inn.style.width=(n*natW+(n-1)*16)+"px"; inn.style.columnCount=n; inn.style.columnGap="16px"; inn.style.columnFill="auto";
+        var hh=Math.max(1,Math.ceil(node.scrollHeight/n)*1.04+40), ww=n*natW+(n-1)*16, kk=Math.min(w*PX/ww,(h-cs)*PX/hh);
+        inn.style.height=hh+"px"; if(inn.scrollWidth>ww+4) { kk=0; }
+        if(!best||kk>best.k) best={n:n,k:kk,hh:hh,ww:ww}; }
+      inn.style.width=best.ww+"px"; inn.style.columnCount=best.n; inn.style.height=best.hh+"px"; inn.style.transform="scale("+best.k+")"; return best.k; };
+  }
+  function build(){
+    var W=+$("mmu-w").value||420,H=+$("mmu-h").value||297,M=Math.max(0,+$("mmu-m").value||0),lay=$("mmu-lay").value,capOn=$("mmu-cap").checked;
+    var page=d.createElement("div");page.className="mmu-page";page.style.width=W+"mm";page.style.height=H+"mm";
+    var cv=cfg.canvas(), svg=cv.tagName&&cv.tagName.toLowerCase()==="svg"?cv:cv.querySelector("svg"), fits=[];
+    var iw=W-2*M, ih=H-2*M, land=W>=H, g=4, cw=iw, ch=ih, tx=0,ty=0,tw=0,th=0;
+    if(lay==="ct"){ var r=Math.min(85,Math.max(30,+$("mmu-r").value||62))/100;
+      if(land){ cw=(iw-g)*r; tx=M+cw+g; ty=M; tw=iw-g-cw; th=ih; } else { ch=(ih-g)*r; tx=M; ty=M+ch+g; tw=iw; th=ih-g-ch; } }
+    // canvas: vector svg, fit by viewBox
+    var sc=svg.cloneNode(true), vb=(svg.getAttribute("viewBox")||"0 0 "+svg.clientWidth+" "+svg.clientHeight).split(/[\s,]+/).map(Number);
+    sc.removeAttribute("id"); sc.setAttribute("width",vb[2]); sc.setAttribute("height",vb[3]); sc.style.cssText="";
+    fits.push(box(page,M,M,cw,ch,sc,vb[2],cfg.canvasLabel||"캔버스",capOn));
+    if(lay==="ct"){ var t=tabs.filter(function(x){return x.key===$("mmu-tab").value;})[0], el=t.get(), nw=Math.max(260,el.clientWidth||el.offsetWidth||360);
+      var c=cloneLive(el); c.style.cssText="display:block;width:"+nw+"px;height:auto;max-height:none;overflow:visible;position:static;border:0";
+      c.style.cssText+=";column-span:none"; [].forEach.call(c.querySelectorAll("*"),function(x){ if(x.children.length<=3) x.style.breakInside="avoid"; });
+      fits.push(box(page,tx,ty,tw,th,c,nw,t.label,capOn,true)); }
+    return {page:page,fits:fits,W:W,H:H};
+  }
+  var cur=null;
+  function preview(){
+    var pv=$("mmu-pv"); pv.innerHTML=""; cur=build(); pv.appendChild(cur.page);
+    var ks=cur.fits.map(function(f){return f();}), mainEl=dl.querySelector("main"), k=Math.min((mainEl.clientWidth-40)/(cur.W*PX),(mainEl.clientHeight-40)/(cur.H*PX));
+    pv.style.transform="scale("+k+")"; $("mmu-wrap").style.width=(cur.W*PX*k)+"px"; $("mmu-wrap").style.height=(cur.H*PX*k)+"px";
+    $("mmu-info").innerHTML="<b>"+cur.W+" × "+cur.H+" mm</b><br>배율 "+ks.map(function(x){return Math.round(x*100)+"%";}).join(" · ")+(ks.some(function(x){return x<0.45;})?'<br><span style="color:#c00">탭 글자가 작음: 용지를 키우거나 캔버스 비율을 줄이세요</span>':"");
+  }
+  function paper(){ var v=$("mmu-paper").value; if(v!=="m"){ var a=v.split("x"); $("mmu-w").value=a[0]; $("mmu-h").value=a[1]; } preview(); }
+  dl.addEventListener("input",function(e){ if(e.target.id==="mmu-w"||e.target.id==="mmu-h") $("mmu-paper").value="m"; preview(); });
+  $("mmu-paper").addEventListener("change",paper); $("mmu-lay").addEventListener("change",preview); if($("mmu-tab")) $("mmu-tab").addEventListener("change",preview);
+  $("mmu-x").onclick=function(){ dl.remove(); };
+  $("mmu-go").onclick=function(){
+    var pr=$("mmu-print")||d.body.appendChild(Object.assign(d.createElement("div"),{id:"mmu-print"})), ps=$("mmu-page-css")||d.head.appendChild(Object.assign(d.createElement("style"),{id:"mmu-page-css"}));
+    pr.innerHTML=""; var b=build(); pr.appendChild(b.page); pr.style.display="block"; b.fits.forEach(function(f){f();}); pr.style.display="";
+    ps.textContent="@page{size:"+b.W+"mm "+b.H+"mm;margin:0}"; setTimeout(function(){window.print();},50);
+  };
+  paper();
+}
+
+root.MMSHEET={uiPrint:uiPrint,mount:mount,makePDF:makePDF,titleH:titleH,charW:charW,toPNG:toPNG,chartPages:chartPages,tablePages:tablePages,wrap:wrap,wrapML:wrapML,T:T,esc:esc,PT:PT,FONT:FONT};
 };
 MMSHEET_F(typeof window!=="undefined"?window:this);
 if(typeof window!=="undefined") window.MMSHEET_SRC="("+MMSHEET_F+")(window);";
