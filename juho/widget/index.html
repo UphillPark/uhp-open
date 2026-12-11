@@ -131,6 +131,16 @@ body.present main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gr
 body.present main>section:not(#view):not(.pane){display:none}
 body.present #controls.pane,body.present #side.pane,body.present #rules.pane{display:block;grid-area:pane;border-right:0}
 body.present .gut{display:none}
+/* single-tab mode: one section fills the whole main area */
+#presentBar [data-pane="view"]{display:none}
+body.single #presentBar{display:inline-flex} body.single #presentBar [data-pane="view"]{display:inline-block}
+body.single main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"solo"!important}
+body.single main>section:not(.solo){display:none!important}
+body.single #view.solo,body.single #controls.solo,body.single #side.solo,body.single #rules.solo{display:block!important;grid-area:solo!important;grid-column:1/-1!important;grid-row:1/-1!important;border-right:0}
+body.single #view.solo{display:flex!important}
+body.single .gut{display:none}
+body.single.pane-side #gridCtl{display:inline-flex}
+body.single #side .gallery{grid-template-columns:repeat(var(--gcols,2),minmax(0,1fr))!important}
 @media (max-width:1000px){.gut{display:none} body.present main{display:grid;height:auto}}
 
 /* gallery n×n in presentation mode */
@@ -144,7 +154,7 @@ body.present #side .gallery{grid-template-columns:repeat(var(--gcols,2),minmax(0
 <header>
   <h1>이상주호 유닛 에디터</h1>
   <span class="sub">juho-unit-plan engine v0.7 · 레시피 문법(306열) · 사례 재현표 · 모서리·코어당 3–4세대 · 단지 각도(쐐기 발코니) · 계단형 구조벽(G2·G3, G1) · 확장형 토글 · 홀형(비복도) 고정 · 고정 규칙 = 교수님 지침 + 법규 · 가구 = 시리아니 흰색/회색 · 스페이스 신택스 = Turner 2001 / depthmapX 공식</span>
-  <button id="present" class="tab">발표 1:1</button><span id="presentBar"><button class="tab" data-pane="controls">옵션</button><button class="tab" data-pane="side">후보</button><button class="tab" data-pane="rules">규칙 · 지표</button><span id="gridCtl">그리드 <button id="gDown" title="열 줄이기">−</button><b id="gN">2×2</b><button id="gUp" title="열 늘리기">+</button></span></span><button id="theme" style="margin-left:8px">밝게/어둡게</button>
+  <button id="present" class="tab">발표 1:1</button><button id="single" class="tab">단일 탭</button><span id="presentBar"><button class="tab" data-pane="view">평면</button><button class="tab" data-pane="controls">옵션</button><button class="tab" data-pane="side">후보</button><button class="tab" data-pane="rules">규칙 · 지표</button><span id="gridCtl">그리드 <button id="gDown" title="열 줄이기">−</button><b id="gN">2×2</b><button id="gUp" title="열 늘리기">+</button></span></span><button id="theme" style="margin-left:8px">밝게/어둡게</button>
 </header>
 <main>
 <section id="controls">
@@ -931,7 +941,7 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
 (function(){
   var main=document.querySelector("main"), KEY="juho.cols", MIN={controls:200,side:220,rules:240}, VIEWMIN=360;
   var w=JSON.parse(localStorage.getItem(KEY)||"null")||{controls:300,side:320,rules:340};
-  function fourCols(){return window.innerWidth>1500&&!document.body.classList.contains("present");}
+  function fourCols(){return window.innerWidth>1500&&!document.body.classList.contains("present")&&!document.body.classList.contains("single");}
   function apply(){
     if(fourCols()) main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px";
     else main.style.gridTemplateColumns="";
@@ -966,7 +976,12 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
   });
   /* presentation mode */
   var pb=document.getElementById("present"), tabs=[].slice.call(document.querySelectorAll("#presentBar [data-pane]")), pane=localStorage.getItem("juho.pane")||"controls";
-  function setPane(id){ pane=id; localStorage.setItem("juho.pane",id);
+  var sb=document.getElementById("single"), solo=localStorage.getItem("juho.solo")||"view";
+  function setPane(id){ if(document.body.classList.contains("single")){ solo=id; localStorage.setItem("juho.solo",id);
+      ["view","controls","side","rules"].forEach(function(k){document.getElementById(k).classList.toggle("solo",k===id);});
+      tabs.forEach(function(t){t.classList.toggle("on",t.dataset.pane===id);}); document.body.classList.toggle("pane-side",id==="side"); apply(); window.dispatchEvent(new Event("resize")); return; }
+    if(id==="view") id=pane;
+    pane=id; localStorage.setItem("juho.pane",id);
     ["controls","side","rules"].forEach(function(k){document.getElementById(k).classList.toggle("pane",k===id);});
     tabs.forEach(function(t){t.classList.toggle("on",t.dataset.pane===id);}); document.body.classList.toggle("pane-side",id==="side"); apply(); }
   var gcols=parseInt(localStorage.getItem("juho.gcols")||"2",10);
@@ -975,11 +990,16 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
   document.getElementById("gDown").addEventListener("click",function(){setG(gcols-1);});
   document.getElementById("gUp").addEventListener("click",function(){setG(gcols+1);});
   setG(gcols);
-  pb.addEventListener("click",function(){ var on=!document.body.classList.contains("present"); document.body.classList.toggle("present",on); pb.classList.toggle("on",on);
-    localStorage.setItem("juho.present",on?"1":""); setPane(pane); });
+  function setSingle(on){ document.body.classList.toggle("single",on); sb.classList.toggle("on",on); localStorage.setItem("juho.single",on?"1":"");
+    if(!on) ["view","controls","side","rules"].forEach(function(k){document.getElementById(k).classList.remove("solo");}); }
+  pb.addEventListener("click",function(){ var on=!document.body.classList.contains("present"); if(on) setSingle(false); document.body.classList.toggle("present",on); pb.classList.toggle("on",on);
+    localStorage.setItem("juho.present",on?"1":""); setPane(pane); window.dispatchEvent(new Event("resize")); });
+  sb.addEventListener("click",function(){ var on=!document.body.classList.contains("single"); if(on){document.body.classList.remove("present");pb.classList.remove("on");localStorage.setItem("juho.present","");}
+    setSingle(on); setPane(on?solo:pane); window.dispatchEvent(new Event("resize")); });
   tabs.forEach(function(t){t.addEventListener("click",function(){setPane(t.dataset.pane);});});
   if(localStorage.getItem("juho.present")){document.body.classList.add("present");pb.classList.add("on");}
-  setPane(pane);
+  if(localStorage.getItem("juho.single")&&!document.body.classList.contains("present")) setSingle(true);
+  setPane(document.body.classList.contains("single")?solo:pane);
   window.addEventListener("resize",function(){ if(!document.body.classList.contains("dragging")) { if(fourCols()&&!main.style.gridTemplateColumns) main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px"; if(!fourCols()) main.style.gridTemplateColumns=""; place(); } });
 })();
 </script>
