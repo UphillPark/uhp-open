@@ -16,7 +16,7 @@ var MMSHEET_F=function (root) {
 "use strict";
 var FONT = "Pretendard, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, Helvetica, Arial, sans-serif";
 var PT = 25.4 / 72;
-var PRESETS = [["A4 가로",297,210],["A4 세로",210,297],["A3 가로",420,297],["A3 세로",297,420],["A2 가로",594,420],["A1 가로",841,594],["정사각 200",200,200]];
+var PRESETS = [["A5 가로",210,148],["A5 세로",148,210],["A4 가로",297,210],["A4 세로",210,297],["A3 가로",420,297],["A3 세로",297,420],["A2 가로",594,420],["A1 가로",841,594],["정사각 200",200,200]];
 var CSS = ':root{--ink:#111;--mid:#777;--line:#d4d4d4;--bg:#fafafa}*{box-sizing:border-box}' +
  'body{margin:0;font:13px/1.45 Pretendard,"Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:280px 1fr;height:100vh}' +
  'aside{border-right:1px solid var(--ink);padding:18px;overflow:auto;background:#fff}h1{font-size:15px;margin:0 0 4px;letter-spacing:-.01em}.sub{color:var(--mid);font-size:11px;margin-bottom:16px}' +
@@ -387,7 +387,7 @@ function uiPrint(cfg){
   var dl=d.createElement("div"); dl.id="mmu-dlg";
   var tabs=cfg.tabs||[];
   dl.innerHTML='<aside><h3>UI 출력 (mm)</h3>'+
-    '<label>용지</label><select id="mmu-paper"><option value="297x210">A4 가로</option><option value="210x297">A4 세로</option><option value="420x297" selected>A3 가로</option><option value="297x420">A3 세로</option><option value="m">직접 입력 (mm)</option></select>'+
+    '<label>용지</label><select id="mmu-paper"><option value="210x148">A5 가로</option><option value="148x210">A5 세로</option><option value="297x210">A4 가로</option><option value="210x297">A4 세로</option><option value="420x297" selected>A3 가로</option><option value="297x420">A3 세로</option><option value="m">직접 입력 (mm)</option></select>'+
     '<label>가로 × 세로 (mm)</label><div class="row"><input id="mmu-w" type="number" min="50" value="420"><input id="mmu-h" type="number" min="50" value="297"></div>'+
     '<label>여백 (mm)</label><input id="mmu-m" type="number" min="0" value="10">'+
     '<label>구성</label><select id="mmu-lay"><option value="c">캔버스만</option>'+(tabs.length?'<option value="ct" selected>캔버스 + 탭 (2영역)</option>':'')+'</select>'+
@@ -409,7 +409,7 @@ function uiPrint(cfg){
     var b=d.createElement("div");b.className="mmu-box";b.style.cssText="left:"+x+"mm;top:"+(y+cs)+"mm;width:"+w+"mm;height:"+(h-cs)+"mm";
     var inn=d.createElement("div");inn.className="mmu-in";inn.style.width=natW+"px";inn.appendChild(node);b.appendChild(inn);page.appendChild(b);
     return function(){
-      if(!flow){ var nh=inn.scrollHeight||1, k=Math.min(w*PX/natW,(h-cs)*PX/nh); inn.style.transform="scale("+k+")"; return k; }
+      if(!flow){ var nh=inn.scrollHeight||1, k=Math.min(w*PX/natW,(h-cs)*PX/nh); inn.style.left=((w*PX-natW*k)/2)+"px"; inn.style.top=(((h-cs)*PX-nh*k)/2)+"px"; inn.style.transform="scale("+k+")"; return k; }
       var best=null;   // tabs: flow into n newspaper columns, keep the n that gives the largest text
       for(var n=1;n<=8;n++){ inn.style.width=(n*natW+(n-1)*16)+"px"; inn.style.columnCount=n; inn.style.columnGap="16px"; inn.style.columnFill="auto";
         var hh=Math.max(1,Math.ceil(node.scrollHeight/n)*1.04+40), ww=n*natW+(n-1)*16, kk=Math.min(w*PX/ww,(h-cs)*PX/hh);
@@ -420,10 +420,12 @@ function uiPrint(cfg){
   function build(){
     var W=+$("mmu-w").value||420,H=+$("mmu-h").value||297,M=Math.max(0,+$("mmu-m").value||0),lay=$("mmu-lay").value,capOn=$("mmu-cap").checked;
     var page=d.createElement("div");page.className="mmu-page";page.style.width=W+"mm";page.style.height=H+"mm";
-    var cv=cfg.canvas(), svg=cv.tagName&&cv.tagName.toLowerCase()==="svg"?cv:cv.querySelector("svg"), fits=[];
+    var fits=[];
     var iw=W-2*M, ih=H-2*M, land=W>=H, g=4, cw=iw, ch=ih, tx=0,ty=0,tw=0,th=0;
     if(lay==="ct"){ var r=Math.min(85,Math.max(30,+$("mmu-r").value||62))/100;
       if(land){ cw=(iw-g)*r; tx=M+cw+g; ty=M; tw=iw-g-cw; th=ih; } else { ch=(ih-g)*r; tx=M; ty=M+ch+g; tw=iw; th=ih-g-ch; } }
+    var cv=cfg.canvas(cw,ch); if(typeof cv==="string"){ var tmp=d.createElement("div"); tmp.innerHTML=cv; cv=tmp.firstElementChild; }
+    var svg=cv.tagName&&cv.tagName.toLowerCase()==="svg"?cv:cv.querySelector("svg");
     // canvas: vector svg, fit by viewBox
     var sc=svg.cloneNode(true), vb=(svg.getAttribute("viewBox")||"0 0 "+svg.clientWidth+" "+svg.clientHeight).split(/[\s,]+/).map(Number);
     sc.removeAttribute("id"); sc.setAttribute("width",vb[2]); sc.setAttribute("height",vb[3]); sc.style.cssText="";

@@ -722,6 +722,14 @@ function jgSVG(c){
 }
 var view="plan", anim=null, animTimer=null;
 function currentCand(){ var res=state.last; return res&&res.candidates[state.sel]; }
+/* plan for printing: drawn fresh at the print aspect (works when the plan pane is hidden, e.g. single-tab on candidates) */
+function printPlanSVG(wmm,hmm){
+  var c=currentCand(), res=state.last; if(!c) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><text x="10" y="50" font-size="20">후보 없음</text></svg>';
+  var k=1000/Math.max(wmm,hmm), fit={pad:40,maxW:Math.max(200,wmm*k-80),maxH:Math.max(160,hmm*k-100)};
+  var sv=view==="jg"?jgSVG(c):planSVG(c,res,state.an&&state.anKey===anKey(c)?state.an:null,null,fit);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+sv.w.toFixed(0)+' '+sv.h.toFixed(0)+'">'+sv.body+'</svg>';
+}
+window.printPlanSVG=printPlanSVG;
 function renderPlan(){
   var res=state.last, c=currentCand();
   if(!c){ $("plan").innerHTML=""; return; }
@@ -1020,7 +1028,7 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
   fb.addEventListener("click",function(){ document.body.classList.remove("present"); pb.classList.remove("on"); localStorage.setItem("juho.present",""); setSingle(false);
     main.style.gridTemplateColumns=""; setPane(pane); window.dispatchEvent(new Event("resize")); syncFour(); });
   pb.addEventListener("click",syncFour); sb.addEventListener("click",syncFour);
-  document.getElementById("uiPrint").addEventListener("click",function(){ MMSHEET.uiPrint({canvas:function(){return document.getElementById("plan");},canvasLabel:"평면",
+  document.getElementById("uiPrint").addEventListener("click",function(){ MMSHEET.uiPrint({canvas:function(w,h){return printPlanSVG(w,h);},canvasLabel:"평면",
     tabs:[{key:"controls",label:"옵션 (파라미터)",get:function(){return document.getElementById("controls");}},{key:"side",label:"후보",get:function(){return document.getElementById("side");}},{key:"rules",label:"규칙 · 지표",get:function(){return document.getElementById("rules");}}]}); });
   if(localStorage.getItem("juho.single")&&!document.body.classList.contains("present")) setSingle(true);
   setPane(document.body.classList.contains("single")?solo:pane); syncFour();
