@@ -118,7 +118,8 @@ function chartPages(c,W,H,M,P,ctx){
   var mk="<defs><marker id='ah' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='"+(f*0.55/sw).toFixed(2)+"' markerHeight='"+(f*0.55/sw).toFixed(2)+"' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#111'/></marker></defs>";
   function line(x1,y1,x2,y2,dash,arrow){return "<path d='M"+f2(x1)+","+f2(y1)+" L"+f2(x2)+","+f2(y2)+"' fill='none' stroke='#111' stroke-width='"+sw.toFixed(3)+"'"+(dash?" stroke-dasharray='"+(f*0.4).toFixed(2)+" "+(f*0.3).toFixed(2)+"'":"")+(arrow?" marker-end='url(#ah)'":"")+"/>";}
   function txt(lines,cx,y,fs,anchor,weight,fill){var s="";lines.forEach(function(t,k){s+=T(t,cx,y+fs*(0.88+k*meas.lh),fs,anchor,weight,fill);});return s;}
-  function badge(x,y,label){var r=f*0.75;return "<circle cx='"+f2(x)+"' cy='"+f2(y)+"' r='"+f2(Math.max(r,label.length*f*0.28))+"' fill='#fff' stroke='#111' stroke-width='"+sw.toFixed(3)+"'/>"+T(label,x,y+f*0.27,f*0.72,"middle","700");}
+  function badge(x,y,label){var r=f*0.75,w=0;for(var i=0;i<label.length;i++)w+=charW(label[i])*f*0.72;w=Math.max(2*r,w+f*0.9);
+    return "<rect x='"+f2(x-w/2)+"' y='"+f2(y-r)+"' width='"+f2(w)+"' height='"+f2(2*r)+"' rx='"+f2(r)+"' fill='#fff' stroke='#111' stroke-width='"+sw.toFixed(3)+"'/>"+T(label,x,y+f*0.27,f*0.72,"middle","700");}
   meas.nodes.forEach(function(nd,i){
     var p=pos[i],k=nd.s[0],x=p.x,y=p.y,h=nd.h,g="";
     var w=k==="par"||k==="h"?L.cw:meas.mw,cx=x+w/2;
@@ -141,8 +142,8 @@ function chartPages(c,W,H,M,P,ctx){
       else if(q.page===p.page){var yb=y+h+f*1.1,gx=x+L.cw+L.g/2,ty=q.y-f*0.9;
         g+="<path d='M"+f2(cx)+","+f2(y+h)+" V"+f2(yb)+" H"+f2(gx)+" V"+f2(ty)+" H"+f2(ncx)+" V"+f2(q.y)+"' fill='none' stroke='#111' stroke-width='"+(sw*1.6).toFixed(3)+"' marker-end='url(#ah)'/>"+badge(gx,(yb+ty)/2,String(q.col-L.slots.findIndex(function(s){return s.page===q.page;})+1));}
       else { var yb2=y+h+f*1.1,ex=W-M+Math.min(M*0.6,f*1.2);
-        g+="<path d='M"+f2(cx)+","+f2(y+h)+" V"+f2(yb2)+" H"+f2(W-M)+"' fill='none' stroke='#111' stroke-width='"+(sw*1.6).toFixed(3)+"' marker-end='url(#ah)'/>"+badge(W-M-f*1.6,yb2-f*1.1,(q.page+1)+"장 →");
-        bodies[q.page]+="<path d='M"+f2(M+f*2.8)+","+f2(q.y-f*0.9)+" H"+f2(ncx)+" V"+f2(q.y)+"' fill='none' stroke='#111' stroke-width='"+(sw*1.6).toFixed(3)+"' marker-end='url(#ah)'/>"+badge(M+f*1.4,q.y-f*0.9,"← "+(p.page+1)+"장");}
+        g+="<path d='M"+f2(cx)+","+f2(y+h)+" V"+f2(yb2)+" H"+f2(W-M)+"' fill='none' stroke='#111' stroke-width='"+(sw*1.6).toFixed(3)+"' marker-end='url(#ah)'/>"+badge(W-M-f*2.2,yb2-f*1.1,(q.page+1)+"장 →");
+        bodies[q.page]+="<path d='M"+f2(M+f*3.6)+","+f2(q.y-f*0.9)+" H"+f2(ncx)+" V"+f2(q.y)+"' fill='none' stroke='#111' stroke-width='"+(sw*1.6).toFixed(3)+"' marker-end='url(#ah)'/>"+badge(M+f*1.9,q.y-f*0.9,"← "+(p.page+1)+"장");}
     }
     bodies[p.page]+=g;
   });
@@ -196,6 +197,31 @@ function tablePages(t,W,H,M,P,maxpt){
   return {pages:pages,f:fs,info:"표 글자 <b>"+pt.toFixed(1)+" pt</b> ("+fs.toFixed(2)+" mm) · 행 "+t.rows.length+(pages.length>1?" / "+pages.length+"장":"")+"<br>표 높이 "+Math.max.apply(null,hts).toFixed(1)+" / "+ih.toFixed(1)+" mm"};
 }
 
+/* ---------- png (same mm size, chosen dpi, transparent, pHYs = dpi) ---------- */
+var CRC=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function withPhys(buf,dpi){
+  var src=new Uint8Array(buf),ppm=Math.round(dpi/0.0254),ch=new Uint8Array(21),dv=new DataView(ch.buffer);
+  dv.setUint32(0,9);ch.set([112,72,89,115],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;dv.setUint32(17,crc32(ch.subarray(4,17)));
+  var out=new Uint8Array(src.length+21);out.set(src.subarray(0,33),0);out.set(ch,33);out.set(src.subarray(33),54);return out;   // after IHDR
+}
+function toPNG(svg,pw,ph,dpi){
+  return new Promise(function(res,rej){
+    var img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+    img.onload=function(){
+      try{
+        var c=document.createElement("canvas");c.width=pw;c.height=ph;var g=c.getContext("2d");
+        if(!g) throw new Error("캔버스를 만들 수 없음 ("+pw+" × "+ph+")");
+        g.drawImage(img,0,0,pw,ph);URL.revokeObjectURL(url);
+        c.toBlob(function(b){ if(!b) return rej(new Error("이미지가 너무 큼 ("+pw+" × "+ph+")"));
+          b.arrayBuffer().then(function(ab){res(new Blob([withPhys(ab,dpi)],{type:"image/png"}));}); },"image/png");
+      }catch(e){rej(e);}
+    };
+    img.onerror=function(){rej(new Error("SVG를 그림으로 읽지 못함"));};
+    img.src=url;
+  });
+}
+
 /* ---------- ui ---------- */
 function mount(cfg){
   var st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
@@ -208,8 +234,9 @@ function mount(cfg){
     '<div class="multi" id="mm-multi" data-off><label class="chk"><input type="checkbox" id="mm-on"> 여러 장으로 나누기 (선택)</label><div class="mbody">'+
     '<label>장 수 (최대)</label><input id="mm-pages" type="number" min="1" max="20" step="1" value="2">'+
     '<label>출력 범위 (장)</label><div class="row"><input id="mm-from" type="number" min="1" step="1" value="1"><input id="mm-to" type="number" min="1" step="1" value="2"></div></div></div>'+
-    '<button class="dl" id="mm-dl">SVG 다운로드</button><button class="dl alt" id="mm-pdf">PDF 저장 (인쇄)</button>'+
-    '<div class="stat" id="mm-stat"></div><div class="note">'+(cfg.note||"")+'<br><br>배경 투명, 흑백. SVG 1 단위 = 1 mm, 문서 크기는 width/height에 mm로 적힌다. 글자는 &lt;text&gt;라 일러스트레이터·라이노에서 편집할 수 있다. 여러 장이면 범위 안의 장마다 SVG 파일 하나.</div></aside>'+
+    '<label>PNG 해상도 (DPI)</label><select id="mm-dpi"><option>150</option><option selected>300</option><option>450</option><option>600</option></select>'+
+    '<button class="dl" id="mm-dl">SVG 다운로드</button><button class="dl alt" id="mm-png">PNG 다운로드</button><button class="dl alt" id="mm-pdf">PDF 저장 (인쇄)</button>'+
+    '<div class="stat" id="mm-stat"></div><div class="note">'+(cfg.note||"")+'<br><br>배경 투명, 흑백. SVG 1 단위 = 1 mm, 문서 크기는 width/height에 mm로 적힌다. 글자는 &lt;text&gt;라 일러스트레이터·라이노에서 편집할 수 있다. 여러 장이면 범위 안의 장마다 SVG·PNG 파일 하나. PNG는 같은 mm 크기에 고른 DPI로, 배경 투명, 파일에 DPI가 기록된다 (A3 600 DPI = 9921 × 7016 px).</div></aside>'+
     '<main id="mm-stage"></main><div id="mm-print"></div>';
   var $=function(id){return document.getElementById(id);};
   cfg.sheets.forEach(function(s){var o=document.createElement("option");o.value=s.key;o.textContent=s.label;$("mm-sheet").appendChild(o);});
@@ -247,11 +274,26 @@ function mount(cfg){
       setTimeout(function(){URL.revokeObjectURL(a.href);},1500);},i*350);});
   };
   $("mm-pdf").onclick=function(){window.print();};
+  $("mm-png").onclick=function(){
+    if(!cur) return; var dpi=parseInt($("mm-dpi").value,10)||300, many=cur.svgs.length>1, list=cur.svgs.slice(cur.from-1,cur.to), btn=$("mm-png"), old=btn.textContent;
+    var pw=Math.round(cur.W/25.4*dpi), ph=Math.round(cur.H/25.4*dpi);
+    btn.disabled=true;
+    (function next(i){
+      if(i>=list.length){btn.disabled=false;btn.textContent=old;return;}
+      btn.textContent="PNG 만드는 중 "+(i+1)+" / "+list.length+" ("+pw+" × "+ph+" px)";
+      toPNG(list[i],pw,ph,dpi).then(function(blob){
+        var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+        a.download=(cfg.filePrefix||"sheet")+"-"+cur.key+"-"+cur.W+"x"+cur.H+"mm-"+dpi+"dpi"+(many?"-p"+(cur.from+i):"")+".png";a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);},2000); setTimeout(function(){next(i+1);},400);
+      }).catch(function(e){btn.disabled=false;btn.textContent=old;
+        $("mm-stat").innerHTML+='<br><span class="warn">PNG 실패: '+esc(e.message||e)+' — DPI를 낮춰 보세요 (브라우저 캔버스 한계)</span>';});
+    })(0);
+  };
   var api={rerender:go,num:num,$:$};
   if(cfg.onReady) cfg.onReady(api);
   go();
   return api;
 }
 
-root.MMSHEET={mount:mount,chartPages:chartPages,tablePages:tablePages,wrap:wrap,wrapML:wrapML,T:T,esc:esc,PT:PT,FONT:FONT};
+root.MMSHEET={mount:mount,toPNG:toPNG,chartPages:chartPages,tablePages:tablePages,wrap:wrap,wrapML:wrapML,T:T,esc:esc,PT:PT,FONT:FONT};
 })(typeof window!=="undefined"?window:this);
