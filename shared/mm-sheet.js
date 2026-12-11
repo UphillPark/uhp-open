@@ -222,6 +222,36 @@ function toPNG(svg,pw,ph,dpi){
   });
 }
 
+/* ---------- pdf (raster pages, white paper, exact mm page size) ---------- */
+function toJPEG(svg,pw,ph){
+  return new Promise(function(res,rej){
+    var img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+    img.onload=function(){ try{ var c=document.createElement("canvas");c.width=pw;c.height=ph;var g=c.getContext("2d");if(!g)throw new Error("캔버스를 만들 수 없음");
+      g.fillStyle="#fff";g.fillRect(0,0,pw,ph);g.drawImage(img,0,0,pw,ph);URL.revokeObjectURL(url);
+      c.toBlob(function(b){if(!b)return rej(new Error("이미지가 너무 큼"));b.arrayBuffer().then(function(ab){res(new Uint8Array(ab));});},"image/jpeg",0.92);}catch(e){rej(e);} };
+    img.onerror=function(){rej(new Error("SVG를 그림으로 읽지 못함"));};img.src=url;
+  });
+}
+function makePDF(imgs,Wmm,Hmm){
+  var pw=Wmm/25.4*72, ph=Hmm/25.4*72, parts=[], offs=[], len=0, enc=new TextEncoder();
+  function put(x){var b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length;}
+  function obj(n,body){offs[n]=len;put(n+" 0 obj\n");body();put("\nendobj\n");}
+  put("%PDF-1.4\n%\xE2\xE3\n");
+  var n=imgs.length, kids=[]; for(var i=0;i<n;i++) kids.push((3+i*3)+" 0 R");
+  obj(1,function(){put("<< /Type /Catalog /Pages 2 0 R >>");});
+  obj(2,function(){put("<< /Type /Pages /Count "+n+" /Kids ["+kids.join(" ")+"] >>");});
+  imgs.forEach(function(im,i){
+    var pg=3+i*3, xo=pg+1, ct=pg+2, cs="q "+pw.toFixed(3)+" 0 0 "+ph.toFixed(3)+" 0 0 cm /Im0 Do Q";
+    obj(pg,function(){put("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw.toFixed(3)+" "+ph.toFixed(3)+"] /Resources << /XObject << /Im0 "+xo+" 0 R >> >> /Contents "+ct+" 0 R >>");});
+    obj(xo,function(){put("<< /Type /XObject /Subtype /Image /Width "+im.w+" /Height "+im.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+im.bytes.length+" >>\nstream\n");put(im.bytes);put("\nendstream");});
+    obj(ct,function(){put("<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");});
+  });
+  var total=3+n*3, xref=len, x="xref\n0 "+total+"\n0000000000 65535 f \n";
+  for(var k=1;k<total;k++) x+=String(offs[k]).padStart(10,"0")+" 00000 n \n";
+  put(x+"trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+  return new Blob(parts,{type:"application/pdf"});
+}
+
 /* ---------- ui ---------- */
 function mount(cfg){
   var st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
@@ -235,8 +265,8 @@ function mount(cfg){
     '<label>장 수 (최대)</label><input id="mm-pages" type="number" min="1" max="20" step="1" value="2">'+
     '<label>출력 범위 (장)</label><div class="row"><input id="mm-from" type="number" min="1" step="1" value="1"><input id="mm-to" type="number" min="1" step="1" value="2"></div></div></div>'+
     '<label>PNG 해상도 (DPI)</label><select id="mm-dpi"><option>150</option><option selected>300</option><option>450</option><option>600</option></select>'+
-    '<button class="dl" id="mm-dl">SVG 다운로드</button><button class="dl alt" id="mm-png">PNG 다운로드</button><button class="dl alt" id="mm-pdf">PDF 저장 (인쇄)</button>'+
-    '<div class="stat" id="mm-stat"></div><div class="note">'+(cfg.note||"")+'<br><br>배경 투명, 흑백. SVG 1 단위 = 1 mm, 문서 크기는 width/height에 mm로 적힌다. 글자는 &lt;text&gt;라 일러스트레이터·라이노에서 편집할 수 있다. 여러 장이면 범위 안의 장마다 SVG·PNG 파일 하나. PNG는 같은 mm 크기에 고른 DPI로, 배경 투명, 파일에 DPI가 기록된다 (A3 600 DPI = 9921 × 7016 px).</div></aside>'+
+    '<button class="dl" id="mm-dl">SVG 다운로드</button><button class="dl alt" id="mm-png">PNG 다운로드</button><button class="dl alt" id="mm-pdfdl">PDF 다운로드</button><button class="dl alt" id="mm-pdf">PDF 인쇄 (벡터)</button>'+
+    '<div class="stat" id="mm-stat"></div><div class="note">'+(cfg.note||"")+'<br><br>배경 투명, 흑백. SVG 1 단위 = 1 mm, 문서 크기는 width/height에 mm로 적힌다. 글자는 &lt;text&gt;라 일러스트레이터·라이노에서 편집할 수 있다. 여러 장이면 범위 안의 장마다 SVG·PNG 파일 하나. PNG는 같은 mm 크기에 고른 DPI로, 배경 투명, 파일에 DPI가 기록된다 (A3 600 DPI = 9921 × 7016 px). PDF 다운로드는 같은 DPI의 이미지 PDF(흰 종이), 벡터 PDF는 「PDF 인쇄」에서 PDF로 저장.</div></aside>'+
     '<main id="mm-stage"></main><div id="mm-print"></div>';
   var $=function(id){return document.getElementById(id);};
   cfg.sheets.forEach(function(s){var o=document.createElement("option");o.value=s.key;o.textContent=s.label;$("mm-sheet").appendChild(o);});
@@ -248,10 +278,11 @@ function mount(cfg){
     $("mm-multi").toggleAttribute("data-off",!multi);
     var P=multi?Math.max(1,Math.min(20,Math.round(num("mm-pages",2)))):1;
     var sh=cfg.sheets.filter(function(s){return s.key===$("mm-sheet").value;})[0],data=sh.get(),r;
-    try{ r=sh.kind==="chart"?chartPages(data,W,H,M,P):tablePages(data,W,H,M,P,num("mm-maxpt",11)); }
+    try{ r=sh.kind==="custom"?data.render(W,H,M,P,{titleH:titleH(W,H),PT:PT}):sh.kind==="chart"?chartPages(data,W,H,M,P):tablePages(data,W,H,M,P,num("mm-maxpt",11)); }
     catch(e){ $("mm-stat").innerHTML="렌더 오류: "+esc(e.message||e); console.error(e); return; }
-    var n=r.pages.length, from=multi?Math.min(n,Math.max(1,Math.round(num("mm-from",1)))):1, to=multi?Math.min(n,Math.max(from,Math.round(num("mm-to",n)))):1;
-    var svgs=r.pages.map(function(b,i){return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'mm" height="'+H+'mm" viewBox="0 0 '+W+' '+H+'">'+frame(data.title,W,H,M,n>1?(i+1)+" / "+n:"")+b+'</svg>';});
+    var n=r.pages.length, rng=multi||n>1; if(n>1&&!multi) $("mm-multi").removeAttribute("data-off");
+    var from=rng?Math.min(n,Math.max(1,Math.round(num("mm-from",1)))):1, to=rng?Math.min(n,Math.max(from,Math.round(num("mm-to",n)))):1;
+    var svgs=r.pages.map(function(b,i){return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'mm" height="'+H+'mm" viewBox="0 0 '+W+' '+H+'">'+frame((r.titles&&r.titles[i])||data.title,W,H,M,n>1?(i+1)+" / "+n:"")+b+'</svg>';});
     cur={svgs:svgs,from:from,to:to,W:W,H:H,key:sh.key};
     var stage=$("mm-stage"),k=Math.min(Math.max(200,stage.clientWidth-80)/W,(n>1?1e9:Math.max(200,stage.clientHeight-60)/H));
     if(n>1) k=Math.min(k,Math.max(200,stage.clientHeight-60)/H*1.2);
@@ -274,6 +305,18 @@ function mount(cfg){
       setTimeout(function(){URL.revokeObjectURL(a.href);},1500);},i*350);});
   };
   $("mm-pdf").onclick=function(){window.print();};
+  $("mm-pdfdl").onclick=function(){
+    if(!cur) return; var dpi=parseInt($("mm-dpi").value,10)||300, list=cur.svgs.slice(cur.from-1,cur.to), btn=$("mm-pdfdl"), old=btn.textContent, pw=Math.round(cur.W/25.4*dpi), ph=Math.round(cur.H/25.4*dpi), imgs=[];
+    btn.disabled=true;
+    (function next(i){
+      if(i>=list.length){ var blob=makePDF(imgs,cur.W,cur.H),a=document.createElement("a");a.href=URL.createObjectURL(blob);
+        a.download=(cfg.filePrefix||"sheet")+"-"+cur.key+"-"+cur.W+"x"+cur.H+"mm-"+dpi+"dpi"+(list.length>1?"-p"+cur.from+"-"+cur.to:"")+".pdf";a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);},3000);btn.disabled=false;btn.textContent=old;return; }
+      btn.textContent="PDF 만드는 중 "+(i+1)+" / "+list.length;
+      toJPEG(list[i],pw,ph).then(function(b){imgs.push({bytes:b,w:pw,h:ph});setTimeout(function(){next(i+1);},30);})
+        .catch(function(e){btn.disabled=false;btn.textContent=old;$("mm-stat").innerHTML+='<br><span class="warn">PDF 실패: '+esc(e.message||e)+' — DPI를 낮춰 보세요</span>';});
+    })(0);
+  };
   $("mm-png").onclick=function(){
     if(!cur) return; var dpi=parseInt($("mm-dpi").value,10)||300, many=cur.svgs.length>1, list=cur.svgs.slice(cur.from-1,cur.to), btn=$("mm-png"), old=btn.textContent;
     var pw=Math.round(cur.W/25.4*dpi), ph=Math.round(cur.H/25.4*dpi);
@@ -295,5 +338,5 @@ function mount(cfg){
   return api;
 }
 
-root.MMSHEET={mount:mount,toPNG:toPNG,chartPages:chartPages,tablePages:tablePages,wrap:wrap,wrapML:wrapML,T:T,esc:esc,PT:PT,FONT:FONT};
+root.MMSHEET={mount:mount,makePDF:makePDF,titleH:titleH,charW:charW,toPNG:toPNG,chartPages:chartPages,tablePages:tablePages,wrap:wrap,wrapML:wrapML,T:T,esc:esc,PT:PT,FONT:FONT};
 })(typeof window!=="undefined"?window:this);
