@@ -2,12 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>N15 역설계 알고리즘 순서도 · mm 맞춤 (core-planner)</title>
+<title>N15 Core Planner 디자인 프로세스 순서도 · mm 맞춤</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 </head>
 <body>
 <p id="boot" style="font:14px system-ui;padding:24px">algo-graph.json 읽는 중…</p>
 <script src="../../../shared/mm-sheet.js"></script>
+<script src="toolbar-icons.js"></script>
 <script src="process-sheet.js"></script>
 <script>
 /* N15 in the juho-unit-plan mm-sheet style. Data: algo-graph.json (core-planner reverse-engineered algorithm, ai-draft). */
@@ -39,21 +40,25 @@ function build(G,opt){
 function start(G,X){ X=X||{};
   document.getElementById("boot").remove();
   MMSHEET.mount({
-    title:"N15 역설계 알고리즘 순서도",
+    title:"N15 디자인 프로세스 순서도",
     sub:"core-planner · algo-graph.json "+(G.meta&&G.meta.version||"")+" · juho 도해와 같은 mm 시트",
     filePrefix:"n15",
-    controls:'<label>언어</label><select id="o-lang"><option value="ko">KO</option><option value="en">EN</option><option value="both">KO + EN</option></select>'+
+    controls:'<label>곁가지 입력 (디자인 프로세스)</label><label class="chk"><input type="checkbox" id="p-clk" checked> 클릭 · 입력 · 팝업</label><label class="chk"><input type="checkbox" id="p-par" checked> 변수 · 파라미터</label><label class="chk"><input type="checkbox" id="p-ref" checked> 근거 (레퍼런스 · 이론 · 법규)</label><label class="chk"><input type="checkbox" id="p-cmd" checked> 명령어</label><label class="chk"><input type="checkbox" id="p-out"> 출력 핀</label><label class="chk"><input type="checkbox" id="p-cmp"> 간략 (항목 수 줄이기)</label>'+
+      '<label>언어 (계산식 순서도)</label><select id="o-lang"><option value="ko">KO</option><option value="en">EN</option><option value="both">KO + EN</option></select>'+
       '<label class="chk"><input type="checkbox" id="o-f"> 수식 단계 표시</label><label class="chk"><input type="checkbox" id="o-m" checked> 토폴로지 · 근거 표시</label><label class="chk"><input type="checkbox" id="o-d"> 개발 ID</label>',
     note:"voice: ai-draft (neon). 원본 그래프 algo-graph.json을 단계 순서대로 읽어 순서도로 바꾼 것이다. 병렬 레인은 ∥ 묶음, 게이트는 판단(FAIL 가지)으로 그린다.",
-    sheets:[{key:"flow",kind:"chart",label:"순서도 · Stage 0–7 전체",get:function(){
+    sheets:[{key:"process",kind:"chart",label:"디자인 프로세스 순서도 · Stage 0–7",get:function(){
+      var $=function(id){return document.getElementById(id);};
+      return N15PROC.build({G:G,U:X.U,C:X.C,R:X.R,TB:X.TB,EX:X.EX,ICO:window.TOOLBAR_UI&&TOOLBAR_UI.TB_ICO_EXT},
+        {clk:$("p-clk").checked,par:$("p-par").checked,ref:$("p-ref").checked,cmd:$("p-cmd").checked,out:$("p-out").checked,compact:$("p-cmp").checked});}},
+      {key:"flow",kind:"chart",label:"알고리즘 계산식 순서도 (이전 N15)",get:function(){
       var $=function(id){return document.getElementById(id);};
       return build(G,{lang:$("o-lang").value,formulas:$("o-f").checked,meta:$("o-m").checked,dev:$("o-d").checked});}}]
-      .concat(X.U&&X.C?[{key:"process",kind:"custom",label:"디자인 프로세스 · 입력 → 행동 → 출력",get:function(){return N15PROC.build(G,X.U,X.C,X.EX);}}]:[])
   });
 }
 function j(pr){return pr.then(function(r){if(!r.ok)throw new Error(r.url);return r.json();}).catch(function(){return null;});}
 fetch("algo-graph.json").then(function(r){return r.json();}).then(function(G){
-  return Promise.all([j(fetch("ui-stepper-spec.json")),j(fetch("param-catalog.json")),j(fetch("process-example.json"))]).then(function(a){start(G,{U:a[0],C:a[1],EX:a[2]});});
+  return Promise.all([j(fetch("ui-stepper-spec.json")),j(fetch("param-catalog.json")),j(fetch("process-example.json")),j(fetch("ref-rules-matrix.json")),j(fetch("toolbar-cmds.json"))]).then(function(a){start(G,{U:a[0],C:a[1],EX:a[2],R:a[3],TB:a[4]});});
 }).catch(function(e){
   var b=document.getElementById("boot");
   b.innerHTML="algo-graph.json을 읽지 못했습니다 ("+e.message+"). 파일을 더블클릭해 연 경우 브라우저가 막습니다. 아래에서 algo-graph.json을 직접 고르세요.<br><br><input type='file' accept='.json'>";

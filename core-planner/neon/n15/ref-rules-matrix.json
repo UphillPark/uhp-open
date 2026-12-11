@@ -1,0 +1,241 @@
+{
+  "meta": {
+    "status": "ai-draft (neon)",
+    "lockedBy": "mine (2026-12-07 portfolio-meeting)",
+    "version": "n17-ref-rules-matrix-1.0",
+    "date": "2026-12-07",
+    "sources": [
+      "tools/core-planner/SPEC-REV3.md §REF · §W1–W8 · §AUDIT (D-522–D-542)",
+      "tools/core-planner/law.json (2026-11-30)",
+      "tools/core-planner/unitfill-spec.md",
+      "vault/people/Henri Ciriani.md",
+      "vault/sources/Jun 2017 - Oblique Spatial Expansion in Ciriani's 4 Logements Studio.md",
+      "vault/projects/26-2 Design Studio 8 - References.md"
+    ]
+  },
+  "groups": [
+    { "id": "G1_THEORY_BLOCK", "title": { "en": "01 · Spatial Theory & Block Archetype", "ko": "01 · 공간 이론 & 블록 원형" }, "sheet": 1 },
+    { "id": "G2_PLINTH_BALCONY", "title": { "en": "02 · Layer A Plinth & Layer B Corner Balcony", "ko": "02 · Layer A 기단·접지 & Layer B 코너 발코니" }, "sheet": 2 },
+    { "id": "G3_ROOF_FACADE", "title": { "en": "03 · Layer C Roof/Skylight & Layer D Facade v2", "ko": "03 · Layer C 경사지붕·천창 & Layer D 파사드 v2" }, "sheet": 3 },
+    { "id": "G4_LAW_AUDIT", "title": { "en": "04 · Korean Building Law, Site Data & §AUDIT Gates", "ko": "04 · 건축·주차 법규, 대지 데이터 & §AUDIT 충돌 해소" }, "sheet": 4 }
+  ],
+  "entries": [
+    {
+      "id": "TH-01", "group": "G1_THEORY_BLOCK", "kind": "THEORY", "n15Nodes": ["N_STAGE3_UNITS"],
+      "name": { "en": "Henri Ciriani — Oblique Spatial Expansion", "ko": "앙리 시리아니 — 사선 공간 확장" },
+      "sourceRef": "vault/sources/Jun 2017 - Oblique Spatial Expansion in Ciriani's 4 Logements Studio.md",
+      "intent": { "en": "Extend perceived depth inside compact housing units via diagonal sightlines across living/dining/loggia zones.", "ko": "소형·중형 주호 내부에서 거실–식당–로지아를 관통하는 대각 시선 축으로 체감 공간 깊이 확장." },
+      "formulas": [
+        "Diagonal Sight Axis: L_diag = sqrt(W_liv^2 + D_unit^2) >= 1.35 * D_unit",
+        "Continuous Zone Opening: living-to-loggia aperture >= 60% of living width",
+        "Dual-Aspect Exposure: avoid dead-end corridor walls blocking diagonal light"
+      ],
+      "fallback": { "en": "If partition blocks diagonal axis -> widen portal opening >= 1,800mm", "ko": "칸막이가 대각 시선을 차단하면 개구부 폭 >= 1,800mm 확대" },
+      "siteApp": { "en": "3F+ Typical Housing Units (unitfill solver diagonal axis check)", "ko": "3F+ 기준층 전 세대 평면 (unitfill 대각 시선·공간 배치)" },
+      "diagramKind": "oblique_axis"
+    },
+    {
+      "id": "TH-02", "group": "G1_THEORY_BLOCK", "kind": "THEORY", "n15Nodes": ["N_STAGE3_UNITS"],
+      "name": { "en": "Space Syntax — Integration, Depth & Cross-Ventilation", "ko": "스페이스 신택스 — 통합도 · 공간 깊이 · 맞통풍" },
+      "sourceRef": "tools/core-planner/unitfill-spec.md",
+      "intent": { "en": "Control public-to-private room hierarchy from entry hall to bedrooms while guaranteeing dual-aspect cross-ventilation.", "ko": "현관→거실(고통합)→침실(고깊이) 사적 위계를 정량 통제하고 전면·중정 양면 맞통풍 보장." },
+      "formulas": [
+        "Spatial Depth Hierarchy: Entry(0) -> Hall/Living(1) -> Kitchen/Bath(2) -> Bedroom(2–3)",
+        "Cross-Ventilation: Every typical unit touches Street/Park AND Courtyard (>= 2 opposite faces)",
+        "Exception (D-542): Ramp-wing units allow side/corner dual-aspect ventilation"
+      ],
+      "fallback": { "en": "If cross-vent fails -> swap unit type or open courtyard gallery side", "ko": "맞통풍 실패 시 주호 타입 교체 또는 중정 측 개구 확보" },
+      "siteApp": { "en": "3F+ Courtyard Ring Typical Floorplan & Core Entry Sequence", "ko": "3F+ 중정형 링 기준층 주호 동선 및 맞통풍 검증" },
+      "diagramKind": "space_syntax"
+    },
+    {
+      "id": "BLK-01", "group": "G1_THEORY_BLOCK", "kind": "BLOCK", "n15Nodes": ["N_STAGE1_RING", "N_STAGE1_GRID"],
+      "name": { "en": "Sompasaari Block (Helsinki) — Courtyard Core & Ring Logic", "ko": "솜파사리 블록 (헬싱키) — 중정형 코어·링 원형" },
+      "sourceRef": "vault/projects/26-2 Design Studio 8 - References.md (mine 2026-11-16)",
+      "intent": { "en": "Reverse-engineer perimeter courtyard block into parametric ring width, stair-core spacing, and orthogonal party-wall grid.", "ko": "유럽 중정형 블록을 링 폭·계단실형 코어 간격·직교 경계벽 구조 그리드로 역설계." },
+      "formulas": [
+        "Ring Width d = 10,000–13,000mm (default 11,500mm); acute corner trim (theta < 60 deg)",
+        "Core Count: nCore = ceil(perimeterLength / 40,000mm)",
+        "Unified 2D Structural Grid (W1 S9b): span 6,000–8,400mm aligned B2 to Roof"
+      ],
+      "fallback": { "en": "If acute remnant < 60 deg -> auto-clip and merge adjacent bay", "ko": "예각 남는 조각(< 60°) 발생 시 자동 절삭 후 인접 베이 병합" },
+      "siteApp": { "en": "Hupyeong-dong 904 Perimeter Ring (e0–e3) & 4 Core Skeleton", "ko": "후평동 904 대지 외곽 링(e0–e3) 및 코어·구조 골격 전체" },
+      "diagramKind": "courtyard_ring"
+    },
+    {
+      "id": "REF-A1", "group": "G2_PLINTH_BALCONY", "kind": "REF", "n15Nodes": ["N_STAGE4_PUBLIC"],
+      "name": { "en": "Zollhaus (Zurich) — Plinth P1 Arcade, Forum & External Stairs", "ko": "졸하우스 (취리히) — 기단 P1 아케이드 · 포럼 · 외부계단" },
+      "sourceRef": "SPEC-REV3.md §REF Layer A-2 (P1) · §W4 (D-529)",
+      "intent": { "en": "Activate urban plaza edge with colonnade arcade, 2-story public forum, and wide external stairs separated from residential cores.", "ko": "광장 변에 아케이드·2개층 공공 포럼·외부계단으로 입체적 가로 활성화, 주거 코어는 물리적 분리." },
+      "formulas": [
+        "Section Depth (open court): Arcade 2.0m + Retail 5.6m + 2F Gallery 2.4m = 10.0m",
+        "Section Depth (with court facility): Retail 4.0m + Corridor 1.8m + Court Facility 4.2m = 10.0m",
+        "Show-window 75% (mullion 1,500mm) · 2F Forum 80–120m2 · External Stairs 2x (W=2,400mm)",
+        "Exposed RC wall t=350mm / Buried RC t=400mm · Dual shop doors (1,500 ext + 900 corridor)"
+      ],
+      "fallback": { "en": "§AUDIT #4: If bay hosts flipped commercial core -> lock 'in' entry hall before 'arc'", "ko": "§AUDIT #4: 가로면 상업 코어 베이는 아케이드보다 'in' 출입 홀 우선 잠금" },
+      "siteApp": { "en": "Edge e1 (South-East Plaza) Default Plinth Preset P1", "ko": "e1 변 (광장 전면) 기본 기단 프리셋 P1 적용" },
+      "diagramKind": "plinth_p1"
+    },
+    {
+      "id": "REF-A2", "group": "G2_PLINTH_BALCONY", "kind": "REF", "n15Nodes": ["N_STAGE4_PUBLIC"],
+      "name": { "en": "Daikanyama Hillside Terrace — Plinth P2 6-Stage Slope Grounding", "ko": "다이칸야마 힐사이드 테라스 — 기단 P2 6단계 경사지 접지" },
+      "sourceRef": "SPEC-REV3.md §REF Layer A-1 · A-2 (P2)",
+      "intent": { "en": "Turn sloped terrain delta into active pedestrian decks, sunken gardens, and corner porticos rather than blank retaining walls.", "ko": "경사지 단차(Δz)를 막힌 옹벽이 아닌 반층 보행 데크·활성 선큰 가든·코너 포르티코로 전환." },
+      "formulas": [
+        "Delta z = GL(p) - z_floor (6-Stage Grounding Classifier):",
+        "1) |dz|<=450 -> at | 2) -1800<=dz<-450 & sbk>=2400 -> deck (W>=1800, 1:12 ramp)",
+        "3) -1800<=dz<-450 & sbk<2400 -> ter | 4) +450<dz<=+1800 & sbk>=3000 & park/plaza -> sunken (W>=2400)",
+        "5) +450<dz<=+1800 else -> ter_bur (RC 400 + WIN-HIGH sill=dz+200) | 6) dz>+1800 -> bur (windowless RC 400)"
+      ],
+      "fallback": { "en": "If setback < 3,000mm on cut side -> step down from sunken to ter_bur high window", "ko": "앞마당 여유 < 3,000mm이면 선큰 대신 반매몰 옹벽+고측창(ter_bur)으로 폴백" },
+      "siteApp": { "en": "Edge e0 (Sloped Park Edge) Default Plinth Preset P2 + All-Edge GL Classifier", "ko": "e0 변 (경사 공원면) 기본 프리셋 P2 및 전 변 6단계 접지 판정식" },
+      "diagramKind": "slope_grounding"
+    },
+    {
+      "id": "REF-A3", "group": "G2_PLINTH_BALCONY", "kind": "REF", "n15Nodes": ["N_STAGE4_PUBLIC"],
+      "name": { "en": "Hegianwandweg (Zurich) — Plinth P3 Road/Retaining & Hard Core Split", "ko": "헤기안반트베크 (취리히) — 기단 P3 차도·매몰 대응 & 코어 분리" },
+      "sourceRef": "SPEC-REV3.md §REF Layer A-2 (P3)",
+      "intent": { "en": "Handle heavy road and buried earth-cut edges cleanly with robust RC plinth, piloti on low GL, and strict fire-door residential separation.", "ko": "차도·매몰 변을 견고한 RC 기단·저GL 필로티·방화문 주거 코어 하드 분리로 정리." },
+      "formulas": [
+        "Buried RC Wall t=400mm / Exposed t=300mm · At-grade glazing 70%",
+        "Low-GL section -> Piloti (pil) · External stair 1x (W=2,100mm)",
+        "Residential Core <-> Public Corridor separated by DOOR-FIRE-1000"
+      ],
+      "fallback": { "en": "Buried 1F storage -> windowless 400mm RC street wall + corridor DOOR-SINGLE-1000 only", "ko": "매몰 1F 창고는 가로 400mm 무창 옹벽 + 내부 복도문 1,000mm만 허용" },
+      "siteApp": { "en": "Edges e2 / e3 (Road & Buried Slope) Default Plinth Preset P3", "ko": "e2 / e3 변 (차도·매몰 구간) 기본 기단 프리셋 P3 적용" },
+      "diagramKind": "plinth_p3"
+    },
+    {
+      "id": "REF-B1", "group": "G2_PLINTH_BALCONY", "kind": "REF", "n15Nodes": ["N_STAGE2_BALC", "N_STAGE6_FACADE"],
+      "name": { "en": "Südpark Basel — Column-Free Recessed Corner Loggia (C_IN) & T4", "ko": "쥐트파크 바젤 — 무주 매입 코너 로지아(C_IN) & T4 실버 파사드" },
+      "sourceRef": "SPEC-REV3.md §REF Layer B · Layer D (T4)",
+      "intent": { "en": "Carve column-free recessed corner loggias into perimeter massing to articulate building corners without encroaching on site setbacks.", "ko": "대지 이격선을 침범하지 않고 건물 모서리를 입체화하는 무주 캔틸레버 매입 코너 로지아." },
+      "formulas": [
+        "Corner Loggia C_IN (default): 3,600 x 2,400mm (600mm snap; min 2,400 x 1,800mm)",
+        "Hard Check: L_a - W_a >= 3,000 AND d - W_b >= 3,600 AND A_after >= {1R:24, 2R:45, 3R:68}m2",
+        "Boolean Subtraction: unitPoly \\ balcPoly before room partitioning · 0% clash with W1 V/L walls",
+        "Theme T4: Matte silver stucco + parametric modular windows + C_IN emphasis"
+      ],
+      "fallback": { "en": "If net area/depth fails -> shrink by 600mm step; if still fails -> fallback to C_OUT or NONE", "ko": "잔여 깊이·최소면적 미달 시 600mm 축소 재시도 → 불가 시 C_OUT 또는 무발코니 폴백" },
+      "siteApp": { "en": "All 3F+ Corner Units (Default C_IN Stack) & T4 Wing Cladding", "ko": "3F+ 전 코너 주호 기본값(C_IN 수직 적층) 및 T4 라인 외피" },
+      "diagramKind": "corner_loggia"
+    },
+    {
+      "id": "REF-C1", "group": "G3_ROOF_FACADE", "kind": "REF", "n15Nodes": ["N_STAGE6_ROOF"],
+      "name": { "en": "Jaegi Co-living · Layer C — Pitched Ceiling, 450/550 Roof & 3×3 Flush Skylights", "ko": "예기 코리빙 · Layer C — 비대칭 경사천장 · 450/550 지붕 · 3×3 천창" },
+      "sourceRef": "SPEC-REV3.md §REF Layer C (C-1 to C-4) · §W6",
+      "intent": { "en": "Eliminate rooftop penthouses (PH=0), carve tall asymmetric pitched top-floor living rooms, and place deterministic flush skylights.", "ko": "옥탑 PH 돌출 0원칙, 비대칭 고천장 최상층과 결정론적 정사각 Flush 천창으로 스카이라인·채광 동시 해결." },
+      "formulas": [
+        "Ceiling: H_eave=2,400mm, H_ridge=min(3,900, H_sun_max) · ASYM r_ridge=0.30 (sunAz=180 deg)",
+        "Roof Assembly: Pitched T_roof=450mm (0mm eave, 45 deg wrap) / Terrace T_flat=550mm (rail 1,200)",
+        "ROOF_ACCESS_RULE: Flat Terrace ONLY if (e0 or e1) AND adjacent top floor is public/comm",
+        "Skylight 3x3: Pattern=(line*7+unit*3+room)%6 · Valid=room(-600) ∩ eave/ridge(-600) ∩ h>=2100",
+        "Sizes: Living 900^2 x2–3 · Bed 900^2 x1–2 · Kit 600^2 x1 · Bath 600^2 x1 (motorized blind ON)"
+      ],
+      "fallback": { "en": "If privacy/access fails -> force non-accessible pitched roof (450mm) with skylights", "ko": "공용 옥상 프라이버시/인접 공공 조건 미충족 시 접근 불가 경사지붕(450mm) 강제" },
+      "siteApp": { "en": "All Top-Floor Wings (ROOF_TERRACE on e0/e1 public-adjacent, ROOF_PITCHED elsewhere)", "ko": "전 동 최상층 지붕 (공공 인접 e0/e1은 공용테라스, 나머지 전 라인 비대칭 경사지붕)" },
+      "diagramKind": "roof_skylight"
+    },
+    {
+      "id": "REF-D1", "group": "G3_ROOF_FACADE", "kind": "REF", "n15Nodes": ["N_STAGE2_BALC", "N_STAGE6_FACADE"],
+      "name": { "en": "Vandkunsten Bispevika — T1 Slate+Oak Reveal & Projected Balcony (C_OUT)", "ko": "반트쿤스텐 비스페비카 — T1 슬레이트+오크 리빌 & 돌출 발코니(C_OUT)" },
+      "sourceRef": "SPEC-REV3.md §REF Layer B (C_OUT) · Layer D (T1)",
+      "intent": { "en": "Create monolithic slate skin warmed by deep oak window reveals and L-shaped projected corner balconies toward park/courtyard.", "ko": "단일 슬레이트 벽·지붕에 깊은 오크 리빌과 공원·중정향 L자 돌출 발코니로 입체감 형성." },
+      "formulas": [
+        "Theme T1: Continuous natural slate wall & roof + deep oak reveal 250mm · A<->C 600mm stagger",
+        "Corner C_OUT: D_out=1,500mm (1,200–1,800) x L_wrap=3,600mm (<=60% edge width)",
+        "Courtyard Auto Dual (all themes): Courtyard windows +600mm width + warm timber reveal"
+      ],
+      "fallback": { "en": "If C_OUT breaches sitePoly/setback -> reduce to 1,200mm; if still breaches -> fallback C_IN", "ko": "C_OUT이 대지 이격선 침범 시 1,200mm 축소 → 재침범 시 C_IN 자동 폴백" },
+      "siteApp": { "en": "T1 Assigned Wings (2·2·2·1 mix, no adjacent duplicate) & Park/Court Balconies", "ko": "T1 배정 라인(2·2·2·1 배분, 이웃 중복 금지) 및 공원·중정 돌출 발코니" },
+      "diagramKind": "facade_t1"
+    },
+    {
+      "id": "REF-D2", "group": "G3_ROOF_FACADE", "kind": "REF", "n15Nodes": ["N_STAGE6_FACADE"],
+      "name": { "en": "Walden 48 (Berlin) — T2 Dual Skin Slate/Larch & 200mm Box Window", "ko": "발덴 48 (베를린) — T2 도로/중정 이중 외피 & 200mm 돌출 박스창" },
+      "sourceRef": "SPEC-REV3.md §REF Layer D (T2) · N3 block-defs.json (U_WIN boxOut)",
+      "intent": { "en": "Contrast urban street durability (slate + projecting seating box windows, no balcony) with warm courtyard timber loggias.", "ko": "도로면(슬레이트+방화띠+200mm 돌출 시팅 박스창+무발코니)과 중정면(수직 낙엽송+1,800 로지아)의 극적 이원화." },
+      "formulas": [
+        "Street Side: Spanish slate + horizontal fireband + U_WIN(boxOut=200mm + seating sill) + NONE balc",
+        "Courtyard Side: Vertical larch timber cladding + R_LOG recessed loggia (D_in=1,800mm)",
+        "Module Lock: 600/900mm grid · unified head=2,200mm · sill=700mm"
+      ],
+      "fallback": { "en": "If street setback < 200mm -> clamp boxOut to 0mm flush standard double glazing", "ko": "도로 이격 여유 < 200mm 시 boxOut=0mm 매입 이중창으로 자동 클램핑" },
+      "siteApp": { "en": "T2 Assigned Street-Facing Wings & N14 Module M-06", "ko": "T2 배정 도로면 라인 및 창호 일람표 M-06 돌출 박스창" },
+      "diagramKind": "box_window"
+    },
+    {
+      "id": "REF-D3", "group": "G3_ROOF_FACADE", "kind": "REF", "n15Nodes": ["N_STAGE6_FACADE", "N_STAGE6_ORIEL"],
+      "name": { "en": "Krøyers Plads (Copenhagen) — T3 Brick Monolith & Faceted Massing", "ko": "크뢰이어스 플라즈 (코펜하겐) — T3 적벽돌 모놀리스 & 사선 조망 매스" },
+      "sourceRef": "SPEC-REV3.md §REF Layer D (T3)",
+      "intent": { "en": "Unify brick facade and clay-tile pitched roof into a tactile monolith punctuated by punched windows, corner glazing, and recessed loggias.", "ko": "적벽돌과 점토타일 경사지붕의 일체 모놀리스에 펀치창·모서리 통합창·매입 로지아 조합." },
+      "formulas": [
+        "Theme T3: Red brick walls + matching clay-tile pitched roof + punched/corner glazing",
+        "Bay Splits: 1 / 2/3+1/3 / 1/2+1/2 across 8 Sub-Modules (head=2,200mm)",
+        "Paired with quantized angled oriels for diagonal park/sun orientation"
+      ],
+      "fallback": { "en": "Neighbor wing theme collision -> rotate T1–T4 permutation deterministically", "ko": "인접 라인 동일 테마 충돌 시 2·2·2·1 순열 자동 회전 방지" },
+      "siteApp": { "en": "T3 Assigned Wings (2·2·2·1 mix) & Corner-Integrated Glazing", "ko": "T3 배정 라인 및 모서리 통합창 구간" },
+      "diagramKind": "brick_monolith"
+    },
+    {
+      "id": "REF-D4", "group": "G3_ROOF_FACADE", "kind": "REF", "n15Nodes": ["N_STAGE6_FACADE", "N_STAGE6_ORIEL"],
+      "name": { "en": "Bloomberg London — U_BAFFLE Vent Slit & U_ORIEL Angled Trig Quantizer", "ko": "블룸버그 런던 — U_BAFFLE 흡음 슬릿 & U_ORIEL 사선 조망창 삼각함수" },
+      "sourceRef": "SPEC-REV3.md §W6-2 · §AUDIT #5 · N3 block-defs.json",
+      "intent": { "en": "Combine opaque acoustic street baffles (side vent slits) with quantized angled oriels that aim glass toward sun/park while capping CAD block types <= 6.", "ko": "전면 불투명 흡음 배플+측면 환기슬릿과 태양·공원향 사선 조망창을 최대 6종 반복 블록으로 표준화." },
+      "formulas": [
+        "U_BAFFLE: Opaque front + side vent slit 150–200mm (default 180) + internal acoustic flap 120mm",
+        "U_ORIEL Quantized Angles: alpha in {15, 30, 45 deg} x {L, R} (max 6 repeat blocks)",
+        "Trig (§AUDIT #5): L_glass = W*sin(alpha) [>=900mm] · L_wall = W*cos(alpha) · D_out = (W/2)*sin(2*alpha)",
+        "Inward Shift: shift = max(0, D_out - min(300, setbackRem)) -> 0mm sitePoly intrusion"
+      ],
+      "fallback": { "en": "Primary room bay NEVER assigned U_BAFFLE; if L_glass < 900mm -> force U_WIN/U_WIN_BL", "ko": "주채광 베이는 U_BAFFLE 금지, 유리폭 < 900mm 시 U_WIN 강제 치환" },
+      "siteApp": { "en": "Road-Facing Auxiliary Bays (U_BAFFLE) & Diagonal Park/Sun Bays (U_ORIEL)", "ko": "도로면 보조 베이(U_BAFFLE) 및 태양·공원 사선 조망 베이(U_ORIEL)" },
+      "diagramKind": "oriel_trig"
+    },
+    {
+      "id": "LAW-01", "group": "G4_LAW_AUDIT", "kind": "LAW", "n15Nodes": ["N_STAGE1_GRID", "N_STAGE1_RAMP"],
+      "name": { "en": "Housing Core, Stair & Egress Code (law.json L-01–L-07)", "ko": "공동주택 코어 · 계단 · EV · 피난 법규 (law.json)" },
+      "sourceRef": "tools/core-planner/law.json (주택건설기준 15·16조, 피난방화규칙 9·15조, 편의법)",
+      "intent": { "en": "Hard-code Korean stair, accessible elevator, fire door, and egress distance limits into core geometry generation.", "ko": "국내 계단·장애인용 EV·방화문·피난거리 법정 하한을 코어 기하 생성에 하드 제약으로 고정." },
+      "formulas": [
+        "Stair: clear W >= 1,200mm · riser <= 180 · tread >= 260 · landing >= 1,200 (every 2.0m / 1F 2.5m)",
+        "Headroom >= 2,100mm · U-turn 2-flight (no winder) · Fire door >= 900mm (outward swing)",
+        "Accessible EV (6F+): car 1,600 x 1,350mm · lobby 1,400 x 1,400 · door 900mm · Hall >= 1,200 (dual 1,800)"
+      ],
+      "fallback": { "en": "If egress walking distance > 40m -> automatically insert additional stair-EV core", "ko": "보행 피난거리 > 40m 시 코어 자동 추가 배치" },
+      "siteApp": { "en": "All Residential Cores & Commercial Dedicated Stair/EV Hubs", "ko": "전 주거 코어 및 상가 전용 계단/EV 허브" },
+      "diagramKind": "core_law"
+    },
+    {
+      "id": "LAW-02", "group": "G4_LAW_AUDIT", "kind": "LAW", "n15Nodes": ["N_STAGE2_SOLAR", "N_STAGE6_GATE"],
+      "name": { "en": "Chuncheon Winter Solar, 27.6m Height Cap & 1/10 Daylight Code", "ko": "춘천 동지 일조 · 27.6m 높이제한 · 채광 1/10 법규" },
+      "sourceRef": "SPEC-REV3.md §W5 · §W6 · §AUDIT #6 (Chuncheon 37.88°N)",
+      "intent": { "en": "Guarantee winter courtyard sunlight, absolute 27.6m district height cap, and legal >= 1/10 window-to-floor daylight ratio for every habitable room.", "ko": "춘천 동지 중정 일조, 27.6m 최고높이, 전 거실 채광면적 >= 바닥면적/10을 하드 게이트로 보증." },
+      "formulas": [
+        "Chuncheon (37.88°N) Winter Solstice Noon: alt = 29 deg, sunAz = 180 deg",
+        "Court Sun Ratio (§AUDIT #6): 2,000mm courtyard grid -> courtSunRatio = N_lit / N_total in [0,1]",
+        "Height Limit: total building H <= 27.6m · Room Daylight: A_glass >= A_floor / 10"
+      ],
+      "fallback": { "en": "H > 27.6m or low sun -> step down south wing -1F; low daylight -> override bay to U_WIN", "ko": "높이/일조 미달 시 남측 라인 -1F 하향, 채광 미달 시 주채광 베이 U_WIN 강제" },
+      "siteApp": { "en": "Hupyeong-dong 904 Massing Optimizer & Facade Sub-Module Gate", "ko": "후평동 904 층수 최적화(W5) 및 창호 채광 보호 게이트(W6)" },
+      "diagramKind": "solar_law"
+    },
+    {
+      "id": "LAW-03", "group": "G4_LAW_AUDIT", "kind": "LAW", "n15Nodes": ["N_STAGE5_PARK", "N_STAGE7_SECTION"],
+      "name": { "en": "Basement Parking Law (±3/5/8m) & §AUDIT #1–#7 Cross-Checks", "ko": "지하주차장 법규(±3/5/8m) & §AUDIT 4건 충돌 해소" },
+      "sourceRef": "SPEC-REV3.md §W3 · §W8 · §AUDIT #1–#7",
+      "intent": { "en": "Eliminate inter-stage architectural conflicts across commercial cores, dynamic ramp depth, sawtooth overhangs, and underground parking clearance.", "ko": "상업 코어·동적 램프 심도·3F+ 톱니 돌출·지하주차 클리어런스 간 단계별 충돌 4건을 규칙으로 원천 봉쇄." },
+      "formulas": [
+        "Parking Loop (W3): RectLoop/PolyLoop x r (5–10m) · Clearance +/-3000 / +/-5000 / +/-8000mm",
+        "Quotas: Wide >=30% · Accessible >=2% · EV >=5% · Mech Room >=3% · Ramp slope <= 1:6",
+        "§AUDIT #1: Commercial edge core skips duplicate 3-zone hub (restroom+PS 18m2 only)",
+        "§AUDIT #2: Dynamic b1Z (s-ramp 3.4m / v-ramp 4.3m) drives Mat 800mm & EV Pit 1,500mm"
+      ],
+      "fallback": { "en": "Clearance fail -> sweep loop radius r or expand to B2; fixed -4300mm banned", "ko": "클리어런스 실패 시 r 재스윕 또는 B2 확장; -4,300mm 하드코딩 금지" },
+      "siteApp": { "en": "B1–B2 Circulation Parking, Mat Foundation & Live Section A-A'", "ko": "B1–B2 순환주차장, 매트 기초 800mm 및 실시간 단면도 A-A'" },
+      "diagramKind": "parking_audit"
+    }
+  ]
+}

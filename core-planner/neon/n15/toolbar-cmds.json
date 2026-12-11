@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "status": "ai-draft (neon)",
+    "version": "rev3-n9-toolbar-cmds-1.0",
+    "date": "2026-12-07",
+    "policy": "공통 도구(pl/m/ds/area/ze) 상시 노출 + 단계 전용 도구(w/rk/wk/sec/example/edxf)도 툴바에 띄워두되, 실행 불가 상태에서는 disabled + 호버 툴팁에 활성화 조건 안내",
+    "source": [
+      "tools/core-planner/core-planner.html L215 · L4246–4264 (읽기 참조)",
+      "tools/core-planner/SPEC-REV3.md §W7 · §W8 (2026-12-07)"
+    ]
+  },
+  "commands": [
+    {
+      "cmd": "pl",
+      "aliases": ["polyline"],
+      "labelKo": "중심선 그리기",
+      "group": "common",
+      "inToolbar": true,
+      "recommendedSteps": [1],
+      "shortcut": "pl",
+      "requires": [],
+      "disabledReason": ""
+    },
+    {
+      "cmd": "example",
+      "aliases": ["예시"],
+      "labelKo": "예시 중심선 생성",
+      "group": "step_context",
+      "inToolbar": true,
+      "recommendedSteps": [1],
+      "shortcut": "example",
+      "requires": [],
+      "disabledReason": ""
+    },
+    {
+      "cmd": "m",
+      "aliases": ["move"],
+      "labelKo": "중심선 통째 이동",
+      "group": "common",
+      "inToolbar": true,
+      "recommendedSteps": [1],
+      "shortcut": "m / Alt+드래그",
+      "requires": ["hasClosedRing"],
+      "disabledReason": "먼저 중심선(pl 또는 예시)을 닫아야 이동할 수 있습니다."
+    },
+    {
+      "cmd": "w",
+      "aliases": ["wall", "wlb", "wnlb", "wins"],
+      "labelKo": "주호 안 벽 그리기 (내력/비내력/단열)",
+      "group": "step_context",
+      "inToolbar": true,
+      "recommendedSteps": [3],
+      "shortcut": "w (t: 벽종류 전환)",
+      "requires": ["hasUnits", "isBaseFloor"],
+      "disabledReason": "③ 기준층 평면에서 주호 계산 완료 후 사용할 수 있습니다."
+    },
+    {
+      "cmd": "rk",
+      "aliases": ["room"],
+      "labelKo": "방 종류 지정 (E5)",
+      "group": "step_context",
+      "inToolbar": true,
+      "recommendedSteps": [3],
+      "shortcut": "rk",
+      "requires": ["hasRooms", "isBaseFloor"],
+      "disabledReason": "③ 기준층 칸막이 계산 완료 후 방을 클릭해 바꿀 수 있습니다."
+    },
+    {
+      "cmd": "wk",
+      "aliases": ["win"],
+      "labelKo": "창·문 / 8종 서브-모듈 배치",
+      "group": "step_context",
+      "inToolbar": true,
+      "recommendedSteps": [3, 6],
+      "shortcut": "wk",
+      "requires": ["hasUnits", "isResidentialFloor"],
+      "disabledReason": "기준층 이상 주거 평면/입면에서 주호 계산 후 사용할 수 있습니다."
+    },
+    {
+      "cmd": "sec",
+      "aliases": ["section"],
+      "labelKo": "단면선 추가·편집 (A-A', B-B'…)",
+      "group": "step_context",
+      "inToolbar": true,
+      "recommendedSteps": [6],
+      "shortcut": "sec",
+      "requires": ["isSiteView"],
+      "disabledReason": "글로벌 바에서 [배치] 뷰로 전환하면 단면선을 추가·이동할 수 있습니다."
+    },
+    {
+      "cmd": "ds",
+      "aliases": ["dist"],
+      "labelKo": "거리 재기",
+      "group": "common",
+      "inToolbar": true,
+      "recommendedSteps": [1, 2, 3, 4, 5, 6],
+      "shortcut": "ds",
+      "requires": [],
+      "disabledReason": ""
+    },
+    {
+      "cmd": "area",
+      "aliases": [],
+      "labelKo": "면적 재기",
+      "group": "common",
+      "inToolbar": true,
+      "recommendedSteps": [1, 2, 3, 4, 5, 6],
+      "shortcut": "area",
+      "requires": ["hasClosedRing"],
+      "disabledReason": "중심선이 닫힌 뒤 중정·띠·주호 면적을 잴 수 있습니다."
+    },
+    {
+      "cmd": "ze",
+      "aliases": ["zoom"],
+      "labelKo": "전체 보기",
+      "group": "common",
+      "inToolbar": true,
+      "recommendedSteps": [1, 2, 3, 4, 5, 6],
+      "shortcut": "ze",
+      "requires": [],
+      "disabledReason": ""
+    },
+    {
+      "cmd": "edxf",
+      "aliases": [],
+      "labelKo": "편집용 DXF 내보내기 (기준층)",
+      "group": "export",
+      "inToolbar": false,
+      "recommendedSteps": [3, 6],
+      "shortcut": "edxf",
+      "requires": ["hasRooms"],
+      "disabledReason": "③ 기준층 칸막이 계산 후 편집용 DXF를 내보낼 수 있습니다."
+    },
+    {
+      "cmd": "edxfin",
+      "aliases": [],
+      "labelKo": "편집용 DXF 가져오기",
+      "group": "export",
+      "inToolbar": false,
+      "recommendedSteps": [3],
+      "shortcut": "edxfin",
+      "requires": ["hasClosedRing"],
+      "disabledReason": "중심선 계산 후 편집용 DXF를 가져올 수 있습니다."
+    },
+    {
+      "cmd": "dxf",
+      "aliases": ["dxfall", "dxflocal"],
+      "labelKo": "도면 DXF 내보내기",
+      "group": "export",
+      "inToolbar": false,
+      "recommendedSteps": [4, 5, 6],
+      "shortcut": "dxf / dxfall",
+      "requires": ["hasClosedRing"],
+      "disabledReason": "먼저 중심선을 완성하세요."
+    },
+    {
+      "cmd": "export3dm",
+      "aliases": ["3dm"],
+      "labelKo": "Rhino .3dm / scene3d.json 내보내기",
+      "group": "export",
+      "inToolbar": false,
+      "recommendedSteps": [6],
+      "shortcut": "3dm",
+      "requires": ["hasUnits"],
+      "disabledReason": "주호 및 층수 계산 후 3D/.3dm을 내보낼 수 있습니다."
+    },
+    {
+      "cmd": "csv",
+      "aliases": ["report"],
+      "labelKo": "면적·법규표 내보내기 (CSV/MD)",
+      "group": "export",
+      "inToolbar": false,
+      "recommendedSteps": [6],
+      "shortcut": "csv",
+      "requires": ["hasUnits"],
+      "disabledReason": "주호 계산 후 면적표를 내보낼 수 있습니다."
+    },
+    {
+      "cmd": "undo",
+      "aliases": [],
+      "labelKo": "되돌리기",
+      "group": "utility",
+      "inToolbar": true,
+      "recommendedSteps": [1, 2, 3, 4, 5, 6],
+      "shortcut": "Ctrl+Z",
+      "requires": ["canUndo"],
+      "disabledReason": "되돌릴 이력이 없습니다."
+    },
+    {
+      "cmd": "redo",
+      "aliases": [],
+      "labelKo": "다시 실행",
+      "group": "utility",
+      "inToolbar": true,
+      "recommendedSteps": [1, 2, 3, 4, 5, 6],
+      "shortcut": "Ctrl+Y",
+      "requires": ["canRedo"],
+      "disabledReason": "다시 실행할 이력이 없습니다."
+    },
+    {
+      "cmd": "proc",
+      "aliases": [],
+      "labelKo": "과정 보기 토글 (PROC_BUS)",
+      "group": "utility",
+      "inToolbar": true,
+      "recommendedSteps": [1, 2, 3, 4, 5, 6],
+      "shortcut": "proc",
+      "requires": [],
+      "disabledReason": ""
+    },
+    {
+      "cmd": "help",
+      "aliases": ["?"],
+      "labelKo": "단축키 · 명령어 팔레트 열기",
+      "group": "utility",
+      "inToolbar": true,
+      "recommendedSteps": [1, 2, 3, 4, 5, 6],
+      "shortcut": "Ctrl+K / ?",
+      "requires": [],
+      "disabledReason": ""
+    }
+  ]
+}
