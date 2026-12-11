@@ -82,6 +82,43 @@ details summary{cursor:pointer;color:var(--sub);font-size:12px;margin-top:8px}
 .scale{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sub);margin-top:4px}
 .scale i{display:inline-block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3b4cc0,#3fbfd0,#5ec962,#f5d300,#d7301f)}
 pre{font-size:11px;white-space:pre-wrap;word-break:break-all;background:var(--chip);padding:8px;border-radius:6px;max-height:220px;overflow:auto}
+
+/* ---- mm-sheet style (tools/shared/mm-sheet.js): monochrome, square, black rules. Style only: layout and functions unchanged ---- */
+:root,:root[data-theme="light"]{--bg:#fafafa;--panel:#ffffff;--ink:#111111;--sub:#777777;--line:#d4d4d4;--accent:#111111;--ok:#111111;--bad:#111111;--warn:#555555;--chip:#ffffff;--plan-bg:#ffffff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0c0c0c;--panel:#141414;--ink:#eeeeee;--sub:#8a8a8a;--line:#333333;--accent:#eeeeee;--ok:#eeeeee;--bad:#eeeeee;--warn:#aaaaaa;--chip:#141414;--plan-bg:#ffffff}}
+:root[data-theme="dark"]{--bg:#0c0c0c;--panel:#141414;--ink:#eeeeee;--sub:#8a8a8a;--line:#333333;--accent:#eeeeee;--ok:#eeeeee;--bad:#eeeeee;--warn:#aaaaaa;--chip:#141414;--plan-bg:#ffffff}
+body{font:13px/1.45 Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--ink);padding:10px 18px}
+header h1{font-size:15px;letter-spacing:-.01em}
+header .sub{font-size:11px}
+main{gap:0;padding:0}
+section{border:0;border-right:1px solid var(--ink);border-radius:0;padding:16px 18px}
+section:last-child{border-right:0}
+#view{background:var(--bg);background-image:linear-gradient(45deg,rgba(0,0,0,.05) 25%,transparent 25%),linear-gradient(-45deg,rgba(0,0,0,.05) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(0,0,0,.05) 75%),linear-gradient(-45deg,transparent 75%,rgba(0,0,0,.05) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+#planBox{border-radius:0;outline:1px dashed #999}
+@media (max-width:1500px){section{border-bottom:1px solid var(--ink)}}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);font-weight:600;border-top:1px solid var(--ink);padding-top:8px;margin-top:16px}
+section>h2:first-child{border-top:0;padding-top:0;margin-top:0}
+label{font-size:12px}
+select,input[type=number]{border:1px solid var(--ink);border-radius:0;padding:5px 7px;font:inherit;font-size:12px}
+input[type=range]{accent-color:var(--ink)}
+button{background:var(--panel);border:1px solid var(--ink);border-radius:0;font:inherit;font-size:11px;padding:5px 9px}
+button:hover{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tab.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.msg{border-radius:0;border:1px solid var(--ink);background:var(--panel)}
+.msg.bad{background:repeating-linear-gradient(45deg,var(--panel) 0 4px,var(--line) 4px 8px);color:var(--ink);font-weight:600}
+.cand,.card{border-radius:0;border-color:var(--line)}
+.cand.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.card:hover{border-color:var(--ink)}
+.chk b.bad{background:repeating-linear-gradient(45deg,var(--panel) 0 3px,var(--line) 3px 6px);padding:0 4px;text-decoration:underline}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+td,th{border-bottom-color:var(--line)}
+table{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.stat div{border-radius:0;border:1px solid var(--line);background:var(--panel)}
+.stat b{font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.soft{color:var(--ink)}
+pre{border-radius:0;border:1px solid var(--line);background:var(--panel)}
+.scale i{border-radius:0}
 </style>
 </head>
 <body>
