@@ -27,7 +27,7 @@ header{display:flex;align-items:baseline;gap:12px;padding:6px 14px;border-bottom
 header .sub{overflow:hidden;text-overflow:ellipsis}
 header h1{font-size:17px;margin:0}
 header .sub{color:var(--sub);font-size:12px}
-header button{margin-left:0} header #present{margin-left:auto}
+header button{margin-left:0} header #four{margin-left:auto}
 main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr) 320px 340px;grid-template-areas:"ctl view side rul";gap:10px;padding:10px 12px}
 section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0;min-height:0;overflow:auto}
 #controls{grid-area:ctl} #rules{grid-area:rul} #side{grid-area:side}
@@ -36,7 +36,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:8px;p
 #planBox{flex:1 1 auto;min-height:0;position:relative;background:var(--plan-bg);border-radius:6px}
 #view .foot{flex:0 0 auto}
 /* narrower screens: candidates move under the plan, then everything stacks and the page scrolls */
-@media (max-width:1500px){main{grid-template-columns:280px minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) 230px;grid-template-areas:"ctl view rul" "ctl side rul"}
+@media (max-width:1100px){main{grid-template-columns:280px minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) 230px;grid-template-areas:"ctl view rul" "ctl side rul"}
   #side .gallery{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media (max-width:1000px){body{overflow:auto;display:block} main{display:block} section{margin-bottom:10px;overflow:visible} #planBox{height:70vh}}
 h2{font-size:13px;margin:0 0 8px;color:var(--sub);font-weight:600;letter-spacing:.02em}
@@ -96,7 +96,7 @@ section{border:0;border-right:1px solid var(--ink);border-radius:0;padding:16px 
 section:last-child{border-right:0}
 #view{background:var(--bg);background-image:linear-gradient(45deg,rgba(0,0,0,.05) 25%,transparent 25%),linear-gradient(-45deg,rgba(0,0,0,.05) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(0,0,0,.05) 75%),linear-gradient(-45deg,transparent 75%,rgba(0,0,0,.05) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
 #planBox{border-radius:0;outline:1px dashed #999}
-@media (max-width:1500px){section{border-bottom:1px solid var(--ink)}}
+@media (max-width:1100px){section{border-bottom:1px solid var(--ink)}}
 h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);font-weight:600;border-top:1px solid var(--ink);padding-top:8px;margin-top:16px}
 section>h2:first-child{border-top:0;padding-top:0;margin-top:0}
 label{font-size:12px}
@@ -154,7 +154,7 @@ body.present #side .gallery{grid-template-columns:repeat(var(--gcols,2),minmax(0
 <header>
   <h1>이상주호 유닛 에디터</h1>
   <span class="sub">juho-unit-plan engine v0.7 · 레시피 문법(306열) · 사례 재현표 · 모서리·코어당 3–4세대 · 단지 각도(쐐기 발코니) · 계단형 구조벽(G2·G3, G1) · 확장형 토글 · 홀형(비복도) 고정 · 고정 규칙 = 교수님 지침 + 법규 · 가구 = 시리아니 흰색/회색 · 스페이스 신택스 = Turner 2001 / depthmapX 공식</span>
-  <button id="present" class="tab">발표 1:1</button><button id="single" class="tab">단일 탭</button><span id="presentBar"><button class="tab" data-pane="view">평면</button><button class="tab" data-pane="controls">옵션</button><button class="tab" data-pane="side">후보</button><button class="tab" data-pane="rules">규칙 · 지표</button><span id="gridCtl">그리드 <button id="gDown" title="열 줄이기">−</button><b id="gN">2×2</b><button id="gUp" title="열 늘리기">+</button></span></span><button id="theme" style="margin-left:8px">밝게/어둡게</button>
+  <button id="four" class="tab">4열</button><button id="present" class="tab">발표 1:1</button><button id="single" class="tab">단일 탭</button><span id="presentBar"><button class="tab" data-pane="view">평면</button><button class="tab" data-pane="controls">옵션</button><button class="tab" data-pane="side">후보</button><button class="tab" data-pane="rules">규칙 · 지표</button><span id="gridCtl">그리드 <button id="gDown" title="열 줄이기">−</button><b id="gN">2×2</b><button id="gUp" title="열 늘리기">+</button></span></span><button id="theme" style="margin-left:8px">밝게/어둡게</button>
 </header>
 <main>
 <section id="controls">
@@ -955,9 +955,11 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
 (function(){
   var main=document.querySelector("main"), KEY="juho.cols", MIN={controls:200,side:220,rules:240}, VIEWMIN=360;
   var w=JSON.parse(localStorage.getItem(KEY)||"null")||{controls:300,side:320,rules:340};
-  function fourCols(){return window.innerWidth>1500&&!document.body.classList.contains("present")&&!document.body.classList.contains("single");}
+  function fourCols(){return window.innerWidth>1100&&!document.body.classList.contains("present")&&!document.body.classList.contains("single");}
+  function colsTpl(){ var avail=window.innerWidth-60-VIEWMIN, t=w.controls+w.side+w.rules, k=t>avail?avail/t:1, f=function(n){return Math.max(MIN[n],Math.round(w[n]*k));};
+    return f("controls")+"px minmax(0,1fr) "+f("side")+"px "+f("rules")+"px"; }
   function apply(){
-    if(fourCols()) main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px";
+    if(fourCols()) main.style.gridTemplateColumns=colsTpl();
     else main.style.gridTemplateColumns="";
     place(); window.dispatchEvent(new Event("resize"));
   }
@@ -980,7 +982,7 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
         else { n.side=s0.side+dx; n.rules=s0.rules-dx; }                 // side | rules
         for(var k in MIN) if(n[k]<MIN[k]) return;
         if(total-n.controls-n.side-n.rules<VIEWMIN) return;
-        w=n; main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px"; place();
+        w=n; main.style.gridTemplateColumns=colsTpl(); place();
       }
       function up(){ g.removeEventListener("pointermove",move); g.removeEventListener("pointerup",up); g.classList.remove("drag"); document.body.classList.remove("dragging");
         localStorage.setItem(KEY,JSON.stringify(w)); window.dispatchEvent(new Event("resize")); }
@@ -1012,9 +1014,14 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
     setSingle(on); setPane(on?solo:pane); window.dispatchEvent(new Event("resize")); });
   tabs.forEach(function(t){t.addEventListener("click",function(){setPane(t.dataset.pane);});});
   if(localStorage.getItem("juho.present")){document.body.classList.add("present");pb.classList.add("on");}
+  var fb=document.getElementById("four");
+  function syncFour(){ fb.classList.toggle("on",!document.body.classList.contains("present")&&!document.body.classList.contains("single")); }
+  fb.addEventListener("click",function(){ document.body.classList.remove("present"); pb.classList.remove("on"); localStorage.setItem("juho.present",""); setSingle(false);
+    main.style.gridTemplateColumns=""; setPane(pane); window.dispatchEvent(new Event("resize")); syncFour(); });
+  pb.addEventListener("click",syncFour); sb.addEventListener("click",syncFour);
   if(localStorage.getItem("juho.single")&&!document.body.classList.contains("present")) setSingle(true);
-  setPane(document.body.classList.contains("single")?solo:pane);
-  window.addEventListener("resize",function(){ if(!document.body.classList.contains("dragging")) { if(fourCols()&&!main.style.gridTemplateColumns) main.style.gridTemplateColumns=w.controls+"px minmax("+VIEWMIN+"px,1fr) "+w.side+"px "+w.rules+"px"; if(!fourCols()) main.style.gridTemplateColumns=""; place(); } });
+  setPane(document.body.classList.contains("single")?solo:pane); syncFour();
+  window.addEventListener("resize",function(){ if(!document.body.classList.contains("dragging")) { if(fourCols()) main.style.gridTemplateColumns=colsTpl(); if(!fourCols()) main.style.gridTemplateColumns=""; place(); } });
 })();
 </script>
 </body>
