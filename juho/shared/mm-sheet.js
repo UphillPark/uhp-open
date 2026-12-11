@@ -12,7 +12,7 @@
      step = ["s"|"p"|"d"|"h", text, branchLabel?, branchText?]  or  ["par", [text, text, ...]]
    table data: {title, cols:[[label, frac]], rows:[[cell,...] | {h:"group header"}]}
 */
-(function (root) {
+var MMSHEET_F=function (root) {
 "use strict";
 var FONT = "Pretendard, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, Helvetica, Arial, sans-serif";
 var PT = 25.4 / 72;
@@ -339,4 +339,6 @@ function mount(cfg){
 }
 
 root.MMSHEET={mount:mount,makePDF:makePDF,titleH:titleH,charW:charW,toPNG:toPNG,chartPages:chartPages,tablePages:tablePages,wrap:wrap,wrapML:wrapML,T:T,esc:esc,PT:PT,FONT:FONT};
-})(typeof window!=="undefined"?window:this);
+};
+MMSHEET_F(typeof window!=="undefined"?window:this);
+if(typeof window!=="undefined") window.MMSHEET_SRC="("+MMSHEET_F+")(window);";
