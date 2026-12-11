@@ -29,32 +29,37 @@ function build(D,opt){
   function params(filter){ if(!opt.par||!C) return null; var L=C.parameters.filter(filter).slice(0,MAXL).map(function(p){
       var u=p.unit&&p.unit!=="ea"?" "+p.unit:"", has=exv[p.id]!=null;
       return "· "+ko(p.name)+" = "+(has?num(exv[p.id])+u+" (예시)":p.default+u)+(p.min!=null?"  ["+num(p.min)+"–"+num(p.max)+"]":""); });
-    return L.length?{tag:"변수 · 파라미터",icon:"param",text:L.join("\n")}:null; }
+    if(!L.length) return null;
+    var items=C.parameters.filter(filter).slice(0,MAXL).map(function(p){ var u=p.unit&&p.unit!=="ea"?" "+p.unit:"", has=exv[p.id]!=null, v=has?exv[p.id]:p.default, nv=typeof v==="number"?v:parseFloat(String(v).replace(/,/g,""));
+      var t=(p.min!=null&&isFinite(nv))?(nv-p.min)/(p.max-p.min):null; return {n:ko(p.name)+(p.min!=null?"  ["+num(p.min)+"–"+num(p.max)+"]":""),v:(isFinite(nv)&&p.min!=null?num(nv):String(v))+u+(has?" · 예시":""),t:t}; });
+    return {tag:"변수 · 파라미터",icon:"param",text:L.join("\n"),kind:"param",items:items,pin:"P"}; }
   function refs(nodeId){ if(!opt.ref||!R) return []; return R.entries.filter(function(e){return (e.n15Nodes||[]).indexOf(nodeId)>=0;}).slice(0,opt.compact?1:2).map(function(e){
       var kind=e.kind==="LAW"?"법규":e.kind==="THEORY"?"이론":"레퍼런스", f0=(e.formulas||[])[0];
-      return {tag:kind+" · "+e.id,icon:e.kind==="LAW"?"law":e.kind==="THEORY"?"theory":"ref",text:ko(e.name)+(f0&&!opt.compact?"\n기준: "+(f0.length>70?f0.slice(0,68)+"…":f0):"")}; }); }
+      return {tag:kind+" · "+e.id,icon:e.kind==="LAW"?"law":e.kind==="THEORY"?"theory":"ref",text:ko(e.name)+(f0&&!opt.compact?"\n기준: "+(f0.length>70?f0.slice(0,68)+"…":f0):""),
+        kind:"ref",type:e.kind==="LAW"?"law":e.kind==="THEORY"?"theory":"ref",pin:e.kind==="LAW"?"L":e.kind==="THEORY"?"T":"R"}; }); }
   function cmds(step){ if(!opt.cmd||!TB) return []; return TB.commands.filter(function(c){return c.group==="step_context"&&c.recommendedSteps.indexOf(step)>=0&&c.cmd!=="example";})
-      .map(function(c){return {tag:"명령 "+c.shortcut,icon:ICO["c_"+c.cmd]?"c_"+c.cmd:"click",text:c.labelKo,solid:true};}); }
+      .map(function(c){return {tag:"명령 "+c.shortcut,icon:ICO["c_"+c.cmd]?"c_"+c.cmd:"click",text:c.labelKo,solid:true,pin:"C"};}); }
   function clicks(step,laneOnly){ if(!opt.clk) return null; var st=stepper[step]; if(!st) return null;
     var L=st.coreControls.filter(function(c){return !laneOnly||c.type==="action"||/^\[/.test(c.label)||c.default!=null;}).slice(0,MAXL+1).map(function(c){
       var a=c.type==="action"||/^\[/.test(c.label); return (a?"▶ 클릭 ":"· ")+c.label+(c.default!=null&&typeof c.default!=="object"?" = "+num(c.default):""); });
-    return L.length?{tag:(laneOnly?"클릭 "+st.badge:"클릭 · 입력 ("+st.badge+" 인스펙터)"),icon:"click",text:L.join("\n")}:null; }
+    return L.length?{pin:"U",tag:(laneOnly?"클릭 "+st.badge:"클릭 · 입력 ("+st.badge+" 인스펙터)"),icon:"click",text:L.join("\n")}:null; }
   function popup(step){ var st=stepper[step]; if(!st||!st.hasFirstEntryPopup||!U) return null; var pp=U.popups.items.filter(function(x){return x.id===st.popupId;})[0];
-    return pp?{tag:"첫 진입 팝업",icon:"click",text:pp.title+"\n▶ "+pp.primaryAction,solid:true}:null; }
+    return pp?{pin:"Q",tag:"첫 진입 팝업",icon:"click",text:pp.title+"\n▶ "+pp.primaryAction,solid:true}:null; }
   function sidesFor(comp){ var n=compStep(comp.id), out=[];
     var pr=params(function(p){return p.n15Node===comp.id;}); if(pr) out.push(pr);
     refs(comp.id).forEach(function(r){out.push(r);});
     return out; }
   function keep(a){ return a.filter(Boolean); }
+  function numberPins(a){ var cnt={},seen={}; a.forEach(function(x){cnt[x.pin]=(cnt[x.pin]||0)+1;}); a.forEach(function(x){ if(cnt[x.pin]>1){ seen[x.pin]=(seen[x.pin]||0)+1; x.pin=x.pin+seen[x.pin]; } }); return a; }
 
   var steps=[];
   /* ---- STAGE 0: site + centerline (the first input) ---- */
   steps.push(["h","STAGE 0 · 대지 · 중심선 입력"]);
   var exTxt=EX?"예시 중심선 c0–c"+(EX.centerline.length-1)+": "+EX.centerline.map(function(p){return "("+(p[0]/1000).toFixed(1)+", "+(p[1]/1000).toFixed(1)+")";}).join(" ")+" m":"";
   steps.push(["x","대지 · GL · 변별 용도 시드 (site.json)",keep([
-    opt.clk?{tag:"클릭 · 입력",icon:"input",text:"pl 로 중심선을 그려 닫거나 example 로 예시 중심선 생성\n"+exTxt}:null,
+    opt.clk?{pin:"U",tag:"클릭 · 입력",icon:"input",text:"pl 로 중심선을 그려 닫거나 example 로 예시 중심선 생성\n"+exTxt}:null,
     params(function(p){return p.id==="P_EDGE_USE";})
-  ]).concat(cmds(0).length?[]:[]).concat(opt.cmd&&TB?TB.commands.filter(function(c){return ["pl","example","m"].indexOf(c.cmd)>=0;}).map(function(c){return {tag:"명령 "+c.shortcut,icon:"c_"+c.cmd,text:c.labelKo+(c.disabledReason?"\n조건: "+c.disabledReason:""),solid:true};}):[]),"c_pl",true]);
+  ]).concat(cmds(0).length?[]:[]).concat(opt.cmd&&TB?TB.commands.filter(function(c){return ["pl","example","m"].indexOf(c.cmd)>=0;}).map(function(c){return {pin:"C",tag:"명령 "+c.shortcut,icon:"c_"+c.cmd,text:c.labelKo+(c.disabledReason?"\n조건: "+c.disabledReason:""),solid:true};}):[]),"c_pl",true]);
 
   /* ---- algorithm stages with parallel lanes ---- */
   (G?G.stages:[]).forEach(function(st){
@@ -66,19 +71,21 @@ function build(D,opt){
     var entry=[]; uniq.forEach(function(n){ var pp=popup(n); if(pp) entry.push(pp); });
     if(uniq.length===1){ var ck=clicks(uniq[0]); if(ck) entry.push(ck); }
     if(st.id!=="ST345") cmds(uniq[0]).forEach(function(c){entry.push(c);});
-    steps.push(["x",ko(st.upstreamLabel),entry,"input"]);
+    steps.push(["x",ko(st.upstreamLabel),numberPins(entry),"input"]);
     // parallel lanes
     var lanes=st.components.map(function(c){
       var n=compStep(c.id), sd=sidesFor(c);
       if(uniq.length>1){ var ck=clicks(n,true); if(ck) sd.unshift(ck); if(st.id==="ST345") cmds(n).forEach(function(x){sd.push(x);}); }
       var t=(uniq.length>1?(stepper[n]?stepper[n].badge+" ":""):"")+ko(c.name)+(opt.out?"\n→ "+c.outPins.map(ko).join(" · "):"");
-      return {t:t,sides:sd,icon:null};
+      var outs=c.outPins.map(function(o){ var e=(o.en||"").replace(/[^A-Za-z0-9_ ]/g," ").trim().split(/\s+/).filter(Boolean); return e.length>1?e.map(function(w){return w[0].toUpperCase();}).join("").slice(0,3):(e[0]||"O").slice(0,3); });
+      return {t:opt.gh?(uniq.length>1&&stepper[n]?stepper[n].badge+" ":"")+ko(c.name)+"\n→ "+c.outPins.map(ko).join(" · "):t,sides:numberPins(sd),icon:null,outs:outs};
     });
     if(lanes.length===1) steps.push(["x",lanes[0].t,lanes[0].sides]); else steps.push(["par",lanes]);
     (st.gates||[]).forEach(function(g){ steps.push(["d",g.title+"\n"+g.check1+(g.check2?"\n"+g.check2:""),"FAIL",String(g.failText||"").replace(/^FAIL\s*→\s*/,"")]); });
     if(st.merge) steps.push([st.merge.isTerminal?"s":"p","⊕ "+ko(st.merge)]);
   });
-  return {title:"N15 · Core Planner 디자인 프로세스 순서도 (Stage 0–7)",steps:steps,icons:ICO};
+  if(opt.gh) steps.forEach(function(st){ if(st[0]==="x"&&st[2]) numberPins(st[2]); });
+  return {title:opt.gh?"N15 · Core Planner 디자인 프로세스 순서도 · GH 스타일 (Stage 0–7)":"N15 · Core Planner 디자인 프로세스 순서도 (Stage 0–7)",steps:steps,icons:ICO,gh:!!opt.gh};
 }
 root.N15PROC={build:build};
 })(window);

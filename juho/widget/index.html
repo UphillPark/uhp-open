@@ -299,7 +299,7 @@ body.present #side .gallery{grid-template-columns:repeat(var(--gcols,2),minmax(0
 </main>
 
 <script src="engine.js"></script>
-<script src="../shared/mm-sheet.js"></script>
+<script src="../shared/mm-sheet.js?v=20261211b"></script>
 
 <script>
 (function () {
@@ -1028,7 +1028,7 @@ $("theme").addEventListener("click",function(){ var cur=document.documentElement
   fb.addEventListener("click",function(){ document.body.classList.remove("present"); pb.classList.remove("on"); localStorage.setItem("juho.present",""); setSingle(false);
     main.style.gridTemplateColumns=""; setPane(pane); window.dispatchEvent(new Event("resize")); syncFour(); });
   pb.addEventListener("click",syncFour); sb.addEventListener("click",syncFour);
-  document.getElementById("uiPrint").addEventListener("click",function(){ MMSHEET.uiPrint({canvas:function(w,h){return printPlanSVG(w,h);},canvasLabel:"평면",
+  document.getElementById("uiPrint").addEventListener("click",function(){ MMSHEET.uiPrint({canvas:function(w,h){var d=document.createElement('div');d.innerHTML=printPlanSVG(w||420,h||297);return d.firstElementChild;},canvasLabel:"평면",
     tabs:[{key:"controls",label:"옵션 (파라미터)",get:function(){return document.getElementById("controls");}},{key:"side",label:"후보",get:function(){return document.getElementById("side");}},{key:"rules",label:"규칙 · 지표",get:function(){return document.getElementById("rules");}}]}); });
   if(localStorage.getItem("juho.single")&&!document.body.classList.contains("present")) setSingle(true);
   setPane(document.body.classList.contains("single")?solo:pane); syncFour();

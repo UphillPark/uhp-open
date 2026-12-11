@@ -7,9 +7,9 @@
 </head>
 <body>
 <p id="boot" style="font:14px system-ui;padding:24px">algo-graph.json 읽는 중…</p>
-<script src="../../../shared/mm-sheet.js"></script>
+<script src="../../../shared/mm-sheet.js?v=20261211b"></script>
 <script src="toolbar-icons.js"></script>
-<script src="process-sheet.js"></script>
+<script src="process-sheet.js?v=20261211b"></script>
 <script>
 /* N15 in the juho-unit-plan mm-sheet style. Data: algo-graph.json (core-planner reverse-engineered algorithm, ai-draft). */
 (function(){
@@ -51,6 +51,10 @@ function start(G,X){ X=X||{};
       var $=function(id){return document.getElementById(id);};
       return N15PROC.build({G:G,U:X.U,C:X.C,R:X.R,TB:X.TB,EX:X.EX,ICO:window.TOOLBAR_UI&&TOOLBAR_UI.TB_ICO_EXT},
         {clk:$("p-clk").checked,par:$("p-par").checked,ref:$("p-ref").checked,cmd:$("p-cmd").checked,out:$("p-out").checked,compact:$("p-cmp").checked});}},
+      {key:"gh",kind:"chart",label:"GH 스타일 디자인 프로세스 순서도",get:function(){
+      var $=function(id){return document.getElementById(id);};
+      return N15PROC.build({G:G,U:X.U,C:X.C,R:X.R,TB:X.TB,EX:X.EX,ICO:window.TOOLBAR_UI&&TOOLBAR_UI.TB_ICO_EXT},
+        {gh:true,clk:$("p-clk").checked,par:$("p-par").checked,ref:$("p-ref").checked,cmd:$("p-cmd").checked,out:$("p-out").checked,compact:$("p-cmp").checked});}},
       {key:"flow",kind:"chart",label:"알고리즘 계산식 순서도 (이전 N15)",get:function(){
       var $=function(id){return document.getElementById(id);};
       return build(G,{lang:$("o-lang").value,formulas:$("o-f").checked,meta:$("o-m").checked,dev:$("o-d").checked});}}]
