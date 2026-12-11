@@ -1,0 +1,309 @@
+{
+  "meta": {
+    "status": "ai-draft (neon)",
+    "version": "rev3-n5-ui-stepper-1.0",
+    "date": "2026-12-07",
+    "source": [
+      "tools/core-planner/SPEC-REV3.md §W7 (D-538 · D-540, 2026-12-07)",
+      "tools/core-planner/SPEC-REV3.md §W2b (D-530–D-539, 2026-12-07)",
+      "tools/core-planner/SPEC-REV3.md §W5-3 PROC_BUS (D-535, 2026-12-07)"
+    ]
+  },
+  "globalBar": {
+    "layout": "single-row-slim",
+    "heightPx": 40,
+    "replacesLegacyTopRightBox": true,
+    "sections": [
+      {
+        "id": "view_split",
+        "label": "뷰 & 분할 스위처",
+        "controls": [
+          {
+            "id": "viewMode",
+            "type": "segmented",
+            "items": [
+              { "key": "site", "label": "배치" },
+              { "key": "plan", "label": "평면" },
+              { "key": "elev", "label": "입면" },
+              { "key": "sec", "label": "단면 ▾", "dropdownDynamicSource": "doc.secLines (A-A', B-B', C-C'...)" },
+              { "key": "view3d", "label": "3D" }
+            ]
+          },
+          {
+            "id": "splitMode",
+            "type": "segmented",
+            "items": [
+              { "key": 1, "label": "1분할" },
+              { "key": 2, "label": "2분할" },
+              { "key": 4, "label": "4분할" }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "floor_jump",
+        "label": "빠른 층 점프 (Floor Pill)",
+        "pills": ["B2", "B1", "1F", "2F", "기준", "지붕"]
+      },
+      {
+        "id": "kpi_chips",
+        "label": "실시간 핵심 KPI 칩 (1줄)",
+        "chips": [
+          { "key": "far", "label": "용적률", "unit": "%" },
+          { "key": "units", "label": "세대수", "unit": "세대" },
+          { "key": "parking", "label": "주차(계획/법정)", "unit": "대", "checkBadge": true }
+        ]
+      },
+      {
+        "id": "global_utils",
+        "label": "전역 유틸리티",
+        "controls": [
+          { "id": "undoRedo", "label": "↶ / ↷" },
+          { "id": "procToggle", "label": "과정보기", "binding": "PROC_BUS.PROC_ON" },
+          { "id": "exportMenu", "label": "내보내기 ▾", "items": ["DXF (평면/입면/단면)", ".3dm (Track 1 / Track 2)"] },
+          { "id": "expertMode", "label": "전문가 모드", "binding": "doc.ui.expertMode", "default": false }
+        ]
+      }
+    ]
+  },
+  "legacyTopRightMigration": {
+    "totalLegacyControls": 9,
+    "mappings": [
+      { "legacyId": "coreCount", "label": "코어 수", "targetStep": 1, "placement": "inspector_top" },
+      { "legacyId": "coreMixMode", "label": "코어 [혼합|동별 단일]", "targetStep": 1, "placement": "inspector_advanced_accordion" },
+      { "legacyId": "cornerCore", "label": "모서리 코어", "targetStep": 1, "placement": "inspector_advanced_accordion" },
+      { "legacyId": "corePush", "label": "밀기", "targetStep": 1, "placement": "inspector_advanced_accordion" },
+      { "legacyId": "coreStair", "label": "코어 계단", "targetStep": 1, "placement": "inspector_advanced_accordion" },
+      { "legacyId": "entry56", "label": "현관 5-6", "targetStep": 1, "placement": "inspector_advanced_accordion" },
+      { "legacyId": "areaFit", "label": "면적 맞춤 [폭|+깊이|+로지아]", "targetStep": 2, "placement": "inspector_top" },
+      { "legacyId": "baseMode", "label": "기준층 [모듈|담금질]", "targetStep": 2, "placement": "inspector_advanced_accordion" },
+      { "legacyId": "fastMode", "label": "빠른 모드 [켬|끔]", "targetStep": 3, "placement": "inspector_top" }
+    ]
+  },
+  "inspectorSpec": {
+    "widthPx": 320,
+    "zones": [
+      {
+        "id": "top_fixed",
+        "nameKo": "상단 (고정)",
+        "contents": [
+          "현재 단계 핵심 컨트롤 3–5개",
+          "PROC_BUS 과정 보기 바 (토글 · 속도 10–300ms 기본 80ms · 건너뛰기 Skip · 진행 바)",
+          "단계 판정 배지 (PASS / WARN)"
+        ]
+      },
+      {
+        "id": "middle_dynamic",
+        "nameKo": "중단 (동적)",
+        "contents": [
+          "선택 객체 전용 편집기 (코어 · 라인 · 주호 · 공공 베이 · 파사드 베이)",
+          "미선택 시 2줄 단계 안내 카드"
+        ]
+      },
+      {
+        "id": "bottom_accordion",
+        "nameKo": "하단 (접힘 아코디언, 기본 접힘)",
+        "defaultCollapsed": true,
+        "contents": [
+          "단계별 고급 파라미터 (해체된 구 우측 상단 옵션 포함)",
+          "전체 레이어 체크박스",
+          "전체 규칙 점수표",
+          "팝업 재오픈 버튼 [다시 설정] (①·②·④·⑥단계)"
+        ]
+      }
+    ],
+    "expertMode": {
+      "binding": "doc.ui.expertMode",
+      "default": false,
+      "behavior": "ON 시 기존 5개 탭(속성/카탈로그/규칙/레이어/옵션) 전체 접근 보존"
+    }
+  },
+  "stepper6": [
+    {
+      "step": 1,
+      "nodeId": "N1",
+      "badge": "①",
+      "label": "대지 · 경사 · 골격",
+      "defaultView": { "viewMode": "plan", "floor": "base", "preserveManualFloorInSameStep": true },
+      "hasFirstEntryPopup": true,
+      "popupId": "POPUP_1",
+      "coreControls": [
+        { "id": "edgeUse3", "label": "변별 용도 3종 (보행/차량/상업)", "binding": "doc.site.edgeUse" },
+        { "id": "glEdges", "label": "GL (e0~e3, court)", "binding": "doc.site.gl" },
+        { "id": "ringD", "label": "링 폭 d (mm)", "binding": "doc.P.d", "default": 10000 },
+        { "id": "b1Z_dH", "label": "b1Z / ΔH (mm)", "binding": "doc.P.b1Z" },
+        { "id": "atSite", "label": "램프 대지경계 시작 (W2_DEF.atSite)", "binding": "doc.P.w2AtSite" },
+        { "id": "coreCount", "label": "코어 수", "binding": "doc.P.coreCount" },
+        { "id": "pushCenterline", "label": "[중심선 밀기]", "type": "action" },
+        { "id": "lockFrame", "label": "[골격 고정]", "type": "action" }
+      ],
+      "statusGauge": {
+        "id": "b1_feasibility_gauge",
+        "label": "B1 성립 계기판",
+        "metrics": [
+          { "key": "w2bFar", "label": "램프 바닥→맞은편 중정선", "minMm": 27600 },
+          { "key": "W_in", "label": "중앙섬 순폭 W_in", "minMm": 10400 },
+          { "key": "parkEst", "label": "어림 대수 (B1+B2 ≥ 법정)", "rule": "est >= legal" }
+        ]
+      },
+      "advancedControls": ["코어 [혼합|동별 단일]", "모서리 코어", "밀기", "코어 계단", "현관 5-6"]
+    },
+    {
+      "step": 2,
+      "nodeId": "N2",
+      "badge": "②",
+      "label": "층수 · 주호 · 코너",
+      "defaultView": { "viewMode": "plan", "floor": "base", "preserveManualFloorInSameStep": true },
+      "hasFirstEntryPopup": true,
+      "popupId": "POPUP_2",
+      "coreControls": [
+        { "id": "maxF", "label": "최고 층수 maxF", "binding": "doc.P.maxF", "default": 7, "range": [4, 9] },
+        { "id": "pubN", "label": "공공층 수 pubN", "binding": "doc.P.pubN", "default": 2, "range": [1, 2] },
+        { "id": "unitMix", "label": "주호 타입 목표 비율", "binding": "doc.P.unitMix" },
+        { "id": "areaFit", "label": "면적 맞춤 [폭|+깊이|+로지아]", "binding": "doc.P.areaFit" },
+        { "id": "balcAuto", "label": "발코니 자동 적용 (balcAuto)", "binding": "doc.P.balcAuto", "default": true },
+        { "id": "cornerDefault", "label": "코너 기본 (C_IN / C_OUT)", "binding": "doc.P.cornerBalc", "default": "C_IN" },
+        { "id": "balcPattern", "label": "층별 패턴 (Stack / Alt)", "binding": "doc.P.balcPattern", "default": "Stack" }
+      ],
+      "advancedControls": ["기준층 [모듈|담금질]"]
+    },
+    {
+      "step": 3,
+      "nodeId": "N3",
+      "badge": "③",
+      "label": "기준층 · 칸막이",
+      "defaultView": { "viewMode": "plan", "floor": "base", "preserveManualFloorInSameStep": true },
+      "hasFirstEntryPopup": false,
+      "popupId": null,
+      "coreControls": [
+        { "id": "fastMode", "label": "빠른 모드 [켬|끔]", "binding": "doc.P.fastMode" },
+        { "id": "procMs", "label": "PROC_BUS 속도 (10–300ms)", "binding": "PROC_BUS.procMs", "default": 80 },
+        { "id": "roomCatalog", "label": "방 카탈로그 (E5)", "binding": "doc.E5" },
+        { "id": "manualWallEdit", "label": "벽/중심선 수동 편집 (E2/E3)", "binding": "doc.E2E3" }
+      ],
+      "advancedControls": []
+    },
+    {
+      "step": 4,
+      "nodeId": "N4",
+      "badge": "④",
+      "label": "공공층 · 전이 (1–2F)",
+      "defaultView": { "viewMode": "plan", "floor": "1F", "preserveManualFloorInSameStep": true },
+      "hasFirstEntryPopup": true,
+      "popupId": "POPUP_4",
+      "coreControls": [
+        { "id": "pubCeil", "label": "공공층 유효 천장고 pubCeil (mm) → H1/H2 자동", "binding": "doc.P.pubCeil", "default": 3000 },
+        { "id": "plinthPreset", "label": "변별 기단 프리셋 (P1/P2/P3)", "binding": "doc.P.plinth", "default": { "e1": "P1", "e0": "P2", "e2": "P3", "e3": "P3" } },
+        { "id": "dShop", "label": "상가 깊이 D_shop (mm)", "binding": "doc.P.dShop", "default": 5500 },
+        { "id": "forumExtStair", "label": "포럼 / 외부계단 2개소 토글", "binding": "doc.P.forumExtStair" },
+        { "id": "pubOverlays", "label": "s9c_bg / earth_cut / overhead 토글", "binding": "doc.vis" }
+      ],
+      "advancedControls": ["호실 분할 최소 폭(3,600mm)", "상가 허브 3존 세부 치수"]
+    },
+    {
+      "step": 5,
+      "nodeId": "N5",
+      "badge": "⑤",
+      "label": "지하주차장 (B1–B2)",
+      "defaultView": { "viewMode": "plan", "floor": "B1", "preserveManualFloorInSameStep": true },
+      "hasFirstEntryPopup": false,
+      "popupId": null,
+      "coreControls": [
+        { "id": "parkLoopResult", "label": "RectLoop/PolyLoop × r (중정선 포락선) 결과", "binding": "s9eNow().best" },
+        { "id": "b1b2Switch", "label": "B1 / B2 층 전환", "binding": "PFLOOR" },
+        { "id": "coreB1Access", "label": "코어 B1 출입 3단계 상태 (1.5m / 이동 / B1 정지 없음)", "binding": "s9eNow().coreAccess" },
+        { "id": "parkLegalSummary", "label": "법정/확장(≥30%)/장애인(≥2%)/EV(≥5%)/기계실(≥3%) 현황", "binding": "s9eNow().kpi" }
+      ],
+      "advancedControls": ["r 스윕 범위 (5,000–10,000mm, 500mm 간격)"]
+    },
+    {
+      "step": 6,
+      "nodeId": "N6",
+      "badge": "⑥",
+      "label": "지붕 · 파사드 · 3D · 출력",
+      "defaultView": { "viewMode": "keep_current_highlight_elev_sec_3d", "floor": "keep", "preserveManualFloorInSameStep": true },
+      "hasFirstEntryPopup": true,
+      "popupId": "POPUP_6",
+      "coreControls": [
+        { "id": "roofControls", "label": "지붕 (ASYM/MONO/FLAT · H_eave/H_ridge · sunAz)", "binding": "doc.P.roof" },
+        { "id": "facadeThemes", "label": "테마 T1–T4 (2·2·2·1) & 외/내측 이원화", "binding": "doc.P.facade" },
+        { "id": "subModBayEditor", "label": "베이 클릭 8종 서브-모듈 편집기", "binding": "selectedBay.subMod" },
+        { "id": "w8ViewExport", "label": "뷰 (배치/평면/입면/단면/3D) & [DXF] [.3dm] 슬롯", "binding": "W8_EXPORT" }
+      ],
+      "advancedControls": ["U_ORIEL 양자화 각도(15/30/45°) 수동 오버라이드", "천창 P0–P5 프리셋"]
+    }
+  ],
+  "popups": {
+    "storageKey": "doc.ui.seenPopups",
+    "showOnlyOnceOnFirstEntry": true,
+    "reopenTrigger": "우측 인스펙터 [다시 설정] 버튼",
+    "items": [
+      {
+        "id": "POPUP_1",
+        "step": 1,
+        "title": "① 대지 경사 · 변별 용도 · B1 골격 확인",
+        "prefilledDefaults": ["대지 4변 GL(e0~e3, court)", "변별 보행/차량/상업 3종 체크 (기본: e0 공원·e1 광장 보행, e1 상업, e2·e3 차량)"],
+        "primaryAction": "1클릭 골격·B1 성립 검사 실행"
+      },
+      {
+        "id": "POPUP_2",
+        "step": 2,
+        "title": "② 최적 층수 · 공용 테라스 · 코너 발코니 확인",
+        "prefilledDefaults": ["massOptAuto 최적 층수 ([-] 6F [+])", "공용 옥상 테라스 예정 1–2개소", "코너 발코니 기본형 (C_IN 매입 · Stack)"],
+        "primaryAction": "1클릭 층수·코너 확정"
+      },
+      {
+        "id": "POPUP_4",
+        "step": 4,
+        "title": "④ 변별 기단 프리셋 · 공공층 층고 확인",
+        "prefilledDefaults": ["변별 기단 자동 추천 (e1:P1 · e0:P2 · e2/e3:P3)", "pubCeil=3,000mm → H1=4,000 / H2 자동 계산치"],
+        "primaryAction": "1클릭 공공층 적용"
+      },
+      {
+        "id": "POPUP_6",
+        "step": 6,
+        "title": "⑥ 지붕 형상 · 파사드 테마 v2 · 중정 이원화 확인",
+        "prefilledDefaults": ["지붕 기본형 (ASYM 2,400–3,900mm, r=0.30)", "T1–T4 (2·2·2·1) 배분", "전 테마 외/내측 이원화 (+600mm + 목재) ON"],
+        "primaryAction": "1클릭 지붕·파사드 생성"
+      }
+    ]
+  },
+  "dagNodes": {
+    "N1": {
+      "nameKo": "골격 (중심선 · 코어 · 램프 · W1 구조 그리드)",
+      "parents": [],
+      "children": ["N2"],
+      "invalidates": ["N1", "N2", "N3", "N4", "N5", "N6"]
+    },
+    "N2": {
+      "nameKo": "층수(massOptAuto) · 주호(UNITS) · 발코니(balcApply)",
+      "parents": ["N1"],
+      "children": ["N3", "N4", "N5"],
+      "invalidates": ["N2", "N3", "N4", "N5", "N6"]
+    },
+    "N3": {
+      "nameKo": "기준층 칸막이 (ROOMS_JOB)",
+      "parents": ["N2"],
+      "children": ["N4", "N5", "N6"],
+      "invalidates": ["N3", "N4", "N5", "N6"]
+    },
+    "N4": {
+      "nameKo": "공공층 · 전이 (1–2F, S9a/S9c/S9d/pubPlanNow)",
+      "parents": ["N2", "N3"],
+      "children": ["N6"],
+      "invalidates": ["N4", "N6"]
+    },
+    "N5": {
+      "nameKo": "지하주차장 (B1–B2, s9eNow)",
+      "parents": ["N2", "N3"],
+      "children": ["N6"],
+      "invalidates": ["N5", "N6"]
+    },
+    "N6": {
+      "nameKo": "지붕 · 파사드 · 단면 · 3D · 출력",
+      "parents": ["N3", "N4", "N5"],
+      "children": [],
+      "invalidates": ["N6"]
+    }
+  }
+}

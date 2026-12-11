@@ -8,6 +8,7 @@
 <body>
 <p id="boot" style="font:14px system-ui;padding:24px">algo-graph.json 읽는 중…</p>
 <script src="../../../shared/mm-sheet.js"></script>
+<script src="process-sheet.js"></script>
 <script>
 /* N15 in the juho-unit-plan mm-sheet style. Data: algo-graph.json (core-planner reverse-engineered algorithm, ai-draft). */
 (function(){
@@ -35,7 +36,7 @@ function build(G,opt){
   });
   return {title:"N15 · Core Planner 역설계 알고리즘 순서도 (Stage 0–7)",steps:steps};
 }
-function start(G){
+function start(G,X){ X=X||{};
   document.getElementById("boot").remove();
   MMSHEET.mount({
     title:"N15 역설계 알고리즘 순서도",
@@ -47,9 +48,13 @@ function start(G){
     sheets:[{key:"flow",kind:"chart",label:"순서도 · Stage 0–7 전체",get:function(){
       var $=function(id){return document.getElementById(id);};
       return build(G,{lang:$("o-lang").value,formulas:$("o-f").checked,meta:$("o-m").checked,dev:$("o-d").checked});}}]
+      .concat(X.U&&X.C?[{key:"process",kind:"custom",label:"디자인 프로세스 · 입력 → 행동 → 출력",get:function(){return N15PROC.build(G,X.U,X.C,X.EX);}}]:[])
   });
 }
-fetch("algo-graph.json").then(function(r){return r.json();}).then(start).catch(function(e){
+function j(pr){return pr.then(function(r){if(!r.ok)throw new Error(r.url);return r.json();}).catch(function(){return null;});}
+fetch("algo-graph.json").then(function(r){return r.json();}).then(function(G){
+  return Promise.all([j(fetch("ui-stepper-spec.json")),j(fetch("param-catalog.json")),j(fetch("process-example.json"))]).then(function(a){start(G,{U:a[0],C:a[1],EX:a[2]});});
+}).catch(function(e){
   var b=document.getElementById("boot");
   b.innerHTML="algo-graph.json을 읽지 못했습니다 ("+e.message+"). 파일을 더블클릭해 연 경우 브라우저가 막습니다. 아래에서 algo-graph.json을 직접 고르세요.<br><br><input type='file' accept='.json'>";
   b.querySelector("input").onchange=function(ev){var fr=new FileReader();fr.onload=function(){start(JSON.parse(fr.result));};fr.readAsText(ev.target.files[0]);};

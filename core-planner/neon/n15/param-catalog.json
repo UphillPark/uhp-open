@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "status": "ai-draft (neon)",
+    "lockedBy": "mine (2026-12-07 portfolio-meeting)",
+    "version": "n18-param-catalog-1.0",
+    "date": "2026-12-07",
+    "note": "KPI sweep figures are deterministic parametric benchmark estimates grounded in SPEC-REV3.md; live core-planner.html JSON overrides these automatically."
+  },
+  "parameters": [
+    { "id": "P_EDGE_USE", "devId": "edgeUse3", "step": 1, "n15Node": "N_STAGE1_RAMP", "name": { "en": "Edge 3-Way Access", "ko": "변별 3종 용도 (보행·차량·상업)" }, "uiKind": "selector", "options": ["Ped", "Vehicle", "Retail"], "default": "e0:Ped / e1:Retail / e2:Vehicle", "unit": "" },
+    { "id": "P_RING_D", "devId": "ringD", "step": 1, "n15Node": "N_STAGE1_RING", "name": { "en": "Ring Building Depth d", "ko": "주거동 링 폭 d" }, "uiKind": "slider", "min": 10000, "max": 13000, "stepVal": 500, "default": 11500, "unit": "mm" },
+    { "id": "P_B1Z", "devId": "b1Z", "step": 1, "n15Node": "N_STAGE1_RAMP", "name": { "en": "Basement B1 Drop ΔH", "ko": "지하 1층 단차 ΔH" }, "uiKind": "toggle", "options": ["3,400 (s-ramp)", "4,300 (v-ramp)"], "default": "3,400 (s-ramp)", "unit": "mm" },
+    { "id": "P_RAMP_SITE", "devId": "atSite", "step": 1, "n15Node": "N_STAGE1_RAMP", "name": { "en": "Ramp Start at Boundary", "ko": "램프 대지경계 시작" }, "uiKind": "toggle", "options": ["ON", "OFF"], "default": "ON", "unit": "" },
+    { "id": "P_CORES", "devId": "coreCount", "step": 1, "n15Node": "N_STAGE1_GRID", "name": { "en": "Stair-EV Core Count", "ko": "코어 개수 및 배치" }, "uiKind": "slider", "min": 3, "max": 6, "stepVal": 1, "default": 4, "unit": "ea" },
+    { "id": "P_MAXF", "devId": "maxF", "step": 2, "n15Node": "N_STAGE2_SOLAR", "name": { "en": "Max Building Floors", "ko": "최고 층수 상한" }, "uiKind": "slider", "min": 4, "max": 9, "stepVal": 1, "default": 8, "unit": "F" },
+    { "id": "P_PUBN", "devId": "pubN", "step": 2, "n15Node": "N_STAGE2_SOLAR", "name": { "en": "Public Podium Floors", "ko": "저층 공공층 수" }, "uiKind": "toggle", "options": ["1F", "2F"], "default": "2F", "unit": "F" },
+    { "id": "P_UNIT_MIX", "devId": "unitMix", "step": 2, "n15Node": "N_STAGE2_BALC", "name": { "en": "Household Type Ratio", "ko": "주호 타입 목표 비율" }, "uiKind": "selector", "options": ["1R:30/2R:45/3R:25", "Family", "Studio"], "default": "1R:30/2R:45/3R:25", "unit": "%" },
+    { "id": "P_CORNER_BALC", "devId": "cornerType", "step": 2, "n15Node": "N_STAGE2_BALC", "name": { "en": "Corner Balcony Mode", "ko": "코너 발코니 유형" }, "uiKind": "toggle", "options": ["C_IN Recessed", "C_OUT Projected"], "default": "C_IN Recessed", "unit": "" },
+    { "id": "P_BALC_PAT", "devId": "balcPattern", "step": 2, "n15Node": "N_STAGE2_BALC", "name": { "en": "Vertical Balcony Pattern", "ko": "발코니 층별 패턴" }, "uiKind": "toggle", "options": ["Stack", "Alt"], "default": "Stack", "unit": "" },
+    { "id": "P_ROOM_CAT", "devId": "roomCatalog", "step": 3, "n15Node": "N_STAGE3_UNITS", "name": { "en": "Unit Partition Solver", "ko": "주호 칸막이 솔버" }, "uiKind": "toggle", "options": ["Module", "Anneal"], "default": "Module", "unit": "" },
+    { "id": "P_PUB_CEIL", "devId": "pubCeil", "step": 4, "n15Node": "N_STAGE4_PUBLIC", "name": { "en": "Public Clear Ceiling", "ko": "공공층 유효 천장고" }, "uiKind": "slider", "min": 3600, "max": 4800, "stepVal": 200, "default": 4000, "unit": "mm" },
+    { "id": "P_PLINTH", "devId": "plinthPreset", "step": 4, "n15Node": "N_STAGE4_PUBLIC", "name": { "en": "Plinth Preset (Per Edge)", "ko": "변별 기단 프리셋" }, "uiKind": "selector", "options": ["P1 Zollhaus", "P2 Daikanyama", "P3 Hegian"], "default": "P1/P2/P3 Auto", "unit": "" },
+    { "id": "P_DSHOP", "devId": "D_shop", "step": 4, "n15Node": "N_STAGE4_PUBLIC", "name": { "en": "Street Retail Depth", "ko": "가로 상가 깊이" }, "uiKind": "slider", "min": 4000, "max": 6000, "stepVal": 400, "default": 5600, "unit": "mm" },
+    { "id": "P_FORUM", "devId": "forumToggle", "step": 4, "n15Node": "N_STAGE4_PUBLIC", "name": { "en": "2F Forum & Ext. Stairs", "ko": "2개층 포럼 · 외부계단" }, "uiKind": "toggle", "options": ["ON", "OFF"], "default": "ON", "unit": "" },
+    { "id": "P_PARK_R", "devId": "loopRadius", "step": 5, "n15Node": "N_STAGE5_PARK", "name": { "en": "Parking Loop Offset r", "ko": "지하 순환루프 폭 r" }, "uiKind": "slider", "min": 5000, "max": 10000, "stepVal": 500, "default": 7500, "unit": "mm" },
+    { "id": "P_PARK_FL", "devId": "basementLevel", "step": 5, "n15Node": "N_STAGE5_PARK", "name": { "en": "Basement Depth Levels", "ko": "지하 주차 층수" }, "uiKind": "toggle", "options": ["B1 Only", "B1 + B2"], "default": "B1 + B2", "unit": "" },
+    { "id": "P_THEME_DIST", "devId": "themeDist", "step": 6, "n15Node": "N_STAGE6_FACADE", "name": { "en": "Facade Theme Mix", "ko": "파사드 테마 배분" }, "uiKind": "toggle", "options": ["2·2·2·1", "Uniform"], "default": "2·2·2·1", "unit": "" },
+    { "id": "P_COURT_DUAL", "devId": "courtDual", "step": 6, "n15Node": "N_STAGE6_FACADE", "name": { "en": "Courtyard Timber Dual", "ko": "중정면 목재 이원화" }, "uiKind": "toggle", "options": ["ON", "OFF"], "default": "ON", "unit": "" },
+    { "id": "P_MOD_SNAP", "devId": "modSnap", "step": 6, "n15Node": "N_STAGE6_FACADE", "name": { "en": "Window Module Grid", "ko": "창호 모듈 잠금" }, "uiKind": "toggle", "options": ["600", "900", "600/900"], "default": "600/900", "unit": "mm" },
+    { "id": "P_ORIEL_ANG", "devId": "orielAlpha", "step": 6, "n15Node": "N_STAGE6_ORIEL", "name": { "en": "Oriel Quantized Angle", "ko": "사선 조망창 각도 α" }, "uiKind": "toggle", "options": ["15°", "30°", "45°"], "default": "30°", "unit": "deg" },
+    { "id": "P_MAX_PROJ", "devId": "maxProj", "step": 6, "n15Node": "N_STAGE6_ORIEL", "name": { "en": "Max Oriel Protrusion", "ko": "사선창 외측 돌출 여유" }, "uiKind": "slider", "min": 0, "max": 600, "stepVal": 50, "default": 300, "unit": "mm" },
+    { "id": "P_ROOF_TYPE", "devId": "roofType", "step": 6, "n15Node": "N_STAGE6_ROOF", "name": { "en": "Top Roof Geometry", "ko": "최상층 지붕 형상" }, "uiKind": "toggle", "options": ["ASYM", "MONO", "FLAT"], "default": "ASYM", "unit": "" },
+    { "id": "P_HRIDGE", "devId": "H_ridge", "step": 6, "n15Node": "N_STAGE6_ROOF", "name": { "en": "Pitched Ridge Height", "ko": "경사천장 용마루 높이" }, "uiKind": "slider", "min": 2400, "max": 4200, "stepVal": 100, "default": 3900, "unit": "mm" },
+    { "id": "P_SKY_PRE", "devId": "skyPreset", "step": 6, "n15Node": "N_STAGE6_ROOF", "name": { "en": "Skylight 3×3 Pattern", "ko": "천창 3×3 구도 프리셋" }, "uiKind": "toggle", "options": ["P0–P5", "Manual"], "default": "P0–P5", "unit": "" },
+    { "id": "P_PEN_SSOT", "devId": "lineweights", "step": 6, "n15Node": "N_STAGE7_EXPORT", "name": { "en": "Fine-Line Pen SSOT", "ko": "공통 선가중치 펜 테이블" }, "uiKind": "toggle", "options": ["0.35–0.05", "0.50–0.09"], "default": "0.35–0.05", "unit": "mm" }
+  ],
+  "sweeps": [
+    {
+      "id": "SW-01", "sheet": 1, "paramId": "P_MAXF", "geomKind": "mass_height",
+      "title": { "en": "01 · Max Floors Sweep (maxF: 6F vs 7F vs 8F)", "ko": "01 · 최고 층수 스윕 (6F / 7F / 8F — 일조·세대수·용적률)" },
+      "variants": [
+        { "label": { "en": "6F Uniform Low", "ko": "6F 저층 균일" }, "val": "6F", "selected": false, "gate": "PASS", "gateNote": "H=20.4m ≤ 27.6m", "kpi": { "sun": 52, "units": 68, "cars": 96, "far": 168 } },
+        { "label": { "en": "7F Stepped", "ko": "7F 중층 단차" }, "val": "7F", "selected": false, "gate": "PASS", "gateNote": "H=23.4m ≤ 27.6m", "kpi": { "sun": 46, "units": 80, "cars": 108, "far": 194 } },
+        { "label": { "en": "8F Solar-Stepped", "ko": "8F 북고남저 최적안" }, "val": "8F (5F–8F)", "selected": true, "gate": "PASS", "gateNote": "H=26.4m · Terrace OK", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 221 } }
+      ]
+    },
+    {
+      "id": "SW-02", "sheet": 1, "paramId": "P_CORNER_BALC", "geomKind": "corner_balc",
+      "title": { "en": "02 · Corner Balcony Mode (C_IN Stack vs C_IN Alt vs C_OUT)", "ko": "02 · 코너 발코니 스윕 (C_IN 수직 · C_IN 교차 · C_OUT 돌출)" },
+      "variants": [
+        { "label": { "en": "C_IN Recessed Stack", "ko": "C_IN 매입 수직적층" }, "val": "C_IN · Stack", "selected": true, "gate": "PASS", "gateNote": "Sbk=0 · W1 Clash 0%", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 221 } },
+        { "label": { "en": "C_IN Recessed Alt", "ko": "C_IN 매입 홀짝교차" }, "val": "C_IN · Alt", "selected": false, "gate": "PASS", "gateNote": "Double-height feel", "kpi": { "sun": 42, "units": 92, "cars": 118, "far": 219 } },
+        { "label": { "en": "C_OUT Projected", "ko": "C_OUT L자 돌출형" }, "val": "C_OUT · 1.5m", "selected": false, "gate": "WARN", "gateNote": "§AUDIT #3: 2 edges fallback", "kpi": { "sun": 38, "units": 92, "cars": 118, "far": 226 } }
+      ]
+    },
+    {
+      "id": "SW-03", "sheet": 1, "paramId": "P_PLINTH", "geomKind": "plinth_preset",
+      "title": { "en": "03 · Podium Plinth Presets (P1 Zollhaus vs P2 Daikanyama vs P3 Hegian)", "ko": "03 · 저층 기단 프리셋 스윕 (P1 졸하우스 · P2 다이칸야마 · P3 헤기안)" },
+      "variants": [
+        { "label": { "en": "P1 Zollhaus (e1)", "ko": "P1 졸하우스 (광장)" }, "val": "P1 · Arc 2m", "selected": true, "gate": "PASS", "gateNote": "Forum 100㎡ · Glaze 75%", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 221 } },
+        { "label": { "en": "P2 Daikanyama (e0)", "ko": "P2 다이칸야마 (공원)" }, "val": "P2 · Deck/Sunk", "selected": true, "gate": "PASS", "gateNote": "6-Stage GL · Glaze 60%", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 218 } },
+        { "label": { "en": "P3 Hegian (e2/e3)", "ko": "P3 헤기안 (차도·매몰)" }, "val": "P3 · RC 400", "selected": true, "gate": "PASS", "gateNote": "Hard Core Split · Pil", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 220 } }
+      ]
+    },
+    {
+      "id": "SW-04", "sheet": 2, "paramId": "P_ORIEL_ANG", "geomKind": "oriel_angle",
+      "title": { "en": "04 · Angled Oriel Quantization (α: 15° vs 30° vs 45°, W=1,800mm)", "ko": "04 · 사선 조망창 각도 스윕 (15° / 30° / 45° — 유리폭·돌출·채광)" },
+      "variants": [
+        { "label": { "en": "α = 15° Shallow", "ko": "α = 15° 완사선" }, "val": "L_gl 466mm", "selected": false, "gate": "FAIL", "gateNote": "L_gl < 900 → Aux bay only", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 100 } },
+        { "label": { "en": "α = 30° Optimal", "ko": "α = 30° 표준 최적" }, "val": "L_gl 900mm", "selected": true, "gate": "PASS", "gateNote": "D_out 779 · Shift OK", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 118 } },
+        { "label": { "en": "α = 45° Deep View", "ko": "α = 45° 강조망" }, "val": "L_gl 1273mm", "selected": false, "gate": "PASS", "gateNote": "D_out 900 · High Shift", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 134 } }
+      ]
+    },
+    {
+      "id": "SW-05", "sheet": 2, "paramId": "P_RING_D", "geomKind": "ring_depth",
+      "title": { "en": "05 · Ring Building Depth Sweep (d: 10.0m vs 11.5m vs 13.0m)", "ko": "05 · 주거동 링 폭 스윕 (10.0m / 11.5m / 13.0m — 중정일조·주차·깊이)" },
+      "variants": [
+        { "label": { "en": "d = 10.0m Slim", "ko": "d = 10.0m 슬림 링" }, "val": "10,000 mm", "selected": false, "gate": "PASS", "gateNote": "Max court · Tight 3R", "kpi": { "sun": 48, "units": 82, "cars": 104, "far": 196 } },
+        { "label": { "en": "d = 11.5m Balanced", "ko": "d = 11.5m 최적 균형" }, "val": "11,500 mm", "selected": true, "gate": "PASS", "gateNote": "Cross-Vent + 3R + ±3/5/8", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 221 } },
+        { "label": { "en": "d = 13.0m Deep", "ko": "d = 13.0m 심형 링" }, "val": "13,000 mm", "selected": false, "gate": "WARN", "gateNote": "Court Sun < 35% risk", "kpi": { "sun": 33, "units": 102, "cars": 126, "far": 244 } }
+      ]
+    },
+    {
+      "id": "SW-06", "sheet": 2, "paramId": "P_ROOF_TYPE", "geomKind": "roof_profile",
+      "title": { "en": "06 · Top Roof Profile Sweep (ASYM r=0.30 vs MONO vs FLAT)", "ko": "06 · 최상층 지붕 형상 스윕 (ASYM 비대칭 박공 · MONO 외쪽 · FLAT 평지붕)" },
+      "variants": [
+        { "label": { "en": "ASYM Gable (r=0.30)", "ko": "ASYM 비대칭 박공" }, "val": "H 2.4–3.9m", "selected": true, "gate": "PASS", "gateNote": "Sun 70% + 28 Skylights", "kpi": { "sun": 41, "units": 92, "cars": 118, "far": 221 } },
+        { "label": { "en": "MONO Shed Roof", "ko": "MONO 외쪽 경사" }, "val": "H 2.4–3.6m", "selected": false, "gate": "PASS", "gateNote": "Single slope drain", "kpi": { "sun": 40, "units": 92, "cars": 118, "far": 221 } },
+        { "label": { "en": "FLAT Roof Only", "ko": "FLAT 전면 평지붕" }, "val": "T 550mm", "selected": false, "gate": "WARN", "gateNote": "Losers roof silhouette", "kpi": { "sun": 39, "units": 92, "cars": 118, "far": 221 } }
+      ]
+    }
+  ]
+}
