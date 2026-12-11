@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>N17 레퍼런스 · 이론 · 법규 → 정량 수식 시트 · mm 맞춤 (core-planner)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<p id="boot" style="font:14px system-ui;padding:24px">ref-rules-matrix.json 읽는 중…</p>
+<script src="../../../shared/mm-sheet.js"></script>
+<script>
+/* N17 in the juho-unit-plan mm-sheet style. Data: ref-rules-matrix.json (ai-draft). */
+(function(){
+"use strict";
+var KIND={THEORY:"이론",BLOCK:"블록 원형",REF:"레퍼런스",LAW:"법규"};
+function txt(o,lang){ if(o==null) return ""; if(typeof o==="string") return o; return lang==="ko"?(o.ko||o.en):lang==="en"?(o.en||o.ko):(o.ko&&o.en&&o.ko!==o.en?o.ko+"\n"+o.en:(o.ko||o.en)); }
+function build(D,opt){
+  var L=opt.lang, groups=D.groups.filter(function(g){return opt.group==="all"||g.id===opt.group;});
+  var cols=opt.compact?[["ID · 종류",.12],["이름",.26],["정량 수식",.62]]:[["ID · 종류",.10],["이름 · 의도",.22],["정량 수식",.34],["안 될 때",.17],["대지 적용",.17]];
+  var rows=[];
+  groups.forEach(function(g){
+    rows.push({h:txt(g.title,L==="both"?"ko":L)});
+    D.entries.filter(function(e){return e.group===g.id;}).forEach(function(e){
+      var id=e.id+"\n"+(KIND[e.kind]||e.kind), nm=txt(e.name,L)+(opt.compact?"":"\n— "+txt(e.intent,L)), fx=(e.formulas||[]).join("\n");
+      rows.push(opt.compact?[id,nm,fx]:[id,nm,fx,txt(e.fallback,L),txt(e.siteApp,L)]);
+    });
+  });
+  var gt=opt.group==="all"?"전체 4그룹":txt(groups[0].title,"ko");
+  return {title:"N17 · 레퍼런스 · 이론 · 법규 → 정량 수식 ("+gt+")",cols:cols,rows:rows};
+}
+function start(D){
+  document.getElementById("boot").remove();
+  var gopt='<option value="all">전체 4그룹</option>'+D.groups.map(function(g){return '<option value="'+g.id+'">'+MMSHEET.esc(txt(g.title,"ko"))+'</option>';}).join("");
+  MMSHEET.mount({
+    title:"N17 근거 → 정량 수식 시트",
+    sub:"core-planner · ref-rules-matrix.json "+(D.meta&&D.meta.version||"")+" · "+D.entries.length+"항목",
+    filePrefix:"n17",
+    controls:'<label>그룹</label><select id="o-g">'+gopt+'</select><label>언어</label><select id="o-lang"><option value="ko">KO</option><option value="en">EN</option><option value="both">KO + EN</option></select>'+
+      '<label class="chk"><input type="checkbox" id="o-c"> 간략 (ID · 이름 · 수식만)</label>',
+    note:"voice: ai-draft (neon). 출처: "+MMSHEET.esc((D.meta.sources||[]).join(" · "))+". 전체를 한 장에 넣으면 글자가 작아진다: '여러 장으로 나누기'를 켜면 그룹 머리행이 다음 행과 함께 넘어간다.",
+    sheets:[{key:"rules",kind:"table",label:"표 · 근거 → 정량 수식",get:function(){
+      var $=function(id){return document.getElementById(id);};
+      return build(D,{lang:$("o-lang").value,group:$("o-g").value,compact:$("o-c").checked});}}]
+  });
+}
+fetch("ref-rules-matrix.json").then(function(r){return r.json();}).then(start).catch(function(e){
+  var b=document.getElementById("boot");
+  b.innerHTML="ref-rules-matrix.json을 읽지 못했습니다 ("+e.message+"). 파일을 더블클릭해 연 경우 브라우저가 막습니다. 아래에서 ref-rules-matrix.json을 직접 고르세요.<br><br><input type='file' accept='.json'>";
+  b.querySelector("input").onchange=function(ev){var fr=new FileReader();fr.onload=function(){start(JSON.parse(fr.result));};fr.readAsText(ev.target.files[0]);};
+});
+})();
+</script>
+</body>
+</html>

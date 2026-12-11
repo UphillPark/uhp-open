@@ -1,0 +1,472 @@
+{
+  "meta": {
+    "status": "ai-draft (neon)",
+    "lockedBy": "mine (2026-12-07 portfolio-meeting)",
+    "version": "n15-algo-graph-1.0",
+    "date": "2026-12-07",
+    "description": {
+      "en": "Zero-omission non-linear multi-lane reverse-engineered algorithm graph (Stages 0–7 across 5 A3 tiles). Consumes N17 ref-rules-matrix.json (15 rules) & N18 param-catalog.json (26 parameters) directly, and stores N16 animation script hooks.",
+      "ko": "누락 0% 비선형 다중 레인 역설계 알고리즘 그래프(Stage 0–7, A3 5장 타일). N17(15종 근거)과 N18(26종 별도 파라미터)을 직접 참조하며 N16 무빙 드로잉 대본 훅을 내장."
+    }
+  },
+  "stages": [
+    {
+      "id": "ST1", "page": 1, "hash": "# STAGE 0–1",
+      "title": { "en": "Site · Slope GL · Centerline · 2D Grid & Ramp Skeleton", "ko": "대지 · 경사 GL · 중심선 · 2D 구조그리드 · 램프 골격" },
+      "topology": "LINEAR -> PARALLEL (2)",
+      "upstreamLabel": { "en": "SITE SEED · Hupyeong-dong 904 (site.json)", "ko": "최초 시드 · 후평동 904 대지·등고선" },
+      "refIds": ["BLK-01", "LAW-01"],
+      "paramIds": ["P_EDGE_USE", "P_RING_D", "P_B1Z", "P_RAMP_SITE", "P_CORES"],
+      "components": [
+        {
+          "id": "N_STAGE1_RING", "lane": 0, "hash": "### 1.1", "icon": "grid", "devId": "w1RingOffset()",
+          "name": { "en": "Acute Clip & Courtyard Ring Offset", "ko": "예각 조각 제거 · 중심선 오프셋" },
+          "inPins": [
+            { "en": "Site Boundary & GL", "ko": "대지경계 · GL", "c": "#0f172a" },
+            { "en": "Ring Depth d", "ko": "링 폭 d", "c": "#1d4ed8" },
+            { "en": "BLK-01 Sompasaari", "ko": "블록 원형", "c": "#b45309" }
+          ],
+          "outPins": [
+            { "en": "Valid Ring Poly", "ko": "유효 링 폴리곤", "c": "#15803d" },
+            { "en": "Edge Lengths L_i", "ko": "변 길이 L_i", "c": "#15803d" },
+            { "en": "Courtyard Poly", "ko": "중정 폴리곤", "c": "#15803d" }
+          ],
+          "formulas": [
+            "W1 ACUTE TRIM & RING SPINE:",
+            "1) Offset sitePoly inward by d (10.0–13.0m)",
+            "2) Clip acute corner remnants (theta < 60 deg)",
+            "3) Extract outer/inner wall lines & courtPoly",
+            "4) Compute edge perimeter L -> nCore = ceil(L/40m)"
+          ],
+          "sceneSeq": "B1",
+          "caption": { "en": "Centerline draws across the isometric site, offsets by d, and calculates required core count.", "ko": "ISO 땅 위에 중심선이 그려지고 대지에서 d만큼 오프셋되며 코어 개수가 산출됩니다." }
+        },
+        {
+          "id": "N_STAGE1_GRID", "lane": 1, "hash": "### 1.2", "icon": "grid", "devId": "s9bGridNow()",
+          "name": { "en": "Unified 2D Structural Grid (B2–Roof)", "ko": "전 층 통합 2D 구조 그리드" },
+          "inPins": [
+            { "en": "Valid Ring Poly", "ko": "유효 링 폴리곤", "c": "#0f172a" },
+            { "en": "Core Count", "ko": "코어 개수", "c": "#1d4ed8" },
+            { "en": "LAW-01 Core/Stair", "ko": "계단·EV 법규", "c": "#1d4ed8" }
+          ],
+          "outPins": [
+            { "en": "Column/Beam Grid", "ko": "기둥·전이보 그리드", "c": "#15803d" },
+            { "en": "Core V/L Walls", "ko": "코어 구조벽", "c": "#15803d" }
+          ],
+          "formulas": [
+            "W1 S9b INTEGRATED GRID:",
+            "Span 6,000–8,400mm orthogonal per wing",
+            "Stair: W>=1200, riser<=180, tread>=260, U-2flt",
+            "EV: 1600x1350 car + 1400x1400 lobby (L-03)",
+            "Align B2–B1–1F–2F–3F+ structural columns 100%"
+          ],
+          "sceneSeq": "B4",
+          "caption": { "en": "Unified 2D structural grid aligns columns and cores vertically from B2 to the roof.", "ko": "B2부터 최상층까지 기둥·전이보·코어 벽체가 수직 일치하는 2D 통합 구조 그리드를 생성합니다." }
+        },
+        {
+          "id": "N_STAGE1_RAMP", "lane": 2, "hash": "### 1.3", "icon": "road", "devId": "w2bRampOpt()",
+          "name": { "en": "1F Lobby & B1 Ramp Co-Optimizer", "ko": "1F 로비 · B1 램프 동시 최적화" },
+          "inPins": [
+            { "en": "Edge 3-Way Use", "ko": "변별 3종 용도", "c": "#1d4ed8" },
+            { "en": "Drop ΔH (3.4/4.3)", "ko": "지하 단차 ΔH", "c": "#1d4ed8" },
+            { "en": "Ramp at Site", "ko": "경계 시작 토글", "c": "#1d4ed8" }
+          ],
+          "outPins": [
+            { "en": "Dynamic b1Z", "ko": "동적 b1Z 레벨", "c": "#dc2626" },
+            { "en": "Ramp Geometry", "ko": "확정 램프 기하", "c": "#15803d" },
+            { "en": "3F+ Sawtooth", "ko": "3F+ 톱니 돌출", "c": "#15803d" }
+          ],
+          "formulas": [
+            "W2/W2b SKELETON & DYNAMIC b1Z (§AUDIT #2):",
+            "Compare parallel s-ramp (ΔH=3.4m) vs v-ramp (4.3m)",
+            "L_ramp = ΔH * slope (<=1:6) + transition pads",
+            "Commercial edge core flip -> 3F+ facShift sawtooth",
+            "Ban hardcoded -4300mm; pass live b1Z downstream"
+          ],
+          "sceneSeq": "B3",
+          "caption": { "en": "Surrounding roads lock vehicular entry and co-optimize 1F lobby with B1 ramp depth.", "ko": "주변 차도가 하이라이트되며 1F 로비와 B1 주차 램프 심도를 동시 최적화해 골격을 고정합니다." }
+        }
+      ],
+      "gates": [
+        {
+          "id": "G_ST1", "lane": 1,
+          "title": "HARD GATE · W2b",
+          "check1": "Egress ≤ 40m & Ramp ≤ 1:6 ?",
+          "check2": "w2bframe 10/10 & B1 Valid ?",
+          "passText": "PASS → ⊕ Fixed Skeleton",
+          "failText": "FAIL → Add Core / Flip s↔v Ramp"
+        }
+      ],
+      "merge": { "id": "J_ST1", "en": "Fixed Skeleton", "ko": "골격 고정" },
+      "marginalia": [
+        "§AUDIT #2: Dynamic b1Z (3.4m/4.3m) propagates to W4 ramp cut & W8 mat foundation",
+        "↺ FAIL Fallback: Re-pack core positions or toggle parallel(s) vs orthogonal(v) ramp"
+      ]
+    },
+    {
+      "id": "ST2", "page": 2, "hash": "## STAGE 2",
+      "title": { "en": "Solar Height Optimizer · Unit Mix · Corner Balcony Subtraction", "ko": "일조·옥상테라스 층수 최적화 · 주호 배분 · 코너 발코니 차감" },
+      "topology": "LINEAR -> PARALLEL (2)",
+      "upstreamLabel": { "en": "FROM STAGE 1 (⊕ Fixed Skeleton)", "ko": "Stage 1 합류 (⊕ 고정 골격)" },
+      "refIds": ["LAW-02", "REF-B1", "REF-D1"],
+      "paramIds": ["P_MAXF", "P_PUBN", "P_UNIT_MIX", "P_CORNER_BALC", "P_BALC_PAT"],
+      "components": [
+        {
+          "id": "N_STAGE2_SOLAR", "lane": 0, "hash": "### 2.1", "icon": "sun", "devId": "massOptAuto()",
+          "name": { "en": "Solar Access & Roof Terrace Height Solver", "ko": "춘천 동지 일조 · 옥상테라스 층수 최적화" },
+          "inPins": [
+            { "en": "Fixed Skeleton", "ko": "고정 골격", "c": "#0f172a" },
+            { "en": "Max Floors maxF", "ko": "최고 층수", "c": "#1d4ed8" },
+            { "en": "Public Floors", "ko": "공공층 수", "c": "#1d4ed8" },
+            { "en": "LAW-02 37.88°N", "ko": "춘천 일조·27.6m", "c": "#1d4ed8" }
+          ],
+          "outPins": [
+            { "en": "Wing Floors H_i", "ko": "라인별 층수", "c": "#15803d" },
+            { "en": "Court Sun Ratio", "ko": "중정 일조율", "c": "#dc2626" },
+            { "en": "Terrace Flags", "ko": "옥상테라스 가능", "c": "#15803d" }
+          ],
+          "formulas": [
+            "W5 MASS OPT & §AUDIT #6 SOLAR FORMULA:",
+            "Chuncheon (37.88°N) Winter Noon: alt=29°, az=180°",
+            "Sample 2,000mm grid p_j on courtyard floor",
+            "courtSunRatio = N_lit / N_total ∈ [0, 1]",
+            "Maximize ΣFloors s.t. H <= 27.6m & terrace link"
+          ],
+          "sceneSeq": "B2",
+          "caption": { "en": "Along the winter solar arc, each wing extrudes to optimal floor counts under 27.6m.", "ko": "춘천 동지 태양 궤적에 맞춰 각 라인이 27.6m 이하에서 일조 최적 층수로 수직 압출됩니다." }
+        },
+        {
+          "id": "N_STAGE2_BALC", "lane": 2, "hash": "### 2.2", "icon": "cube", "devId": "balcApply()",
+          "name": { "en": "Unit Split & Corner Balcony Boolean Subtraction", "ko": "주호 배분 · 코너 발코니 부울 차감" },
+          "inPins": [
+            { "en": "Wing Floors H_i", "ko": "라인별 층수", "c": "#0f172a" },
+            { "en": "Unit Type Ratio", "ko": "세대 비율", "c": "#1d4ed8" },
+            { "en": "Corner C_IN/OUT", "ko": "코너 유형", "c": "#1d4ed8" },
+            { "en": "Stack / Alt", "ko": "적층 패턴", "c": "#1d4ed8" },
+            { "en": "REF-B1/D1", "ko": "쥐트파크/비스페", "c": "#b45309" }
+          ],
+          "outPins": [
+            { "en": "Net Unit Polys", "ko": "차감후 주호", "c": "#15803d" },
+            { "en": "Balc/Loggia 3D", "ko": "발코니 기하", "c": "#15803d" },
+            { "en": "Overhead Dashed", "ko": "상부 점선 등록", "c": "#15803d" }
+          ],
+          "formulas": [
+            "LAYER B BOOLEAN SUBTRACTION (BEFORE ROOMS):",
+            "Corner check: 60°<=θ<=150° OR 2 ext edges (no K)",
+            "C_IN (default): 3600x2400 (min 2400x1800) unit\\balc",
+            "C_OUT: 1500x3600 (<=60% edge); R_LOG / R_PRJ / NONE",
+            "§AUDIT #3: Sawtooth edge on setback blocks C_OUT"
+          ],
+          "sceneSeq": "B7",
+          "caption": { "en": "Corner loggias and projected balconies carve or extrude cleanly without breaching setbacks.", "ko": "코너 로지아와 돌출 발코니가 이격선과 구조벽 충돌 없이 부울 차감·압출됩니다." }
+        }
+      ],
+      "gates": [
+        {
+          "id": "G_ST2A", "lane": 0,
+          "title": "HARD GATE · SOLAR",
+          "check1": "Total H ≤ 27.6m ?",
+          "check2": "courtSunRatio ≥ 0.35 ?",
+          "passText": "PASS → Lock Floors",
+          "failText": "FAIL → Step South Wing -1F"
+        },
+        {
+          "id": "G_ST2B", "lane": 2,
+          "title": "HARD GATE · BALCONY",
+          "check1": "L_a-W_a≥3000 & A≥A_min ?",
+          "check2": "sitePoly Intrusion = 0 ?",
+          "passText": "PASS → ⊕ Mass+Balc",
+          "failText": "FAIL → Shrink 600mm / C_OUT↔C_IN"
+        }
+      ],
+      "merge": { "id": "J_ST2", "en": "Mass & Balconies", "ko": "매스·발코니 확정" },
+      "marginalia": [
+        "A_min_type hard floor: 1R ≥ 24㎡ · 2R ≥ 45㎡ · 3R ≥ 68㎡ · 0% clash with W1 V/L walls",
+        "§AUDIT #3: W4 getUpperOverheadPolys registers both 3F+ facShift sawtooth & C_OUT balconies"
+      ]
+    },
+    {
+      "id": "ST345", "page": 3, "hash": "## STAGE 3–5",
+      "title": { "en": "3-Track Parallel: Typical Units (3F+) ∥ Public Podium (1–2F) ∥ Basement Parking (B1–B2)", "ko": "3중 병렬: 기준층 주호(3F+) ∥ 공공·기단(1–2F) ∥ 지하 순환주차(B1–B2)" },
+      "topology": "PARALLEL (3-TRACK FAN-OUT)",
+      "upstreamLabel": { "en": "FROM STAGE 2 (⊕ Mass & Balconies)", "ko": "Stage 2 합류 (⊕ 매스·발코니)" },
+      "refIds": ["TH-01", "TH-02", "REF-A1", "REF-A2", "REF-A3", "LAW-03"],
+      "paramIds": ["P_ROOM_CAT", "P_PUB_CEIL", "P_PLINTH", "P_DSHOP", "P_FORUM", "P_PARK_R", "P_PARK_FL"],
+      "components": [
+        {
+          "id": "N_STAGE3_UNITS", "lane": 0, "hash": "### 3.1", "icon": "plan", "devId": "unitfill.js",
+          "name": { "en": "Typical Floorplan & Partition Solver (3F+)", "ko": "기준층 주호 · 실별 칸막이 솔버 (3F+)" },
+          "inPins": [
+            { "en": "Net Unit Polys", "ko": "차감후 주호", "c": "#0f172a" },
+            { "en": "Partition Mode", "ko": "칸막이 솔버", "c": "#1d4ed8" },
+            { "en": "TH-01 Ciriani", "ko": "시리아니 사선", "c": "#7c3aed" },
+            { "en": "TH-02 Syntax", "ko": "스페이스신택스", "c": "#7c3aed" }
+          ],
+          "outPins": [
+            { "en": "Room Partitions", "ko": "실별 칸막이", "c": "#15803d" },
+            { "en": "Oblique Axes", "ko": "사선 시선 축", "c": "#15803d" },
+            { "en": "Cross-Vent Map", "ko": "맞통풍 검증", "c": "#dc2626" }
+          ],
+          "formulas": [
+            "UNITFILL + CIRIANI + SPACE SYNTAX:",
+            "Depth: Entry(0)->Living(1)->Kit/Bath(2)->Bed(2–3)",
+            "Oblique Expansion: L_diag >= 1.35 * D_unit",
+            "Cross-Vent: >= 2 opposite faces (D-542 ramp wing OK)",
+            "Output room polygons + door/window anchor bays"
+          ],
+          "sceneSeq": "B5",
+          "caption": { "en": "Right plans glide up to Typical + Public as Ciriani & Space Syntax walls stack on the left ISO.", "ko": "우측 평면이 위로 스르륵 전환되며 시리아니·스페이스신택스 기준층 벽체가 좌측 익스플로드에 적층됩니다." }
+        },
+        {
+          "id": "N_STAGE4_PUBLIC", "lane": 1, "hash": "### 4.1", "icon": "layers", "devId": "pubPlanGen()",
+          "name": { "en": "6-Stage Slope Grounding & P1–P3 Public Plans (1–2F)", "ko": "6단계 경사 접지 · P1–P3 공공층 평면 (1–2F)" },
+          "inPins": [
+            { "en": "1–2F Skeleton", "ko": "저층 골격", "c": "#0f172a" },
+            { "en": "Clear Ceil / Shop", "ko": "천장고·상가폭", "c": "#1d4ed8" },
+            { "en": "Plinth P1/P2/P3", "ko": "변별 기단", "c": "#1d4ed8" },
+            { "en": "Forum / Stairs", "ko": "포럼·외부계단", "c": "#1d4ed8" },
+            { "en": "REF-A1/A2/A3", "ko": "졸/다이칸/헤기", "c": "#b45309" }
+          ],
+          "outPins": [
+            { "en": "1–2F CAD Plan", "ko": "1–2F 투라인 도면", "c": "#15803d" },
+            { "en": "Earth Cut Hatch", "ko": "지반 절단 해치", "c": "#15803d" },
+            { "en": "Pub Openings", "ko": "공공 개구부/문", "c": "#15803d" }
+          ],
+          "formulas": [
+            "W4 6-STAGE Δz CLASSIFIER & PUB PLAN:",
+            "Δz=GL-z: at(±450)|deck|ter|sunken|ter_bur|bur|fly",
+            "P1: arc 2.0 + shop 5.6 + gal 2.4 = 10.0m, Forum 80–120㎡",
+            "Dual Doors: ext DOOR-DOUBLE-1500 + cor DOOR-SINGLE-900",
+            "§AUDIT #1/#4: Com-core skips hub; flip locks 'in' > 'arc'"
+          ],
+          "sceneSeq": "B4",
+          "caption": { "en": "Public podium plans (P1–P3) and basement loops draw on the right while left exploded ISO builds live.", "ko": "우측 상(공공층 P1–P3)·하(지하주차)가 그려지는 만큼 좌측 익스플로드 3D가 실시간으로 형성됩니다." }
+        },
+        {
+          "id": "N_STAGE5_PARK", "lane": 2, "hash": "### 5.1", "icon": "road", "devId": "s9eNow()",
+          "name": { "en": "B1–B2 Circulation Parking & Clearance Solver", "ko": "B1–B2 순환 주차장 · ±3/5/8m 클리어런스" },
+          "inPins": [
+            { "en": "Dynamic b1Z/Ramp", "ko": "동적 b1Z·램프", "c": "#0f172a" },
+            { "en": "Loop Offset r", "ko": "순환폭 r 스윕", "c": "#1d4ed8" },
+            { "en": "B1 / B2 Levels", "ko": "지하 층수", "c": "#1d4ed8" },
+            { "en": "LAW-03 Parking", "ko": "주차장법 기준", "c": "#1d4ed8" }
+          ],
+          "outPins": [
+            { "en": "Parking Bays", "ko": "주차 구획(대수)", "c": "#15803d" },
+            { "en": "Island Cols/Mech", "ko": "중앙섬·기계실", "c": "#15803d" },
+            { "en": "Lowest Z Level", "ko": "최하단 기초고", "c": "#dc2626" }
+          ],
+          "formulas": [
+            "W3 CIRCULATION LOOP & CLEARANCES:",
+            "Sweep RectLoop/PolyLoop x r ∈ [5,000..10,000] step 500",
+            "Enforce clearances: ±3,000 / ±5,000 / ±8,000mm",
+            "Quotas: Wide≥30% · Access≥2% · EV≥5% · Mech≥3%",
+            "Core B1 entry 3-state check (1.5m / shift / bypass)"
+          ],
+          "sceneSeq": "B4",
+          "caption": { "en": "Underground circulation loops sweep radius r until ±3/5/8m clearances and legal car counts pass.", "ko": "지하 순환루프가 ±3/5/8m 클리어런스와 법정 주차 대수를 만족할 때까지 자동 탐색합니다." }
+        }
+      ],
+      "gates": [
+        {
+          "id": "G_ST3", "lane": 0,
+          "title": "HARD GATE · UNIT",
+          "check1": "Cross-Vent & Min Room OK ?",
+          "check2": "Oblique Axis Open ?",
+          "passText": "PASS → ⊕ Open Shell",
+          "failText": "FAIL → Swap Type / Widen Portal"
+        },
+        {
+          "id": "G_ST5", "lane": 2,
+          "title": "HARD GATE · PARKING",
+          "check1": "±3/5/8m & Legal Cars ?",
+          "check2": "EV≥5% · Access≥2% ?",
+          "passText": "PASS → ⊕ Open Shell",
+          "failText": "FAIL → Re-sweep r / Add B2"
+        }
+      ],
+      "merge": { "id": "J_ST345", "en": "Complete Open Shell", "ko": "완성 골조 (창·지붕 빈칸)" },
+      "marginalia": [
+        "§AUDIT #1: Commercial edge core shares stair/EV (only adds 18㎡ restroom+PS, no duplicate hub)",
+        "Output of Stage 3–5 = Full exploded walls & slabs with window bays and roof awaiting Stage 6"
+      ]
+    },
+    {
+      "id": "ST6", "page": 4, "hash": "### STAGE 6",
+      "title": { "en": "3-Track Parallel: Facade 8 Sub-Modules ∥ U_ORIEL Trig Quantizer ∥ Pitched Roof & 3×3 Skylights", "ko": "3중 병렬: 파사드 8종 창호 ∥ U_ORIEL 삼각함수 양자화 ∥ 경사지붕 · 3×3 천창" },
+      "topology": "PARALLEL (3-TRACK MULTI-ACTION)",
+      "upstreamLabel": { "en": "FROM STAGE 3–5 (⊕ Complete Open Shell)", "ko": "Stage 3–5 합류 (⊕ 완성 골조)" },
+      "refIds": ["REF-D1", "REF-D2", "REF-D3", "REF-D4", "REF-C1"],
+      "paramIds": ["P_THEME_DIST", "P_COURT_DUAL", "P_MOD_SNAP", "P_ORIEL_ANG", "P_MAX_PROJ", "P_ROOF_TYPE", "P_HRIDGE", "P_SKY_PRE"],
+      "components": [
+        {
+          "id": "N_STAGE6_FACADE", "lane": 0, "hash": "### 6.1", "icon": "window", "devId": "facadeSubModGen()",
+          "name": { "en": "Facade Theme v2 & 8 Sub-Module Solver", "ko": "파사드 테마 v2 · 8종 창호 분할 솔버" },
+          "inPins": [
+            { "en": "Open Shell/Rooms", "ko": "골조·실 목록", "c": "#0f172a" },
+            { "en": "Theme 2·2·2·1", "ko": "테마 배분", "c": "#1d4ed8" },
+            { "en": "Court Dual ON", "ko": "중정 목재이원", "c": "#1d4ed8" },
+            { "en": "Grid 600/900", "ko": "모듈 잠금", "c": "#1d4ed8" },
+            { "en": "REF-D1/D2/D3", "ko": "비스페/발덴/크뢰", "c": "#b45309" }
+          ],
+          "outPins": [
+            { "en": "8 Sub-Modules", "ko": "8종 창호 블록", "c": "#15803d" },
+            { "en": "T2 Box 200mm", "ko": "돌출 박스창", "c": "#15803d" },
+            { "en": "Room Glass Area", "ko": "실별 채광면적", "c": "#dc2626" }
+          ],
+          "formulas": [
+            "LAYER D THEME & 8 SUB-MODULE SPLIT:",
+            "1) T1–T4 (2·2·2·1), zero adjacent wing duplicate",
+            "2) Court Dual: winW += 600mm + warm timber reveal",
+            "3) Snap {600,900}mm, unified head=2,200mm",
+            "4) Split ∈ {1, 2/3+1/3, 1/2+1/2} across 8 units"
+          ],
+          "sceneSeq": "B6",
+          "caption": { "en": "N14 Window Schedule unfolds beside the scrolling material dial, updating modules live per theme.", "ko": "창호 일람표와 재료 카탈로그 다이얼이 2분할로 연동되며 테마별 유닛이 실시간 변형됩니다." }
+        },
+        {
+          "id": "N_STAGE6_ORIEL", "lane": 1, "hash": "### 6.2", "icon": "angle", "devId": "orielQuantize()",
+          "name": { "en": "Angled Oriel Trigonometry & ≤6 Block Quantizer", "ko": "사선 조망창 삼각함수 · 6종 블록 양자화" },
+          "inPins": [
+            { "en": "Bay Width W", "ko": "베이 폭 W", "c": "#0f172a" },
+            { "en": "Angle {15,30,45}", "ko": "양자화 각도", "c": "#1d4ed8" },
+            { "en": "Max Protrusion", "ko": "외측 돌출여유", "c": "#1d4ed8" },
+            { "en": "REF-D4 Bloomberg", "ko": "블룸버그/사선", "c": "#b45309" }
+          ],
+          "outPins": [
+            { "en": "Oriel ≤6 Types", "ko": "표준 6종 블록", "c": "#15803d" },
+            { "en": "L_glass Width", "ko": "유리면 유효폭", "c": "#dc2626" },
+            { "en": "Inward Shift", "ko": "실내 매입보정", "c": "#dc2626" }
+          ],
+          "formulas": [
+            "§AUDIT #5 ORIEL TRIG & INWARD SHIFT:",
+            "α_q = nearest(sun/parkDir, {15°, 30°, 45°})",
+            "L_glass = W * sin(α_q)  [>= 900mm for primary]",
+            "L_wall = W * cos(α_q) · D_out = (W/2) * sin(2α_q)",
+            "inwardShift = max(0, D_out - min(300, sbkRem))"
+          ],
+          "sceneSeq": "B7",
+          "caption": { "en": "In parallel, multiple windows fly in, angled oriels rotate to sun/park, and balconies push-pull.", "ko": "통합 ISO에서 다중 창호 동시 삽입, 사선창 각도 회전, 발코니/로지아 Push-Pull이 병렬 실행됩니다." }
+        },
+        {
+          "id": "N_STAGE6_ROOF", "lane": 2, "hash": "### 6.3", "icon": "roof", "devId": "roofPlanNow()",
+          "name": { "en": "Pitched Roof Assembly & Deterministic 3×3 Skylights", "ko": "경사지붕 어셈블리 · 결정론적 3×3 천창" },
+          "inPins": [
+            { "en": "Top Wing Polys", "ko": "최상층 지붕선", "c": "#0f172a" },
+            { "en": "Roof ASYM/MONO", "ko": "지붕 형상", "c": "#1d4ed8" },
+            { "en": "Ridge Height", "ko": "용마루 높이", "c": "#1d4ed8" },
+            { "en": "Skylight P0–P5", "ko": "천창 구도", "c": "#1d4ed8" },
+            { "en": "REF-C1 Layer C", "ko": "예기 지붕/천창", "c": "#b45309" }
+          ],
+          "outPins": [
+            { "en": "Roof 450/550mm", "ko": "지붕 단면구성", "c": "#15803d" },
+            { "en": "WIN-SKY 600/900", "ko": "전동블라인드 천창", "c": "#15803d" },
+            { "en": "Access Class", "ko": "테라스/경사 판정", "c": "#dc2626" }
+          ],
+          "formulas": [
+            "LAYER C ROOF & 3x3 SKYLIGHT SOLVER:",
+            "H_ridge = min(H_ridge_in, H_sun_max) · ASYM r=0.30",
+            "Zone = room(-600) ∩ eave/ridge(-600) ∩ h>=2100",
+            "Pattern = (line*7 + unit*3 + room) % 6 (P0–P5)",
+            "Liv 900²x2–3 · Bed 900²x1–2 · Kit/Bath 600²x1"
+          ],
+          "sceneSeq": "B8",
+          "caption": { "en": "Asymmetric pitched roofs settle onto top wings as motorized flush skylights punch into 3×3 slots.", "ko": "비대칭 경사지붕이 얹히고 3×3 슬롯 규칙대로 전동 블라인드 Flush 천창이 생성됩니다." }
+        }
+      ],
+      "gates": [
+        {
+          "id": "G_ST6A", "lane": 0,
+          "title": "HARD GATE · DAYLIGHT",
+          "check1": "A_glass ≥ A_floor / 10 ?",
+          "check2": "L_gl≥900 & Sbk=0 ?",
+          "passText": "PASS → ⊕ Envelope",
+          "failText": "FAIL → Force U_WIN / Shift"
+        },
+        {
+          "id": "G_ST6B", "lane": 2,
+          "title": "HARD GATE · ROOF",
+          "check1": "e0/e1 & Adj Public Top ?",
+          "check2": "PH Protrusion === 0 ?",
+          "passText": "YES → Flat Terrace 550",
+          "failText": "NO → Pitched Roof 450"
+        }
+      ],
+      "merge": { "id": "J_ST6", "en": "Complete Envelope", "ko": "외피·지붕 완성" },
+      "marginalia": [
+        "↺ FAIL Daylight Fallback: Primary bay NEVER gets U_BAFFLE; auto-overrides to U_WIN/U_WIN_BL",
+        "Zero rooftop penthouse (PH = 0) across all wings · 0mm eave overhang (45° continuous insulation)"
+      ]
+    },
+    {
+      "id": "ST7", "page": 5, "hash": "### STAGE 7",
+      "title": { "en": "Live Section Slice · 3D .3dm (PlotWeight) · Fine-Line SSOT Multi-Export & ∞ Ending", "ko": "실시간 단면 절개 · 3D .3dm(PlotWeight) · Fine-Line 통합 출력 & ∞ 엔딩" },
+      "topology": "PARALLEL (MULTI-EXPORT FAN-OUT) -> ∞ TERMINAL",
+      "upstreamLabel": { "en": "FROM STAGE 6 (⊕ Complete Envelope)", "ko": "Stage 6 합류 (⊕ 완성 외피·지붕)" },
+      "refIds": ["LAW-03"],
+      "paramIds": ["P_PEN_SSOT"],
+      "components": [
+        {
+          "id": "N_STAGE7_SECTION", "lane": 0, "hash": "### 7.1", "icon": "section", "devId": "sectionSlice()",
+          "name": { "en": "Real-Time Section Slice Pipeline (A-A' / B-B')", "ko": "실시간 단면 절단 파이프라인 (A-A' / B-B')" },
+          "inPins": [
+            { "en": "Complete 3D Model", "ko": "완성 3D 모델", "c": "#0f172a" },
+            { "en": "Dynamic lowestZ", "ko": "동적 최하단 Z", "c": "#dc2626" },
+            { "en": "Fine-Line SSOT", "ko": "선가중치 SSOT", "c": "#1d4ed8" }
+          ],
+          "outPins": [
+            { "en": "Cut Spans [t0,t1]", "ko": "절단 구간 (<1mm)", "c": "#15803d" },
+            { "en": "Section SVG/DXF", "ko": "단면 벡터/DXF", "c": "#15803d" }
+          ],
+          "formulas": [
+            "W8 §AUDIT #7 SECTION SLICE (< 1mm ERROR):",
+            "Mat Slab = 800mm (+300mm toe) at dynamic lowestZ",
+            "EV Pit = 1,500mm below mat top (wall 300 / bot 500)",
+            "Intersect A->B with GL, slabs, walls, roof, skylights",
+            "Render in Fine-Line SSOT (0.35 / 0.25 / 0.18 / 0.13 / 0.05)"
+          ],
+          "sceneSeq": "B9",
+          "caption": { "en": "A crisp 4-second closing section sweeps across the 800mm mat slab, EV pit, earth cut, and pitched roof.", "ko": "짧은 클로징 컷으로 매트기초(800mm)·EV피트·지반 절단·경사지붕 단면을 세밀 선가중치로 증명합니다." }
+        },
+        {
+          "id": "N_STAGE7_EXPORT", "lane": 1, "hash": "### 7.2", "icon": "cube", "devId": "exportTo3dm() + N14/N15",
+          "name": { "en": "Unified .3dm / DXF / N14 / N15 / N17 / N18 Pack", "ko": "통합 .3dm(PlotWeight) · DXF · 포트폴리오 팩 출력" },
+          "inPins": [
+            { "en": "Complete Envelope", "ko": "완성 모델·블록", "c": "#0f172a" },
+            { "en": "Fine-Line SSOT", "ko": "0.35–0.05mm 표", "c": "#1d4ed8" },
+            { "en": "N17+N18 JSON", "ko": "근거·스윕 데이터", "c": "#b45309" }
+          ],
+          "outPins": [
+            { "en": ".3dm 3 Presets", "ko": "라이노 2D/3D 레이어", "c": "#15803d" },
+            { "en": "N14 1:50 Schedule", "ko": "창호 일람표 A3", "c": "#15803d" },
+            { "en": "N15 Multi-A3 PDF", "ko": "개념도 PDF/SVG", "c": "#15803d" }
+          ],
+          "formulas": [
+            "N6 + N14 + N15 + N17 + N18 SSOT EXPORT:",
+            ".3dm: modeling(7-tree) · rendering(M01–09) · make2d(P01–06)",
+            "Every 2D+3D Rhino layer receives Layer.PlotWeight (mm)",
+            "DXF: Group Code 370 = 35/25/18/13/9/5 unified",
+            "EN / KO / EN(KO) toggle applies to all SVG & PDF sheets"
+          ],
+          "sceneSeq": "END",
+          "caption": { "en": "Completed 3D model rotates slowly forever as the backdrop for jury Q&A with all technical exports ready.", "ko": "완성 3D 모델이 안 끄면 끝나지 않는 초저속 무한 회전으로 이어지며 전 산출물이 완성됩니다." }
+        }
+      ],
+      "gates": [
+        {
+          "id": "G_ST7", "lane": 2,
+          "title": "FINAL VERIFY · ALL PASS",
+          "check1": "Unit=mm & PlotWeight Set ?",
+          "check2": "All §AUDIT #1–#7 Passed ?",
+          "passText": "READY → ◎ Export & ∞ Orbit",
+          "failText": "LOG → Highlight Violation"
+        }
+      ],
+      "merge": { "id": "J_END", "en": "∞ Orbit & Full Export", "ko": "∞ 무한회전 · 전산출물", "isTerminal": true },
+      "marginalia": [
+        "Unified Fine-Line SSOT: 0.35 (Structure) · 0.25 (Wall/Earth) · 0.18 (Frame/Roof) · 0.13 (Door/Elev) · 0.09 (Guide) · 0.05 (Glass/Hatch)",
+        "N16 Endless Turntable: Continuous 4 deg/sec orbit after B9 closing cut until manually paused"
+      ]
+    }
+  ]
+}

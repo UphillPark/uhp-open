@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>N15 역설계 알고리즘 순서도 · mm 맞춤 (core-planner)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<p id="boot" style="font:14px system-ui;padding:24px">algo-graph.json 읽는 중…</p>
+<script src="../../../shared/mm-sheet.js"></script>
+<script>
+/* N15 in the juho-unit-plan mm-sheet style. Data: algo-graph.json (core-planner reverse-engineered algorithm, ai-draft). */
+(function(){
+"use strict";
+function txt(o,lang){ if(o==null) return ""; if(typeof o==="string") return o; return lang==="ko"?(o.ko||o.en):lang==="en"?(o.en||o.ko):(o.ko&&o.en&&o.ko!==o.en?o.ko+"\n"+o.en:(o.ko||o.en)); }
+function short(f){ return f.replace(/^\d+\)\s*/,""); }
+function build(G,opt){
+  var steps=[], L=opt.lang;
+  G.stages.forEach(function(st,si){
+    var head=st.hash.replace(/^#+\s*/,"")+" · "+txt(st.title,L==="both"?"ko":L);
+    if(opt.meta) head+="\n"+st.topology+(st.refIds&&st.refIds.length?" · 근거 "+st.refIds.join(", "):"")+(st.paramIds&&st.paramIds.length?" · 변수 "+st.paramIds.length+"개":"");
+    steps.push(["h",head]);
+    steps.push([si===0?"s":"p",txt(st.upstreamLabel,L)]);
+    var comp=st.components.map(function(c){
+      var t=c.hash.replace(/^#+\s*/,"")+" "+txt(c.name,L);
+      if(opt.dev&&c.devId) t+="\n"+c.devId;
+      if(opt.formulas&&c.formulas) t+="\n"+c.formulas.slice(1).map(short).join("\n");
+      return t;
+    });
+    if(comp.length===1) steps.push(["p",comp[0]]); else if(comp.length) steps.push(["par",comp]);
+    (st.gates||[]).forEach(function(g){
+      steps.push(["d",g.title+"\n"+g.check1+(g.check2?"\n"+g.check2:""),"FAIL",String(g.failText||"").replace(/^FAIL\s*→\s*/,"")]);
+    });
+    if(st.merge) steps.push([st.merge.isTerminal?"s":"p","⊕ "+txt(st.merge,L)]);
+  });
+  return {title:"N15 · Core Planner 역설계 알고리즘 순서도 (Stage 0–7)",steps:steps};
+}
+function start(G){
+  document.getElementById("boot").remove();
+  MMSHEET.mount({
+    title:"N15 역설계 알고리즘 순서도",
+    sub:"core-planner · algo-graph.json "+(G.meta&&G.meta.version||"")+" · juho 도해와 같은 mm 시트",
+    filePrefix:"n15",
+    controls:'<label>언어</label><select id="o-lang"><option value="ko">KO</option><option value="en">EN</option><option value="both">KO + EN</option></select>'+
+      '<label class="chk"><input type="checkbox" id="o-f"> 수식 단계 표시</label><label class="chk"><input type="checkbox" id="o-m" checked> 토폴로지 · 근거 표시</label><label class="chk"><input type="checkbox" id="o-d"> 개발 ID</label>',
+    note:"voice: ai-draft (neon). 원본 그래프 algo-graph.json을 단계 순서대로 읽어 순서도로 바꾼 것이다. 병렬 레인은 ∥ 묶음, 게이트는 판단(FAIL 가지)으로 그린다.",
+    sheets:[{key:"flow",kind:"chart",label:"순서도 · Stage 0–7 전체",get:function(){
+      var $=function(id){return document.getElementById(id);};
+      return build(G,{lang:$("o-lang").value,formulas:$("o-f").checked,meta:$("o-m").checked,dev:$("o-d").checked});}}]
+  });
+}
+fetch("algo-graph.json").then(function(r){return r.json();}).then(start).catch(function(e){
+  var b=document.getElementById("boot");
+  b.innerHTML="algo-graph.json을 읽지 못했습니다 ("+e.message+"). 파일을 더블클릭해 연 경우 브라우저가 막습니다. 아래에서 algo-graph.json을 직접 고르세요.<br><br><input type='file' accept='.json'>";
+  b.querySelector("input").onchange=function(ev){var fr=new FileReader();fr.onload=function(){start(JSON.parse(fr.result));};fr.readAsText(ev.target.files[0]);};
+});
+})();
+</script>
+</body>
+</html>
