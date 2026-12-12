@@ -2427,13 +2427,18 @@ function drawStruct(){if(!vis('struct'))return;const F=ufillNow();if(!F)return;x
   F.units.forEach(r=>r.struct.forEach(st=>st.lines.forEach(sl=>{const a=w2s(svToW(sl,st.v0,F.fl)),b=w2s(svToW(sl,st.v1,F.fl));ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)})));ctx.stroke();ctx.setLineDash([]);
   F.units.forEach(r=>r.struct.forEach(st=>{if(st.ok)return;const m=svToW((st.lines[0]||0)||((r.parts[st.part].s0+r.parts[st.part].s1)/2),(st.v0+st.v1)/2,F.fl),q=w2s(m);ctx.fillStyle=col('--warn');ctx.font='11px '+getComputedStyle(document.body).fontFamily;ctx.fillText('칸 > 5.4m',q.x+4,q.y)}));ctx.restore()}
 /* S7 ⑦b (D-150 · D-151): 칸막이 탐색. 느려서 (100형 한 세대 수 초) '실 경계' 레이어가 켜졌을 때만, 한 세대씩 나눠 돌린다 (화면 멈춤 방지). 결과는 UNITS마다 캐시 */
-let ROOMS=null,ROOMS_K=null,ROOMS_JOB=null;
+let ROOMS=null,ROOMS_K=null,ROOMS_JOB=null,ROOMS_HOLD=null,ROOMS_FORCE=false;
 function roomsCtx(){const t=netT(),w=wallP();return {d:doc.P.d,module:doc.P.module,L:G.len,wall:{ext:t.ext,party:t.party,nonlb:(w.nonlb||100)/2}}}
 function roomsNow(){if(!UNITS||!window.UNITFILL||!UNITFILL.partition)return null;if(RR_BUSY||STAGE<2)return null;   /* D-190: ② 단계 전에는 칸막이를 계산하지 않음 */   /* D-179: ⑦b 후보 검사 중에는 보이는 배치의 칸막이를 미룸 (끝나면 기억에서 바로 나옴) */if(ROOMS&&ROOMS_K===UNITS)return PFLOOR!=null&&manFlOK(PFLOOR)?roomsFl(PFLOOR):ROOMS;/* D-377: 층 평면 = 층 덮어쓰기 바꿔 끼움 */const F=ufillNow();if(!F)return null;
   if(ROOMS_JOB&&ROOMS_JOB.K===UNITS)return ROOMS_JOB.R;
-  const K=UNITS,IN=ufillInput(UNITS),cx=roomsCtx(),job={K,R:{units:[],sum:{fit:0,below:0,short:0,fail:0,skip:0},fl:F.fl,done:false,n:IN.length}};ROOMS_JOB=job;procStart();
-  const step=i=>{if(ROOMS_JOB!==job||UNITS!==K)return;if(i>=IN.length){job.R.done=true;ROOMS=job.R;ROOMS_K=K;ROOMS_JOB=null;stageDone(2);draw();try{renderRules()}catch(e){}return}
-    const x=manX(IN[i],cx)||partitionC(IN[i],cx,F.units[i]);/* D-375: 얼린 주호는 doc 사본 */job.R.units.push(x);procTick();job.R.sum[x.status]=(job.R.sum[x.status]||0)+1;procEmit('rooms',i+1,IN.length,'③ 칸막이 (ROOMS_JOB)');if(i%3===2||procDelay())draw();setTimeout(()=>step(i+1),procDelay())};   /* D-550 W5-3: PROC_BUS 주호당 procMs */
+  /* D-727 (mine 2026-12-12): 세대평면은 한 번 계산하면 ③ 재계산을 누르기 전까지 다시 계산하지 않음 (벽 옮김 · 발코니 · 다른 단계 재계산 모두). 주호 키로 예전 결과를 그대로 씀 (모양이 바뀐 주호 = 낡음 표시 stale), 새 주호 = 빈 칸 (skip). ③ 재계산 = 바뀐 주호만 다시 (ROOMS_FORCE), 🔒 3단계면 재계산도 안 함 */
+  const sigOf=u=>{try{return JSON.stringify(u)}catch(e){return ''}};
+  if(ROOMS_HOLD&&!ROOMS_FORCE){const IN=ufillInput(UNITS),cx=roomsCtx(),R={units:[],sum:{fit:0,below:0,short:0,fail:0,skip:0},fl:F.fl,done:true,n:IN.length,held:true};
+    IN.forEach(ui=>{const h=ROOMS_HOLD[ui.key],m=manX(ui,cx);let x=m||(h?h.x:null);if(!x)x={key:ui.key,status:'skip',rooms:[],stale:2};else if(!m&&h&&h.sig!==sigOf(ui))x=Object.assign({},x,{stale:1});R.units.push(x);R.sum[x.status]=(R.sum[x.status]||0)+1});
+    ROOMS=R;ROOMS_K=UNITS;return PFLOOR!=null&&manFlOK(PFLOOR)?roomsFl(PFLOOR):ROOMS}
+  const K=UNITS,IN=ufillInput(UNITS),cx=roomsCtx(),job={K,R:{units:[],sum:{fit:0,below:0,short:0,fail:0,skip:0},fl:F.fl,done:false,n:IN.length}},part=!!ROOMS_HOLD;ROOMS_JOB=job;procStart();
+  const step=i=>{if(ROOMS_JOB!==job||UNITS!==K)return;if(i>=IN.length){job.R.done=true;ROOMS=job.R;ROOMS_K=K;ROOMS_JOB=null;ROOMS_FORCE=false;ROOMS_HOLD={};IN.forEach((ui,j)=>{ROOMS_HOLD[ui.key]={x:job.R.units[j],sig:sigOf(ui)}});stageDone(2);draw();try{renderRules()}catch(e){}return}
+    const h=part&&ROOMS_HOLD[IN[i].key],x=manX(IN[i],cx)||(h&&h.sig===sigOf(IN[i])&&h.x.status!=='skip'?h.x:partitionC(IN[i],cx,F.units[i]));/* D-727: 바뀐 주호만 다시 *//* D-375: 얼린 주호는 doc 사본 */job.R.units.push(x);procTick();job.R.sum[x.status]=(job.R.sum[x.status]||0)+1;procEmit('rooms',i+1,IN.length,'③ 칸막이 (ROOMS_JOB)');if(i%3===2||procDelay())draw();setTimeout(()=>step(i+1),procDelay())};   /* D-550 W5-3: PROC_BUS 주호당 procMs */
   /* D-262: 고른 안의 칸막이도 ⑦b 일꾼으로 먼저 풀어 기억 (PC)에 넣고, 그다음 한 세대씩 꺼내 그림 (예전: 화면 쪽에서 한 세대씩 풀어 약 70초 멈춤). 일꾼이 없으면 예전대로 */
   const go=()=>setTimeout(()=>step(0),0);if(PC_ON&&PW_ON&&pwPool()){const jb=pwJobs([UNITS]);pwRun(jb,(d,n)=>{job.pw=[d,n];if(ROOMS_JOB===job){STG_PROG=`칸막이 ${d}/${n}`;renderStage();procTick()}}).then(()=>{STG_PROG='';renderStage();if(ROOMS_JOB===job)go()})}else go();return job.R}
 /* ⑦c 문·창 (D-169): 여닫이 = 문짝 선 + 90° 호 (경첩 = 방 모서리 쪽), 창 = 외벽 위 굵은 선 (앞면 = 강조색, 난간 필요 = 경고색), 현관에서 안 이어진 방 = 경고색 × */
@@ -4558,8 +4563,10 @@ function roofDetailOpt(ck){const WP=(()=>{try{return wallP()}catch(e){return nul
   return {asm:ROOFFLAT.P.asm,pH:ROOFFLAT.paraH(doc.P.paraMod?'module':'detail'),cat:ROOFFLAT.PARA_CAT[ck]||ROOFFLAT.PARA_CAT.ZINC,floors:FL.list.filter(f=>f.no>=1).map(f=>({no:f.no,z:f.z,H:f.H})),base:FL.base,pubN:doc.P.pubN,head:W6_DEF.head,sill:W6_DEF.sill,date:new Date().toISOString().slice(0,10)}}
 function roofDetailUser(){const P=doc.P,o={};if(P.detPaperU)o.paper=P.detPaperU;if(P.detOri==='P'||P.detOri==='L')o.orient=P.detOri;if(+P.detScale>0)o.scale=+P.detScale;return o}   /* D-726 용지 · 방향 · 축척 = 사용자가 정하면 그대로, 없으면 자동 (꽉 차는 표준 축척) */
 function roofDetailSVG(ck){if(typeof ROOFDETAIL==='undefined'||typeof ROOFFLAT==='undefined')return '';const o=Object.assign(roofDetailOpt(ck),roofDetailUser());delete o.scale;Object.assign(o,roofDetailUser());if(!o.scale&&doc.P.detMode!=='each')o.scale=20;return doc.P.detMode==='each'?ROOFDETAIL.sheet(Object.assign(o,{mode:'each',view:doc.P.detView|0})):ROOFDETAIL.sheet(Object.assign(o,{mode:'tall'}))}
-function roofDetailHTML(ck){const sv=roofDetailSVG(ck);if(!sv)return '';const P=doc.P,m=P.detMode==='each'?'each':'tall',v=P.detView|0,nm=['D-01 파라펫','D-02 기준층 창','D-03 전이층','D-04 기단','D-05 기초'],sel=(k,opts,cur)=>`<select onchange="doc.P.${k}=this.value;save();changed()">${opts.map(([val,t])=>`<option value="${val}"${String(cur||'')===val?' selected':''}>${t}</option>`).join('')}</select>`;
-  return `<div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center">출력 ${sel('detMode',[['tall','세로 전체 단면'],['each','상세 따로']],m)}${m==='each'?`<select onchange="doc.P.detView=+this.value;save();changed()">${nm.map((n,i)=>`<option value="${i}"${i===v?' selected':''}>${n}</option>`).join('')}</select>`:''} 용지 ${sel('detPaperU',[['','자동'],['A1','A1'],['A2','A2'],['A3','A3'],['A4','A4']],P.detPaperU)} ${sel('detOri',[['','방향 자동'],['P','세로'],['L','가로']],P.detOri)} 축척 ${sel('detScale',[['','자동'],['5','1:5'],['10','1:10'],['15','1:15'],['20','1:20'],['25','1:25'],['50','1:50']],P.detScale)} <button class="btn" onclick="roofDetailSave('${ck}')">${m==='each'?'다섯 장 SVG':'SVG'} 내려받기</button></div><div style="background:#fff;border-radius:4px;padding:4px">${sv.replace(/width="\d+mm" height="\d+mm"/,'width="100%"')}</div>`}
+function roofDetailHTML(ck){const sv=roofDetailSVG(ck);if(!sv)return '';const P=doc.P,m=P.detMode==='each'?'each':'tall',v=P.detView|0,nm=['D-01 파라펫','D-02 기준층 창','D-03 전이층','D-04 기단','D-05 기초'],sel=(k,opts,cur)=>`<select onchange="doc.P.${k}=this.value;save();changed();roofDetailPop(1)">${opts.map(([val,t])=>`<option value="${val}"${String(cur||'')===val?' selected':''}>${t}</option>`).join('')}</select>`;
+  return `<div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center">출력 ${sel('detMode',[['tall','세로 전체 단면'],['each','상세 따로']],m)}${m==='each'?`<select onchange="doc.P.detView=+this.value;save();changed();roofDetailPop(1)">${nm.map((n,i)=>`<option value="${i}"${i===v?' selected':''}>${n}</option>`).join('')}</select>`:''} 용지 ${sel('detPaperU',[['','자동'],['A1','A1'],['A2','A2'],['A3','A3'],['A4','A4']],P.detPaperU)} ${sel('detOri',[['','방향 자동'],['P','세로'],['L','가로']],P.detOri)} 축척 ${sel('detScale',[['','자동'],['5','1:5'],['10','1:10'],['15','1:15'],['20','1:20'],['25','1:25'],['50','1:50']],P.detScale)} <button class="btn" onclick="roofDetailSave('${ck}')">${m==='each'?'다섯 장 SVG':'SVG'} 내려받기</button></div><div style="background:#fff;border-radius:4px;padding:4px">${sv.replace(/width="\d+mm" height="\d+mm"/,'width="100%"')}</div>`}
+function roofDetailPop(re){let el=document.getElementById('detPop');if(re&&!el)return;if(!el){el=document.createElement('div');el.id='detPop';el.style.cssText='position:fixed;inset:4vh 4vw;z-index:9999;background:var(--bg,#1b1d20);color:var(--ink,#ddd);border:1px solid #666;border-radius:6px;overflow:auto;padding:10px';document.body.appendChild(el)}
+  const ck=(typeof M3P!=='undefined'&&M3P&&M3P[0]&&M3P[0].cat)||'SSL';el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>외벽 상세 시트 (D-724–D-726)</b><button class="btn" onclick="document.getElementById('detPop').remove()">닫기 ✕</button></div>`+roofDetailHTML(ck)}   /* D-727: 6단계 · 지붕 칸에서 엶 */
 function roofDetailSave(ck){const dl=(t,n)=>{const b=new Blob([t],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};if(doc.P.detMode==='each'){ROOFDETAIL.sheets(Object.assign(roofDetailOpt(ck),roofDetailUser())).forEach((x,i)=>setTimeout(()=>dl(x.svg,'A-51'+(i+1)+'_'+x.id+'.svg'),i*300))}else dl(roofDetailSVG(ck),'A-510_wall_section.svg')}
 function w6HTML(){const RK=w6RoofKind();if(RK==='flat'){let R=null;try{R=roofPlanNow()}catch(e){}if(!R)return '';const S=R.sum,ck=(M3P&&M3P[0]&&M3P[0].cat)||'SSL';
   return `<div class="grp" id="w6Box"><h3>지붕 · 파라펫 (평지붕, D-720 · D-721)</h3><p class="note">모든 지붕 = 평지붕 + 금속 파라펫 + 계단실 옥탑 + 옥상 테라스입니다. 천창은 없습니다 (경사지붕 전용). 경사지붕은 속성 '경사지붕 (예전)'으로 켭니다.</p>
@@ -6692,7 +6699,7 @@ function bindLive(){
   const fb=$('#fillBtn');if(fb)fb.onclick=()=>{log('고정한 코어는 두고 다시 채우는 중입니다…');setTimeout(()=>{REC=calcPreview();OPT_FIXED=true;const best=bestFor(doc.cores.length,90);
     mutate('자동 채우기',()=>{applyCores(best.cores)});log(`고정한 코어는 두고 나머지를 다시 채웠습니다 (${scTxt(best.score)}).`,'res')},30)};
 }
-function resetCalc(){mutate('계산 초기화',()=>{doc.cores=[];doc.calc=null});OPTS=[];RR_PEND=false;STAGE=STOP;setTimeout(renderStage,0);curOpt=-1;UNITS=null;lastStats=null;sel=null;renderOptions();log('계산 결과를 지웠습니다. 중심선과 파라미터는 그대로입니다. 되돌리기(Ctrl+Z)로 복구할 수 있습니다.','res');changed()}
+function resetCalc(){ROOMS_HOLD=null;ROOMS_FORCE=false;mutate('계산 초기화',()=>{doc.cores=[];doc.calc=null});OPTS=[];RR_PEND=false;STAGE=STOP;setTimeout(renderStage,0);curOpt=-1;UNITS=null;lastStats=null;sel=null;renderOptions();log('계산 결과를 지웠습니다. 중심선과 파라미터는 그대로입니다. 되돌리기(Ctrl+Z)로 복구할 수 있습니다.','res');changed()}
 const CALC_STOP={stop:1};const tick=()=>new Promise((r,j)=>setTimeout(()=>{if(typeof CALC_ABORT!=='undefined'&&CALC_ABORT&&CALC_RUN)j(CALC_STOP);else r()},0));   /* D-367 ■ 멈춤: 계산 중 숨 쉴 때마다 확인 (일꾼 묶음은 끝난 뒤 멈춤) */
 const sigOf=L=>L.map(c=>c.t+Math.round(ringN(c.s)/150)+(c.mir?'m':'')+(c.flip?'f':'')+(c.off||[]).join('.')).sort().join('|');
 async function optimizeAsync(seed,iters,R,step){const JC=new Map(),JG=new Map();const J=L=>{const k=sigOf(L);if(JC.has(k))return JC.get(k);const r=Jof(L);JC.set(k,r.v);JG.set(k,r.U&&r.U.gapInfo);return r.v};
@@ -6930,7 +6937,7 @@ function recalcFrom(i){closePops();const tgt=Math.max(STAGE,1);
   if(i===1){const st=calcStale();ufReset();ROOMS_JOB=null;FURNR_JOB=null;mutate('주호부터 재계산',()=>{doc.calc={...(doc.calc||{}),key:geomKey(),r:CALC_R||(doc.calc&&doc.calc.r)||null}});STG_MARK=STAGE>=2?performance.now():0;
     log(`코어는 그대로 두고 ②주호부터 ${STAGE_N[tgt]}까지 다시 계산했습니다.${st?' 중심선 · 파라미터가 바뀐 뒤라 코어가 새 띠와 안 맞을 수 있습니다. 규칙 탭을 확인하세요.':''}`,'res');renderStage();return}
   if(STAGE<RK_ST[i]){log(`${STAGE_N[RK_ST[i]]}는 아직 계산하지 않았습니다. 단계 띠의 칸을 누르세요.`,'err');return}
-  if(i===2){ROOMS=null;ROOMS_K=null;ROOMS_JOB=null}FURNR=null;FURNR_K=null;FURNR_JOB=null;STG_MARK=performance.now();log(`${STAGE_N[RK_ST[i]]}부터 다시 계산합니다 (같은 입력은 기억에서 바로 나옵니다).`,'res');draw();renderStage()}
+  if(i===2){if(typeof w9IsLocked==='function'&&w9IsLocked(3)){log('3단계가 🔒 잠겨 있어 세대평면을 다시 계산하지 않습니다.','warn');return}ROOMS=null;ROOMS_K=null;ROOMS_JOB=null;ROOMS_FORCE=true}FURNR=null;FURNR_K=null;FURNR_JOB=null;STG_MARK=performance.now();log(`${STAGE_N[RK_ST[i]]}부터 다시 계산합니다 (같은 입력은 기억에서 바로 나옵니다).`,'res');draw();renderStage()}
 function toggleRecalc(){const el=$('#recalcPop');if(!el.hidden){closePops();return}closePops();rcPreset(RCK.mode==='custom'?'mine':RCK.mode);renderRecalc();el.hidden=false;placePop(el,document.querySelector('[data-stp-recalc="1"]')||$('#w9Step'));renderCalcBtn()}
 function calcClick(){if(CALC_RUN||stageJob()){stopCalc();return}if(hasResult())toggleRecalc();else startCalc(1)}
 
@@ -8223,7 +8230,11 @@ function w7Controls(s){const top=[],adv=[];const P=()=>doc.P;
     const R=(()=>{try{return roofPlanNow()}catch(e){return null}})(),F=(()=>{try{return facadeSubModGen()}catch(e){return null}})();
     if(R&&R.lines.length&&!R.lines.some(l=>l.key===W7.line))W7.line=R.lines[0].key;
     if(F&&F.bays.length&&!F.bays.some(b=>b.id===W7.bay))W7.bay=F.bays[0].id;
-    top.push(w7Sel('s6_line','지붕 · 테마 라인',R?R.lines.map(l=>[l.key,l.key+' · '+l.h+'F 경사지붕']):[],()=>W7.line,v=>{W7.line=v;w7Refresh()}));
+    top.push(w7Seg('s6_rkind','지붕 형식 (D-720)',[['flat','평지붕 + 파라펫'],['pitched','경사지붕']],()=>doc.P.roofPitched?'pitched':'flat',v=>w7Commit('N6a','지붕 형식',()=>{doc.P.roofPitched=v==='pitched'?1:0})));
+    if(!doc.P.roofPitched){top.push(w7Info('s6_flat','평지붕 · 파라펫',()=>{try{const S=R&&R.sum;return S?`파라펫 ${S.para?S.para.h:'—'}mm · 옥탑 ${S.towers||(R.geo&&R.geo.towers||[]).length} · 배수구 ${S.drains||'—'}`:'—'}catch(e){return '—'}}));
+      top.push(w7Chk('s6_paramod','파라펫 높이 = 파사드 600 줄눈',()=>!!doc.P.paraMod,v=>w7Commit('N6a','파라펫 줄눈',()=>{doc.P.paraMod=v?1:0})));
+      top.push(w7Act('s6_detail','외벽 상세 시트 열기 (A-510 · A-511–515)',()=>roofDetailPop()))}
+    top.push(w7Sel('s6_line','지붕 · 테마 라인',R?R.lines.map(l=>[l.key,l.key+' · '+l.h+'F '+(doc.P.roofPitched?'경사지붕':'평지붕')]):[],()=>W7.line,v=>{W7.line=v;w7Refresh()}));
     const L=R&&R.lines.find(l=>l.key===W7.line);
     top.push(w7Info('s6_roof','지붕 구성 (선택 라인)',()=>L?`칸 ${L.bays.length} · 복층 ${L.M} · 단층 ${L.S} · 접힘 ${L.folded} · 테라스 ${L.voids.length} · 천창 ${L.sky.length}${L.seams.length?' · 끊는 곳 '+L.seams.length:''}`:'—'));
     top.push(w7Seg('s6_fix','태양 고정 비율',[['0.2','1/5'],['0.25','1/4']],()=>String(P().roofFix!=null?P().roofFix:0.2),v=>w7Commit('N6a','태양 고정 비율',()=>{doc.P.roofFix=+v})));
@@ -8251,12 +8262,12 @@ function w7Controls(s){const top=[],adv=[];const P=()=>doc.P;
 function w7Cards(s){const C=typeof CATALOG_SVG==='object'&&CATALOG_SVG;if(!C)return '';const card=(k,svg,lb,on)=>`<button class="w7card${on?' on':''}" data-w7card="${k}" title="${lb}">${svg}<span>${lb}</span></button>`;let h='';
   if(s===2)h=['C_IN','C_OUT','R_LOG','R_PRJ','NONE'].map(k=>card('balc:'+k,C.renderBalcSVG(k),k,(doc.P.balcCorner||'C_IN')===k)).join('');
   if(s===4)h=`<div class="w7r"><span class="lb">끌어 놓을 변</span><select data-w7edge>${['e0','e1','e2','e3'].map(k=>`<option${W7.edge===k?' selected':''}>${k}</option>`).join('')}</select></div>`+Object.keys(PLINTH_CAT).map(k=>card('plinth:'+k,C.renderPlinthSVG(k),k,(doc.P.plinth||{})[W7.edge]===k)).join('');
-  if(s===6){h=['ASYM','MONO','FLAT'].map(k=>card('roof:'+k,C.renderRoofSVG(k),k,false)).join('')+['T1','T2','T3','T4'].map(k=>card('theme:'+k,C.renderThemeElevSVG(k),k,false)).join('')+W7_SUB.map(k=>card('sub:'+k,C.renderSubModSVG(k),k,false)).join('')}
+  if(s===6){h=['ASYM','MONO','FLAT'].map(k=>card('roof:'+k,C.renderRoofSVG(k),k,(k==='FLAT')===!doc.P.roofPitched)).join('')+['T1','T2','T3','T4'].map(k=>card('theme:'+k,C.renderThemeElevSVG(k),k,false)).join('')+W7_SUB.map(k=>card('sub:'+k,C.renderSubModSVG(k),k,false)).join('')}
   return h?`<div class="grp"><h3>카탈로그 (${s===2?'발코니':s===4?'기단':'지붕 · 테마 · 서브-모듈'})</h3><div class="w7cards">${h}</div></div>`:''}
 function w7CardClick(k){const [t,v]=k.split(':');
   if(t==='balc'){if(v==='C_IN'||v==='C_OUT')W7C.s2_corner.set(v);else log(`${v}: 주호마다 정해집니다 (속성 탭 · 발코니 표). 기본 코너는 C_IN / C_OUT만.`)}
   else if(t==='plinth')W7C['s4_pl_'+W7.edge].set(v);
-  else if(t==='roof'){if(W7.line)W7C.s6_shape.set(v)}
+  else if(t==='roof'){w7Commit('N6a','지붕 형식',()=>{doc.P.roofPitched=v==='FLAT'?0:1});log(v==='FLAT'?'평지붕 + 파라펫 + 계단실 옥탑 (D-720)으로 바꿨습니다.':`경사지붕 (예전 R3 엔진)으로 바꿨습니다. ${v}는 형상 미리보기이고 실제 형상은 엔진이 칸마다 정합니다.`,'res')}
   else if(t==='theme'){if(W7.line)W7C.s6_theme.set(v)}
   else if(t==='sub'){if(W7.bay&&W7C.s6_unit0)W7C.s6_unit0.set(v)}}
 /* 컨텍스트 명령 (N9): 이 단계에서 권하는 명령, 못 쓰면 비활성 + 이유 */
