@@ -7987,7 +7987,7 @@ function thumbSVG(){const polys=[];if(G&&G.closed&&G.outer){polys.push({P:G.oute
   const pt=p=>`${(ox+(p.x-x0)*sc).toFixed(1)},${(H2-oy-(p.y-y0)*sc).toFixed(1)}`;
   return `<svg viewBox="0 0 ${W2} ${H2}"><polygon points="${sitePoly.map(pt).join(' ')}" fill="none" stroke="var(--muted)" stroke-width=".8"/>${polys.map(o=>`<polygon points="${o.P.map(pt).join(' ')}" fill="${o.f||'none'}" stroke="${o.c}" stroke-width="${o.w}"/>`).join('')}</svg>`}
 function saveNow(){const L=getSaves();const id='s'+Date.now().toString(36);const u=UNITS?`코어 ${doc.cores.length} · ${UNITS.tot}세대`:(doc.cores.length?`코어 ${doc.cores.length}`:'코어 없음');
-  L.unshift({id,name:`저장 ${L.length+1}`,at:new Date().toISOString(),summary:u,ver:FILE_VER,calc:calcState(),doc:JSON.parse(snapDoc()),thumb:thumbSVG()});if(putSaves(L)){curSave=id;log(`현재 상태를 '저장 ${L.length}'(으)로 저장했습니다.`,'res');renderSaves()}}
+  L.unshift({id,name:`저장 ${L.length+1}`,at:new Date().toISOString(),summary:u,ver:FILE_VER,calc:calcState(),doc:JSON.parse(snapDoc()),rooms:roomsSnap(),thumb:thumbSVG()});if(putSaves(L)){curSave=id;log(`현재 상태를 '저장 ${L.length}'(으)로 저장했습니다.`,'res');renderSaves()}}
 function loadSave(id){const it=getSaves().find(x=>x.id===id);if(!it)return;let m;try{m=migrateDoc({...it,doc:it.doc})}catch(e){log(`'${it.name}'을(를) 불러오지 못했습니다: ${e.message}`,'err');return}curSave=id;applyLoaded(m,`'${it.name}' 불러오기`);renderSaves()}   /* D-366: 단계 · 옵션 번호도 되살림, 옵션 목록 없이 다음 단계 계산 */
 function renderSaves(){const L=getSaves();const el=$('#pane-saves');
   el.innerHTML=`<div class="grp"><h3>저장한 상태</h3><button class="btn" id="svNew">현재 상태 저장</button><p class="note">중심선, 파라미터, 출입구, 코어(현관 수정 포함)를 통째로 저장합니다. 썸네일을 누르면 그 상태로 바뀌고, 이름은 바로 고칠 수 있습니다. 이 브라우저에만 저장됩니다.</p></div>
@@ -8015,8 +8015,11 @@ $('#mOk').onclick=()=>{let m;try{m=migrateDoc(JSON.parse($('#mText').value))}cat
    D-366: 계산 단계 (STAGE)와 고른 옵션 번호를 같이 저장 → 불러오면 그 단계까지 다시 계산 (칸막이 결과 자체는 넣지 않음: 크기 · 기억 PC로 대신). */
 const FILE_VER=4;   /* 3 = D-375 doc.manual (얼린 주호) · 4 = D-377 doc.manualFl (층 덮어쓰기) */
 function fileStamp(){const n=new Date(),z=v=>String(v).padStart(2,'0');return `${n.getFullYear()}${z(n.getMonth()+1)}${z(n.getDate())}_${z(n.getHours())}${z(n.getMinutes())}`}
+/* D-729 (mine 2026-12-12): 저장 = 세대평면 칸막이 · 문창 · 내부 벽 결과 + 가구까지 (ROOMS_HOLD + FURNR → x.furn). 불러오면 다시 계산하지 않고 그대로 (D-727 고정과 같은 길) */
+function roomsSnap(){if(!ROOMS_HOLD)return null;const F=new Map(((FURNR&&FURNR.units)||[]).map(e=>[e.key,e.f]));const h={};Object.keys(ROOMS_HOLD).forEach(k=>{const e=ROOMS_HOLD[k];if(!e||!e.x||e.x.status==='skip')return;const x={...e.x};delete x.stale;if(F.get(k))x.furn=F.get(k);h[k]={sig:e.sig,x}});return {v:1,hold:h}}
+function roomsRestore(r){ROOMS=null;ROOMS_K=null;ROOMS_JOB=null;FURNR=null;FURNR_K=null;FURNR_JOB=null;ROOMS_FORCE=false;ROOMS_HOLD=r&&r.hold&&Object.keys(r.hold).length?r.hold:null}
 function calcState(){return {stage:STAGE,opt:curOpt,nOpt:OPTS?OPTS.length:0,score:OPTS&&OPTS[curOpt]?+OPTS[curOpt].score.s.toFixed(2):null}}
-function docFile(){return {format:'ccp-2',ver:FILE_VER,app:'중정형 코어 플래너 (UHP_HALL_HOUSING)',saved:new Date().toISOString(),north_deg_cw_from_up:NORTH,frame:siteFrame(doc.P),calc:calcState(),doc}}
+function docFile(){return {format:'ccp-2',ver:FILE_VER,app:'중정형 코어 플래너 (UHP_HALL_HOUSING)',saved:new Date().toISOString(),north_deg_cw_from_up:NORTH,frame:siteFrame(doc.P),calc:calcState(),rooms:roomsSnap(),doc}}
 function migrateDoc(o){if(!o||typeof o!=='object')throw new Error('JSON 객체가 아닙니다');
   const nd=o.doc&&o.doc.cl?o.doc:o;if(!nd.cl||!nd.P)throw new Error('중심선(cl) · 파라미터(P)가 없습니다');
   const ver=o.ver||(o.format==='ccp-1'?1:0),notes=[];if(ver>FILE_VER)notes.push(`이 위젯보다 새 형식 (판 ${ver})입니다. 모르는 필드는 그대로 둡니다`);
@@ -8027,8 +8030,8 @@ function migrateDoc(o){if(!o||typeof o!=='object')throw new Error('JSON 객체�
   cores.forEach(c=>{c.pin=!!c.pin;c.mir=!!c.mir;c.flip=!!c.flip;c.oriPin=!!c.oriPin;if(!Array.isArray(c.off))c.off=[]});
   const d={...nd,cl:{...nd.cl,pts,closed:!!nd.cl.closed&&pts.length>=3},P:{...DEF_P,...nd.P},ents:Array.isArray(nd.ents)?nd.ents:[],cores,calc:nd.calc&&nd.calc.key?nd.calc:null};delete d.example;if(d.manual!=null&&(typeof d.manual!=='object'||Array.isArray(d.manual))){delete d.manual;notes.push('손 편집 주호 (manual) 형식이 달라 뺌')}else if(d.manual)Object.keys(d.manual).forEach(k=>{const m=d.manual[k];if(!m||!m.x||!Array.isArray(m.x.rooms)){delete d.manual[k];notes.push(`손 편집 주호 ${k}는 형식이 달라 뺌`)}});
   if(d.manualFl!=null&&(typeof d.manualFl!=='object'||Array.isArray(d.manualFl))){delete d.manualFl;notes.push('층 덮어쓰기 (manualFl) 형식이 달라 뺌')}else if(d.manualFl){Object.keys(d.manualFl).forEach(f=>{const L=d.manualFl[f];if(!(+f>=1)||!L||typeof L!=='object'){delete d.manualFl[f];notes.push(`${f}층 덮어쓰기는 형식이 달라 뺌`);return}Object.keys(L).forEach(k=>{const m=L[k];if(!m||!m.x||!Array.isArray(m.x.rooms)){delete L[k];notes.push(`${f}층 덮어쓰기 ${k}는 형식이 달라 뺌`)}});if(!Object.keys(L).length)delete d.manualFl[f]});if(!Object.keys(d.manualFl).length)delete d.manualFl}   /* D-377 */
-  const cs=o.calc||(o.stage!=null?{stage:o.stage}:null);return {doc:d,calc:cs,ver,notes}}
-function applyLoaded(m,label){const b=snapDoc();doc=m.doc;pushUndo(b,label);sel=null;OPTS=[];curOpt=-1;RR_PEND=false;RR_BUSY=false;ROOMS_JOB=null;FURNR_JOB=null;
+  const cs=o.calc||(o.stage!=null?{stage:o.stage}:null);return {doc:d,calc:cs,ver,notes,rooms:o.rooms||null}}
+function applyLoaded(m,label){const b=snapDoc();doc=m.doc;pushUndo(b,label);sel=null;OPTS=[];curOpt=-1;RR_PEND=false;RR_BUSY=false;ROOMS_JOB=null;FURNR_JOB=null;roomsRestore(m.rooms);
   const st=m.calc&&+m.calc.stage;STAGE=doc.cores.length&&st>=1&&st<=3?st:1;STG_MARK=STAGE>=2?performance.now():0;
   if(STAGE>=2&&!vis('rooms')&&!vis('open')){LY.rooms.on=true;try{renderLayers()}catch(e){}}if(STAGE>=3&&!vis('furn')){LY.furn.on=true;try{renderLayers()}catch(e){}}
   changed();zoomExt();renderOptions();renderStage();
