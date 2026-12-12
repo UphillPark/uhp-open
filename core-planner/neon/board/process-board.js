@@ -161,7 +161,7 @@ function build(preset) {
     PARAMS.forEach(function (p, i) { N['p' + i].x = p[6]; N['p' + i].y = p[7]; });
     var F1 = { m2: [306, 112], m3: [306, 148], o1: [386, 118], o2: [386, 142], o3: [386, 166], leg: [336, 226] };
     Object.keys(F1).forEach(function (k) { N[k].x = F1[k][0]; N[k].y = F1[k][1]; });
-    N.sub.w = 230;
+    N.sub.w = 230; N.sub.text = N.sub.text.replace('포스트잇 =', '색 둥근 칸 =');
   } else autoLayout(st);
   return st;
 }
@@ -361,7 +361,7 @@ function renderBoard(W, H, M) {
   ST.W.forEach(function (w, i) {
     var a = pinPos(w.a, 'o', w.ap), b = pinPos(w.b, 'i', w.bp); if (!a || !b) return;
     var sel = SEL && SEL.w === i, src = ST.N[w.a];
-    ws += ST.style === 'v1' ? wirePath1(a.x + 0.95, a.y, b.x - 0.95, b.y, w.st, sel) : wirePath(a.x + 0.95, a.y, b.x - 0.95, b.y, w.st, sel, gc(src && src.g));
+    ws += ST.style === 'v1' ? wirePath1(a.x + 0.95, a.y, b.x - 0.95, b.y, w.st, sel, gc(src && src.g)) : wirePath(a.x + 0.95, a.y, b.x - 0.95, b.y, w.st, sel, gc(src && src.g));
     var dx = Math.max(6, Math.abs(b.x - a.x) * 0.45);
     ws += "<path data-w='" + i + "' d='M" + f2(a.x) + ' ' + f2(a.y) + ' C' + f2(a.x + dx) + ' ' + f2(a.y) + ' ' + f2(b.x - dx) + ' ' + f2(b.y) + ' ' + f2(b.x) + ' ' + f2(b.y) + "' fill='none' stroke='#000' stroke-opacity='0' stroke-width='2.2' style='cursor:pointer'/>";
   });
@@ -370,7 +370,7 @@ function renderBoard(W, H, M) {
   var order = { note: 0, legend: 0, pill: 1, s: 1, v: 1, b: 1, n: 1, merge: 2, term: 2, fx: 3 };
   Object.keys(ST.N).sort(function (a, b) { return order[ST.N[a].kind] - order[ST.N[b].kind]; }).forEach(function (id) { o += ST.style === 'v1' ? drawNode1(id) : drawNode(id); });
   o += '</g>';
-  return { pages: [o], f: FS * s, info: '화풍 ' + (ST.style === 'v1' ? '1 (단색 · 손 배치)' : '2 (포스트잇 · 그룹색)') + ' · 개체 ' + Object.keys(ST.N).length + ' · 선 ' + ST.W.length + ' · 겹침 ' + overlaps() + ' · 보드 A3 기준 × ' + s.toFixed(2) + '<br>끌기 = 이동 · 두 번 누르기 = 글 고치기 · 핀 끌기 = 새 선 · Delete = 지우기 · 선 누르고 1/2/3 = 선 종류' };
+  return { pages: [o], f: FS * s, info: '화풍 ' + (ST.style === 'v1' ? '1 (손 배치 · 그룹색)' : '2 (포스트잇 · 그룹색)') + ' · 개체 ' + Object.keys(ST.N).length + ' · 선 ' + ST.W.length + ' · 겹침 ' + overlaps() + ' · 보드 A3 기준 × ' + s.toFixed(2) + '<br>끌기 = 이동 · 두 번 누르기 = 글 고치기 · 핀 끌기 = 새 선 · Delete = 지우기 · 선 누르고 1/2/3 = 선 종류' };
 }
 function overlaps() {   // 개체 사각형 겹침 수 (메모 제외)
   var ids = Object.keys(ST.N).filter(function (id) { return ST.N[id].kind !== 'note'; }), b = ids.map(function (id) { var n = ST.N[id], z = size(n); return [n.x, n.y, n.x + z.w, n.y + z.h + (n.kind === 'merge' ? 4 : 0)]; }), c = 0;
@@ -390,7 +390,7 @@ function size1(n) {
   if (n.kind === 'merge') return { w: 18, h: 18 };
   if (n.kind === 'term') return { w: 24, h: 17 };
   if (n.kind === 'note') { var L = MM.wrapML(n.text, n.w || 60, FS); return { w: n.w || 60, h: L.length * FS * 1.35 + 1.5 }; }
-  if (n.kind === 'legend') return { w: 72, h: 50 };
+  if (n.kind === 'legend') return { w: 74, h: 62 };
   return { w: 10, h: 10 };
 }
 function pinPos(id, side, key) {
@@ -408,11 +408,12 @@ function sideOf(id, key) { var n = ST.N[id]; if (!n) return 'o'; if (n.kind === 
 
 /* ---------------- 그리기 ---------------- */
 function drawFx1(id, n) {
-  var z = size(n), o = '', x = n.x, y = n.y, sel = SEL && SEL.n === id;
+  var z = size(n), o = '', x = n.x, y = n.y, sel = SEL && SEL.n === id, c = gc(n.g);
   o += "<rect x='" + f2(x) + "' y='" + f2(y) + "' width='" + z.w + "' height='" + f2(z.h) + "' rx='2.2' fill='#fff' stroke='#111' stroke-width='" + (sel ? 0.8 : 0.4) + "'/>";
+  o += "<path d='M" + f2(x + 2.2) + ' ' + f2(y + 0.2) + ' H' + f2(x + z.w - 2.2) + ' A2 2 0 0 1 ' + f2(x + z.w - 0.2) + ' ' + f2(y + 2.2) + ' V' + f2(y + 9.2) + ' H' + f2(x + 0.2) + ' V' + f2(y + 2.2) + ' A2 2 0 0 1 ' + f2(x + 2.2) + ' ' + f2(y + 0.2) + " Z' fill='" + tint(c, 0.16) + "'/>";
   // 머리: 큰 번호 + 빗금 자리 = 아이콘 + 이름
-  o += txt(x + 6.2, y + 7.6, n.num, 6.4, { w: 700 });
-  o += ico(n.icon, x + 6.2 + tw(String(n.num), 6.4) + 1.4, y + 2.6, 3.6);
+  o += txt(x + 6.2, y + 7.6, n.num, 6.4, { w: 700, c: c });
+  o += ico(n.icon, x + 6.2 + tw(String(n.num), 6.4) + 1.4, y + 2.6, 3.6, c);
   var tx = x + 6.2 + tw(String(n.num), 6.4) + 5.8, tl = MM.wrap(n.title, x + z.w - 5.5 - tx, 2.7);
   tl.slice(0, 2).forEach(function (l, i) { o += txt(tx, y + 5.4 + i * 3.1 - (tl.length > 1 ? 0.8 : -0.6), l, 2.7, { w: 700 }); });
   // 버튼 격자
@@ -420,9 +421,9 @@ function drawFx1(id, n) {
   o += "<rect x='" + f2(gx) + "' y='" + f2(gy) + "' width='" + f2(gw) + "' height='" + f2(rows * 5.4) + "' fill='none' stroke='#111' stroke-width='0.3'/>";
   o += "<line x1='" + f2(gx + cw) + "' x2='" + f2(gx + cw) + "' y1='" + f2(gy) + "' y2='" + f2(gy + rows * 5.4) + "' stroke='#111' stroke-width='0.25'/>";
   for (var r = 1; r < rows; r++) o += "<line x1='" + f2(gx) + "' x2='" + f2(gx + gw) + "' y1='" + f2(gy + r * 5.4) + "' y2='" + f2(gy + r * 5.4) + "' stroke='#111' stroke-width='0.25'/>";
-  n.chips.forEach(function (c, i) {
+  n.chips.forEach(function (ch, i) {
     var cx = gx + (i % 2) * cw, cy = gy + Math.floor(i / 2) * 5.4;
-    o += ico(c[0], cx + 0.9, cy + 1.2, 3) + txt(cx + 4.4, cy + 3.6, fit(c[1], cw - 5, FS), FS);
+    o += ico(ch[0], cx + 0.9, cy + 1.2, 3, c) + txt(cx + 4.4, cy + 3.6, fit(ch[1], cw - 5, FS), FS);
   });
   // 핀 + 글자 (박스 안쪽)
   n.ins.forEach(function (k) { var p = pinPos(id, 'i', k); o += nub(p.x, p.y, /[a-z]/.test(k) ? '#fff' : '#111') + txt(p.x + 1.6, p.y + 0.75, k, FS, { w: 700 }) + hit(id, 'i', k, p); });
@@ -430,13 +431,13 @@ function drawFx1(id, n) {
   return o;
 }
 function drawNode1(id) {
-  var n = ST.N[id], z = size(n), o = '', x = n.x, y = n.y, sel = SEL && SEL.n === id, sw = sel ? 0.7 : 0.3;
+  var n = ST.N[id], z = size(n), o = '', x = n.x, y = n.y, sel = SEL && SEL.n === id, sw = sel ? 0.7 : 0.3, c = gc(n.g);
   if (n.kind === 'fx') o = drawFx1(id, n);
   else if (n.kind === 'pill') {
-    o += "<rect x='" + f2(x) + "' y='" + f2(y) + "' width='" + f2(z.w) + "' height='" + z.h + "' rx='2.5' fill='#fff' stroke='#111' stroke-width='" + sw + "'/>";
-    o += txt(x + 2.4, y + 3.35, n.t, FS, { w: 700 }) + "<line x1='" + f2(x + 4.6) + "' x2='" + f2(x + 4.6) + "' y1='" + f2(y + 0.9) + "' y2='" + f2(y + z.h - 0.9) + "' stroke='#111' stroke-width='0.2'/>";
+    o += "<rect x='" + f2(x) + "' y='" + f2(y) + "' width='" + f2(z.w) + "' height='" + z.h + "' rx='2.5' fill='" + tint(c, 0.1) + "' stroke='" + tint(c, 0.8) + "' stroke-width='" + sw + "'/>";
+    o += txt(x + 2.4, y + 3.35, n.t, FS, { w: 700, c: c }) + "<line x1='" + f2(x + 4.6) + "' x2='" + f2(x + 4.6) + "' y1='" + f2(y + 0.9) + "' y2='" + f2(y + z.h - 0.9) + "' stroke='" + tint(c, 0.8) + "' stroke-width='0.2'/>";
     o += txt(x + 5.6, y + 3.35, fit(n.text, z.w - 8, FS), FS);
-    var p = pinPos(id, 'o'); o += nub(p.x, p.y) + hit(id, 'o', 'o', p);
+    var p = pinPos(id, 'o'); o += nub(p.x, p.y, '#fff', c) + hit(id, 'o', 'o', p);
   } else if (n.kind === 's' || n.kind === 'v' || n.kind === 'b') {
     var lw = 16;
     o += "<rect x='" + f2(x) + "' y='" + f2(y) + "' width='" + z.w + "' height='" + z.h + "' rx='1.2' fill='#fff' stroke='#111' stroke-width='" + sw + "'/>";
@@ -470,7 +471,7 @@ function drawNode1(id) {
     if (sel) o += "<rect x='" + f2(x - 1) + "' y='" + f2(y - 1) + "' width='" + f2(z.w + 2) + "' height='" + f2(z.h + 2) + "' fill='none' stroke='#111' stroke-width='0.3' stroke-dasharray='0.8 0.6'/>";
     MM.wrapML(n.text, z.w, FS).forEach(function (l, i) { o += txt(x, y + FS * (1 + i * 1.35), l, FS, { c: '#333' }); });
     o += "<rect x='" + f2(x) + "' y='" + f2(y) + "' width='" + f2(z.w) + "' height='" + f2(z.h) + "' fill='#000' fill-opacity='0'/>";
-  } else if (n.kind === 'legend') o += drawLegend1(x, y, z, sel);
+  } else if (n.kind === 'legend') o += drawLegend(x, y, size(n), sel);
   return "<g data-n='" + id + "' style='cursor:move'>" + o + '</g>';
 }
 function drawLegend1(x, y, z, sel) {
@@ -484,9 +485,9 @@ function drawLegend1(x, y, z, sel) {
   [['s', '데이터 (반드시)'], ['d', '있으면 씀'], ['o', '실행 순서만']].forEach(function (s, i) { var cx = x + 2 + i * 23.5; o += wirePath1(cx, yy - 0.7, cx + 6, yy - 0.7, s[0], false) + txt(cx + 7, yy, s[1], FS); });
   return o;
 }
-function wirePath1(x1, y1, x2, y2, st, sel) {
+function wirePath1(x1, y1, x2, y2, st, sel, col) {
   var dx = Math.max(6, Math.abs(x2 - x1) * 0.45), d = 'M' + f2(x1) + ' ' + f2(y1) + ' C' + f2(x1 + dx) + ' ' + f2(y1) + ' ' + f2(x2 - dx) + ' ' + f2(y2) + ' ' + f2(x2) + ' ' + f2(y2);
-  var c = st === 'p' ? '#8a8a8a' : st === 'e' ? '#555' : '#111', w = st === 'p' || st === 'e' ? 0.22 : 0.32;
+  var c = col ? (st === 'p' || st === 'e' ? tint(col, 0.55) : col) : st === 'p' ? '#8a8a8a' : st === 'e' ? '#555' : '#111', w = st === 'p' || st === 'e' ? 0.22 : 0.32;
   var dash = st === 'd' ? " stroke-dasharray='1.2 0.8'" : st === 'o' ? " stroke-dasharray='0.2 0.8' stroke-linecap='round'" : '';
   return "<path d='" + d + "' fill='none' stroke='" + c + "' stroke-width='" + (sel ? 0.8 : st === 'o' ? 0.5 : w) + "'" + dash + '/>';
 }
@@ -727,7 +728,7 @@ function addNode(kind) {
 }
 function exportJSON() { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(ST, null, 1)], { type: 'application/json' })); a.download = 'process-board.json'; a.click(); }
 function importJSON(file) { file.text().then(function (s) { var o = JSON.parse(s); if (o && o.N && o.W) { snap(); ST = o; ST.v = 2; save(); syncTitle(); rerender(); } }).catch(function (e) { alert('읽지 못함: ' + e.message); }); }
-function reset(preset) {   // 기본 1 = 1차 손 배치 (단색) · 기본 2 = 자동 정리 (포스트잇 · 그룹색). 글 고친 것까지 처음으로 (Ctrl+Z로 되돌림)
+function reset(preset) {   // 기본 1 = 1차 손 배치 (그룹색) · 기본 2 = 자동 정리 (포스트잇 · 그룹색). 글 고친 것까지 처음으로 (Ctrl+Z로 되돌림)
   snap(); var gp = ST.GP; ST = build(preset); ST.GP = gp; SEL = null; save(); syncTitle(); rerender();
 }
 function tidy() { snap(); if (MODE === 'graph') { ST.GP = {}; gRelax(520); } else autoLayout(ST); save(); rerender(); }
@@ -765,7 +766,7 @@ root.PROCESS_BOARD = {
         '<button type="button" data-pb="tidy">자동 정리</button><button type="button" data-pb="rand">랜덤 배치</button>' +
         '<button type="button" data-pb="undo">되돌리기 Ctrl+Z</button><button type="button" data-pb="redo">다시 Ctrl+Y</button>' +
         '<button type="button" data-pb="save">배치 저장 (JSON)</button><button type="button" data-pb="load">불러오기</button></div><input id="pb-file" type="file" accept=".json" hidden>' +
-        '<label>보드 기본값 (글까지 처음으로)</label><div class="pbtools"><button type="button" data-pb="p1">기본 1 · 손 배치 (단색)</button><button type="button" data-pb="p2">기본 2 · 자동 정리 (색)</button></div>' +
+        '<label>보드 기본값 (글까지 처음으로)</label><div class="pbtools"><button type="button" data-pb="p1">기본 1 · 손 배치 (색)</button><button type="button" data-pb="p2">기본 2 · 자동 정리 (색)</button></div>' +
         '<label>관계 그래프</label><label class="chk"><input type="checkbox" id="pb-gp" checked> 설정값 점 보이기</label><label class="chk"><input type="checkbox" id="pb-gl" checked> 작은 점 글자 · 선 글자</label><label class="chk"><input type="checkbox" id="pb-gc" checked> 단계 버튼 점 보이기</label>',
       note: '도면 고르기: 프로세스 보드 = 순서 · 입력 읽기용, 관계 그래프 = 누가 누구에게 영향을 주는지 (허브) 보기용. 같은 데이터라 한쪽에서 글을 고치면 둘 다 바뀐다. 배치는 따로. 브라우저에 자동 저장 (이 기기만) · 다른 곳은 JSON 저장 → 불러오기.',
       sheets: [
