@@ -3418,7 +3418,7 @@ function roof3Model(){if(!G||!G.closed||G.errors.length||!UNITS||!doc.cores.leng
       const sAt=(o,s,k)=>k===0?endPt(o,false):k===2?endPt(o,true):add(add(a,mul(t,s)),mul(n,o));
       PN.forEach((pn,k)=>{const first=k===0,last=k===PN.length-1,g2=C.gap/2,s0=pn.s0+(first?0:g2),s1=pn.s1-(last?0:g2),ka=first?0:1,kb=last?2:1;
         /* 바깥 외장 (슬래브 → 두겁 아래, 최상층 판 이어 올림) */
-        const o0=sAt(0,pn.s0,ka),o1=sAt(0,pn.s1,kb);walls.push({P:[{x:o0.x,y:o0.y,z:zS},{x:o1.x,y:o1.y,z:zS},{x:o1.x,y:o1.y,z:zD},{x:o0.x,y:o0.y,z:zD}],st,n,own:'para',para:1,a:o0,b:o1,ve:[!first||pp.prev<0,!last||pp.next<0],fl:[zS,zD]});
+        const o0=sAt(0,pn.s0,ka),o1=sAt(0,pn.s1,kb);walls.push({P:[{x:o0.x,y:o0.y,z:zS},{x:o1.x,y:o1.y,z:zS},{x:o1.x,y:o1.y,z:zD},{x:o0.x,y:o0.y,z:zD}],st,n,own:'para',para:1,a:o0,b:o1,ve:[!first||pp.prev<0,!last||pp.next<0],fl:[zS,zD],body:{t:S.wall,i0:sAt(-S.wall,pn.s0,ka),i1:sAt(-S.wall,pn.s1,kb),z1:zC-S.fall-S.h,ln:pp.core}});   /* body: 3D (w8) 고체 파라펫 = 바깥 면 o0 · o1 ~ 안쪽 면 i0 · i1, 슬래브 zS → 두겁 아래 (D-731) */
         /* 두겁 윗면 (안쪽 5% 경사) · 바깥 물끊기 다리 · 안쪽 다리 */
         const co=C.over,ci=-(S.wall+30),A0=sAt(co,s0,ka),A1=sAt(co,s1,kb),B0=sAt(ci,s0,ka),B1=sAt(ci,s1,kb);
         faces.push({P:[{x:A0.x,y:A0.y,z:zC},{x:A1.x,y:A1.y,z:zC},{x:B1.x,y:B1.y,z:zC-S.fall},{x:B0.x,y:B0.y,z:zC-S.fall}],st:'cop',top:1,own:'para',cat:C.color});
