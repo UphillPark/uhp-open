@@ -41,11 +41,12 @@
     { id: 'plinth', labelKey: 'sub.cat.plinth', step: 4 },
     { id: 'roof', labelKey: 'sub.cat.roof', step: 6 },
     { id: 'theme', labelKey: 'sub.cat.theme', step: 6 },
-    { id: 'window', labelKey: 'sub.cat.window', step: 6 }
+    { id: 'window', labelKey: 'sub.cat.window', step: 6 },
+    { id: 'site', labelKey: 'sub.cat.site', step: 8 }
   ]);
 
   const STEP_TO_SUB = Object.freeze({
-    0: 'core', 1: 'core', 2: 'balc', 3: 'room', 4: 'plinth', 5: 'core', 6: 'theme', 7: 'window'
+    0: 'core', 1: 'core', 2: 'balc', 3: 'room', 4: 'plinth', 5: 'core', 6: 'theme', 7: 'window', 8: 'site'
   });
 
   const CORE_ITEMS = Object.freeze([

@@ -152,6 +152,7 @@
     'sub.cat.balc': { ko: '발코니', en: 'Balcony' },
     'sub.cat.room': { ko: '방', en: 'Room' },
     'sub.cat.plinth': { ko: '기단', en: 'Plinth' },
+    'sub.cat.site': { ko: '배치 기호', en: 'Site symbols' },
     'sub.cat.roof': { ko: '지붕', en: 'Roof' },
     'sub.cat.theme': { ko: '테마·재료', en: 'Theme' },
     'sub.cat.window': { ko: '창호', en: 'Window' },

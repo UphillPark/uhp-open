@@ -8729,13 +8729,14 @@ function w8Msg(t){ctx.fillStyle=col('--muted');ctx.font='12px IBM Plex Sans KR, 
 const w8Rgb=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a==null?1:a})`;
 /* ---------- 배치도 (Site / Roof Plan) ---------- */
 function drawSite(i){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=col('--canvas');ctx.fillRect(0,0,W,H);xLayer('0');const Sc=W8.scene();if(!Sc)return w8Msg('중심선을 닫고 계산하면 배치도가 보입니다.');
-  const v=VW.ve[i];if(v.fit&&v.fit!==W+'x'+H+'|'+VW.key[i])v.s=0;/* 칸 크기 · 뷰가 바뀌면 다시 맞춤 (W8-2) */if(!(v.s>0)){const xs=Sc.site.map(p=>p.x),ys=Sc.site.map(p=>p.y);w8Fit(i,Math.min(...xs)-8000,Math.min(...ys)-8000,Math.max(...xs)+8000,Math.max(...ys)+8000)}
+  const v=VW.ve[i];if(v.fit&&v.fit!==W+'x'+H+'|'+VW.key[i])v.s=0;/* 칸 크기 · 뷰가 바뀌면 다시 맞춤 (W8-2) */if(!(v.s>0)){const xs=Sc.site.map(p=>p.x),ys=Sc.site.map(p=>p.y);w8Fit(i,Math.min(...xs)-12000,Math.min(...ys)-12000,Math.max(...xs)+12000,Math.max(...ys)+12000)}   /* D-741: 지침도와 같은 프레임 (대지 ± 12m) */
   const P=p=>({x:w8X(v,p.x),y:w8Y(v,p.y)}),path=(Q,close)=>{ctx.beginPath();Q.forEach((p,j)=>{const s=P(p);j?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});if(close)ctx.closePath()},C=W8.colors(),ink=col('--ink');
   /* 맥락 · 지반 콘타 (200mm 계단: 콘타 판 윗면 윤곽) */
   xLayer('E-CONTEXT');if(w8Opt().ctx)Sc.objs.filter(o=>o.lay==='context').forEach(o=>{path(o.P,true);ctx.fillStyle=rgbaOf(col('--muted'),.12);ctx.fill();ctx.strokeStyle=rgbaOf(col('--muted'),.6);ctx.lineWidth=.6;ctx.stroke()});
   xLayer('A-EARTH-CUT');Sc.objs.filter(o=>o.lay==='terrain'&&o.contour!=null).forEach(o=>{path(o.P,true);ctx.strokeStyle=w8Rgb([150,120,80],o.contour%1000===0?.9:.45);ctx.lineWidth=o.contour%1000===0?.9:.5;ctx.stroke()});
   /* D-734: 조경 (7단계 화면) — 계산한 뒤에만 보임, 잠금이면 다시 계산 안 함 */xLayer('L-조경');try{if(typeof LAND!=='undefined'&&LAND){if(!w9IsLocked(8))landNow();const o0=P({x:0,y:0}),o1=P({x:1000,y:0});landDrawPlan(ctx,P,Math.hypot(o1.x-o0.x,o1.y-o0.y)/1000,ink)}}catch(e){console.error(e)}
   xLayer('A-SITE-PAVE');Sc.objs.filter(o=>o.lay==='paving'||(o.lay==='stair'&&o.t==='prism')).forEach(o=>{path(o.P,true);ctx.fillStyle=w8Rgb(C.paving,.35);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=.6;ctx.stroke()});
+  /* D-743 · D-742: 포장 영역 · 그림자 (siteplan.js) */try{if(typeof spDrawPave==='function'){spDrawPave(P);spShadow(P)}}catch(e){console.error(e)}
   /* 지붕 (경사 = 테마색 + 처마 → 용마루 600 줄눈, 평 = 테라스) · 코어 지붕 · 천창 */
   xLayer('A-ROOF');W8.liteObjs(Sc).filter(o=>o.lay==='fin_roof'||(o.lay==='slab'&&o.core!=null)||(o.lay==='slab'&&o.fl>=floorList(doc.P).base)).forEach(o=>{path(o.P,true);ctx.fillStyle=w8Rgb(W8.colorOf(C,o.lay==='fin_roof'?'fin_roof':'slab',o),o.lay==='fin_roof'?.55:.18);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=o.lay==='fin_roof'?1:.4;ctx.stroke()});
   const RP=(()=>{try{return roofPlanNow()}catch(e){return null}})();if(RP)RP.lines.forEach(l=>{if(l.roof!=='pitched'||!l.ridge)return;path(l.ridge);ctx.strokeStyle=ink;ctx.lineWidth=1.1;ctx.stroke();
@@ -8748,7 +8749,7 @@ function drawSite(i){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=col('--canv
   if(vis('sec_line')!==false){xLayer('A-SEC-LINE');w8Lines().forEach((s,k)=>{const A=P(s.a),B=P(s.b);ctx.save();ctx.strokeStyle='#d33';ctx.lineWidth=1.6;ctx.setLineDash([14,4,3,4]);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.setLineDash([]);
     const u=unit(sub(s.b,s.a)),n={x:-u.y,y:u.x},ar=(p,lb)=>{const q=P(add(p,mul(n,2500)));ctx.beginPath();const pp=P(p);ctx.moveTo(pp.x,pp.y);ctx.lineTo(q.x,q.y);ctx.stroke();{const q=P(add(p,mul(n,4200)));ctx.font='700 12px IBM Plex Sans KR, sans-serif';ctx.fillStyle='#d33';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lb,q.x,q.y);ctx.textAlign='left';ctx.textBaseline='alphabetic'}};
     ar(s.a,s.name.split('–')[0]);ar(s.b,s.name.split('–')[1]||s.name);[A,B].forEach(h=>{ctx.beginPath();ctx.arc(h.x,h.y,5,0,7);ctx.fillStyle=col('--canvas');ctx.fill();ctx.strokeStyle='#d33';ctx.lineWidth=1.4;ctx.stroke()});ctx.restore()})}
-  /* W16-1 */try{w16SiteAnno(P,v)}catch(e){console.error('w16SiteAnno',e)}
+  /* W16-1 → D-739: 독립 주석 레이어 (siteplan.js) */try{typeof spSiteAnno==='function'?spSiteAnno(P,v):w16SiteAnno(P,v)}catch(e){console.error('spSiteAnno',e)}
   const ya=NORTH*Math.PI/180,np={x:W-40,y:60};ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.translate(np.x,np.y);ctx.rotate(ya);ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(7,10);ctx.lineTo(0,5);ctx.lineTo(-7,10);ctx.closePath();ctx.fillStyle=ink;ctx.fill();ctx.rotate(-ya);ctx.font='600 11px IBM Plex Sans KR, sans-serif';ctx.fillStyle=ink;ctx.textAlign='center';ctx.fillText('N',0,-24);ctx.restore();
   w8Head(`배치도 · 지붕 평면 (W8) · 콘타 ${Sc.step}mm 계단 · 단면선 ${w8Lines().length}개 (끝점 = 회전 · 늘이기, 선 = 이동)`);if(Sc.warn.length)w8Warn(Sc.warn)}
 /* W16-1 (D-714, MEETING-2026-12-10-PANEL-SITE §3–§4): 배치도 실무 표기 — 도로폭원 B (메타 = 기본 맞은편 필지까지 실측 0.5m 반올림 · 편집 doc.P.w16B[변]) · 대지↔건물 최소 이격 치수 · ENT △ (W2 메인 보행 로비) · 주차장 진·출입 ⇄ (W2 램프 입구) · GL / 1FL · 동 규모 (B?/nF, H) */
@@ -8778,22 +8779,7 @@ function w16GuideData(){const S=sitePoly,n=S.length,sg=polyArea(S)>0?1:-1,d=S.ma
   const lim=S.map((a,i)=>d[i]>0?{i,d:d[i],a:Q[i],b:Q[(i+1)%n],e:[a,S[(i+1)%n]]}:null).filter(Boolean);
   const noCar=SCTX.filter(E=>{const u=ctxUse(E.i);return (u==='road'||u==='narrow')&&!w2Allow(E.i).car}).map(E=>({i:E.i,a:E.a,b:E.b,out:E.out}));
   const Z=pfSafe(()=>s9cNow()),lob=Z&&Z.B&&Z.B.w2&&Z.B.w2.lobby;return {Q,lim,noCar,ent:lob?lob.pe:null}}
-function w16DrawGuide(i){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=col('--canvas');ctx.fillRect(0,0,W,H);xLayer('0');if(!G||!G.closed)return w8Msg('중심선을 닫으면 지구단위계획지침도가 보입니다.');
-  const v=VW.ve[i];if(v.fit&&v.fit!==W+'x'+H+'|'+VW.key[i])v.s=0;if(!(v.s>0)){const xs=sitePoly.map(p=>p.x),ys=sitePoly.map(p=>p.y);w8Fit(i,Math.min(...xs)-12000,Math.min(...ys)-12000,Math.max(...xs)+12000,Math.max(...ys)+12000)}
-  const P=p=>({x:w8X(v,p.x),y:w8Y(v,p.y)}),path=(Q,close)=>{ctx.beginPath();Q.forEach((p,j)=>{const s=P(p);j?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});if(close)ctx.closePath()},ink=col('--ink'),RED='#c83e37',BLU='#3b6ea8',D=w16GuideData();
-  const T=(t,p,o={})=>{const s=P(p);ctx.save();ctx.font=`${o.w||500} ${o.sz||10}px IBM Plex Sans KR, sans-serif`;ctx.fillStyle=o.c||ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,s.x+(o.dx||0),s.y+(o.dy||0));ctx.restore()};
-  xLayer('C-도로');ctx.save();ctx.strokeStyle=rgbaOf(col('--muted'),.6);ctx.lineWidth=.6;(CTX.road||[]).forEach(o=>{path(o.p,o.c);ctx.stroke()});ctx.setLineDash([2,3]);(CTX.parcel||[]).forEach(o=>{path(o.p,true);ctx.stroke()});ctx.restore();
-  xLayer('G-용지');path(sitePoly,true);ctx.fillStyle='#f7ebd2';ctx.fill();
-  if(doc.P.w16FrontSpace&&D.lim.length){xLayer('G-전면공지');D.lim.forEach(l=>{path([l.e[0],l.e[1],l.b,l.a],true);ctx.fillStyle='#dcebd8';ctx.fill()})}
-  xLayer('01.ref_prl');path(sitePoly,true);ctx.save();ctx.setLineDash([10,3,2,3]);ctx.strokeStyle=ink;ctx.lineWidth=1.2;ctx.stroke();ctx.restore();
-  if(D.lim.length){xLayer('G-건축한계선');D.lim.forEach(l=>{path([l.a,l.b]);ctx.save();ctx.setLineDash([8,4]);ctx.strokeStyle=RED;ctx.lineWidth=1.4;ctx.stroke();ctx.restore();const m=mul(add(l.e[0],l.e[1]),.5),u=unit(sub(l.e[1],l.e[0])),inn=mul(left(u),polyArea(sitePoly)>0?1:-1),q=add(m,mul(inn,l.d));path([m,q]);ctx.strokeStyle=RED;ctx.lineWidth=.6;ctx.stroke();T(fmt(l.d/1000,2)+'m',mul(add(m,q),.5),{sz:9,c:RED,dx:14})})}
-  xLayer('G-차량출입불허');D.noCar.forEach(e=>{const a=add(e.a,mul(e.out,800)),b=add(e.b,mul(e.out,800)),L=dist(a,b),u=unit(sub(b,a)),nn=left(u);path([a,b]);ctx.strokeStyle=RED;ctx.lineWidth=1.6;ctx.stroke();[a,b].forEach(p=>{path([add(p,mul(nn,700)),add(p,mul(nn,-700))]);ctx.stroke()});
-    for(let t=4000;t<L-2000;t+=8000){const c=add(a,mul(u,t)),s=P(c);ctx.save();ctx.strokeStyle=RED;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(s.x-4,s.y-4);ctx.lineTo(s.x+4,s.y+4);ctx.moveTo(s.x+4,s.y-4);ctx.lineTo(s.x-4,s.y+4);ctx.stroke();ctx.restore()}});
-  xLayer('G-보행주출입');if(D.ent){const s=P(D.ent);ctx.save();ctx.fillStyle=BLU;ctx.beginPath();ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();ctx.fill();ctx.restore();T('보행주출입구',D.ent,{sz:9,c:BLU,w:600,dy:16})}
-  /* 범례 (대지 오른쪽 위 4m, 세계 좌표에 붙임 = 출력 시트에도 같이) */xLayer('G-범례');ctx.save();const LP=P({x:Math.max(...sitePoly.map(p=>p.x))+4000,y:Math.max(...sitePoly.map(p=>p.y))}),lx=LP.x,ly=LP.y,rows=[['fill','#f7ebd2','준주거지역 (용지)'],...(doc.P.w16FrontSpace&&D.lim.length?[['fill','#dcebd8','전면공지']]:[]),...(D.lim.length?[['dash',RED,'건축한계선']]:[]),['x',RED,'차량출입불허구간'],['tri',BLU,'보행주출입구'],['dd',ink,'대지경계선']];
-    ctx.fillStyle=col('--canvas');ctx.strokeStyle=ink;ctx.lineWidth=.6;ctx.fillRect(lx,ly,150,20+rows.length*16);ctx.strokeRect(lx,ly,150,20+rows.length*16);ctx.font='700 10px IBM Plex Sans KR, sans-serif';ctx.fillStyle=ink;ctx.fillText('범  례',lx+8,ly+13);ctx.font='400 9px IBM Plex Sans KR, sans-serif';
-    rows.forEach(([k,c,t],j)=>{const y=ly+28+j*16;ctx.strokeStyle=c;ctx.fillStyle=c;if(k==='fill')ctx.fillRect(lx+8,y-5,22,10);else if(k==='tri'){ctx.beginPath();ctx.moveTo(lx+19,y-6);ctx.lineTo(lx+25,y+5);ctx.lineTo(lx+13,y+5);ctx.closePath();ctx.fill()}else{ctx.lineWidth=k==='x'?1.6:1.2;ctx.setLineDash(k==='dash'?[6,3]:k==='dd'?[8,2,2,2]:[]);ctx.beginPath();ctx.moveTo(lx+8,y);ctx.lineTo(lx+30,y);ctx.stroke();ctx.setLineDash([])}ctx.fillStyle=ink;ctx.fillText(t,lx+38,y+3)});ctx.restore();
-  w8Head(`지구단위계획지침도 A-002 (1/500, W16-2) · 건물 끔 · ${D.lim.length?'건축한계선 사용자 지정':'건축한계선·전면공지 미정 (확인 필요)'}`)}
+/* w16DrawGuide = siteplan.js (D-741: 외부 웹 district-guide.html 그리기 규칙 편입, 엔진 최소판 지움) */
 function w8Warn(L){ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.font='11px IBM Plex Sans KR, sans-serif';L.slice(0,3).forEach((t,k)=>{ctx.fillStyle=col('--err');ctx.fillText('⚠ '+t,12,H-12-16*k)});ctx.restore()}
 /* 끌기 (배치도 단면선 = 히트 최우선, D-556 ⑦) */
 function w8Hit(i,x,y){if(VW.key[i]!=='site')return null;const v=VW.ve[i];if(!(v.s>0))return null;const sv={W,H};if(i){W=VW.pw[i].W;H=VW.pw[i].H}try{const P=p=>({x:w8X(v,p.x),y:w8Y(v,p.y)});let best=null;
@@ -10372,3 +10358,4 @@ function w10DetailBuild(S,tg){const D=(typeof W8!=='undefined'&&W8.DIM)||{resFin
 function w10Z(z){return (z>=0?'+':'−')+(Math.abs(z)/1000).toFixed(2)}
 if(!W10S.schScope)W10S.schScope='project';if(!W10S.schLay)W10S.schLay='sheet';
 </script>
+<script src="siteplan.js"></script>
