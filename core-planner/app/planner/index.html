@@ -3351,7 +3351,7 @@ function proj3(i){const v=VW.v3[i],c0=G.outer.length?centroid(G.outer):{x:0,y:0}
 /* ---------- R5 (D-599) 지붕 v2 3D · 단면 모델: 높이장 r3Top(p) = 그 점 위 고체 윗면 (칸 면 b.F · 코어 조각 pcs[].F · 테라스 보이드 바닥 · 없으면 평지붕 자리표시 = 누락으로 셈).
    벽 = 모든 주호 · 코어 윤곽 변을 1.2m 조각으로 나눠 안쪽 높이 − 바깥 높이만 세움 (단차 · 박공 옆벽 · 보이드 벽 저절로), 띠마다 재료 색 (D-624: 기단 콘크리트 띠 · 공공층 벽돌 · 몸통 라인 테마 섞기 · 최상층 밝은 스테인리스 · 지붕 징크).
    EV 탑 (D-598) = 지붕면 zRoof → zTop 벽 + 뚜껑, 지붕재. 지붕 면은 1.5m 격자로 잘라 그리는 순서 (뒤 → 앞) 오류를 줄임. 그리기 draw3D · 단면 drawR5Sec · 시험 r3Qa가 같은 모델을 씀 */
-let R3M=null,R3M_K=null;
+let R3M=null,R3M_K=null,M3P=[];
 function r3Plane(P3){const n=P3.length;let cx=0,cy=0,cz=0;P3.forEach(p=>{cx+=p.x;cy+=p.y;cz+=p.z});cx/=n;cy/=n;cz/=n;let a=0,b=0,c=0,d=0,e=0;P3.forEach(p=>{const x=p.x-cx,y=p.y-cy,z=p.z-cz;a+=x*x;b+=x*y;c+=y*y;d+=x*z;e+=y*z});
   const D=a*c-b*b;if(Math.abs(D)<1e-9)return q=>cz;const gx=(d*c-e*b)/D,gy=(a*e-b*d)/D;const f=q=>cz+gx*(q.x-cx)+gy*(q.y-cy);f.g=[gx,gy];f.res=Math.max(...P3.map(p=>Math.abs(f(p)-p.z)));return f}
 function r3Clip(P,x0,y0,x1,y1){let Q=P;const cut=(Q,ins,ix)=>{const o=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],ia=ins(a),ib=ins(b);if(ia)o.push(a);if(ia!==ib)o.push(ix(a,b))}return o},
@@ -3397,12 +3397,31 @@ function roof3Model(){if(!G||!G.closed||G.errors.length||!UNITS||!doc.cores.leng
   towers.forEach(t=>{const P=t.P,sg=polyArea(P)>0?1:-1;for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length];if(dist(a,b)<1)continue;const tt=unit(sub(b,a));
       walls.push({P:[{x:a.x,y:a.y,z:t.zR[j]},{x:b.x,y:b.y,z:t.zR[(j+1)%P.length]},{x:b.x,y:b.y,z:t.zTop},{x:a.x,y:a.y,z:t.zTop}],st:'tower',n:{x:tt.y*sg,y:-tt.x*sg},own:'t'+t.core})}
     faces.push({P:P.map(p=>({x:p.x,y:p.y,z:t.zTop})),st:'tower',top:1,own:'t'+t.core})});
-  /* D-720 파라펫 (평지붕): 바깥이 낮은 지붕 변 · 재료 = 그 자리 최상층 외벽 띠 (r3Bands 맨 위) · 두겁 = 윗면 */
-  (g.paras||[]).forEach(pp=>{const a=V(pp.a),b=V(pp.b),L=dist(a,b);if(L<1)return;const t=mul(sub(b,a),1/L),n={x:pp.n[0],y:pp.n[1]},sx=solids.find(x=>x.key===pp.own||(pp.core!=null&&x.key==='c'+pp.core));
-    const zt=sx?sx.zt:pp.zRoof,bands=r3Bands(add(a,mul(t,L/2)),0,baseZ,zt,sx?sx.th:'T1')   /* 맨 위 띠 = 최상층 슬래브 아래 띠 */,bt=bands.filter(x=>x[0]<pp.zRoof-ROOFFLAT.P.asm-1).pop(),st=bt?'w:'+bt[2]:'tower',T=(ROOFFLAT.P.para.t),m=Math.max(1,Math.ceil(L/1200));
-    for(let i=0;i<m;i++){const p0=add(a,mul(t,L*i/m)),p1=add(a,mul(t,L*(i+1)/m));walls.push({P:[{x:p0.x,y:p0.y,z:pp.zRoof-ROOFFLAT.P.asm},{x:p1.x,y:p1.y,z:pp.zRoof-ROOFFLAT.P.asm},{x:p1.x,y:p1.y,z:pp.zTop},{x:p0.x,y:p0.y,z:pp.zTop}],st,n,own:pp.own||('c'+pp.core),para:1,a:p0,b:p1,ve:[i===0,i===m-1],fl:[pp.zRoof,pp.zTop]})}
-    const ia=sub(a,mul(n,T)),ib=sub(b,mul(n,T));faces.push({P:[{x:a.x,y:a.y,z:pp.zTop},{x:b.x,y:b.y,z:pp.zTop},{x:ib.x,y:ib.y,z:pp.zTop},{x:ia.x,y:ia.y,z:pp.zTop}],st:'tower',top:1,own:'para'});
-    walls.push({P:[{x:ib.x,y:ib.y,z:pp.zRoof},{x:ia.x,y:ia.y,z:pp.zRoof},{x:ia.x,y:ia.y,z:pp.zTop},{x:ib.x,y:ib.y,z:pp.zTop}],st,n:mul(n,-1),own:'para',para:1})});
+  /* D-720 · D-721 금속 파라펫 (평지붕): 토막 = 엔진 g.paras (끊김 0 · 모서리 이웃 prev/next). 바깥 면 = 최상층 외벽 띠 재료 · 같은 세로 줄눈 (슬래브 선 가로 줄눈 없음 = 한 층) · 두겁 판 = ROOFFLAT.copingPanels (파사드 줄눈에서 시작 · 끝, ≤ maxL, 자투리 ≥ 300) · 모서리 마이터 · 물끊기 다리 */
+  if(g.kind==='flat'&&typeof ROOFFLAT!=='undefined'){let FJ=null;try{FJ=facadeSubModGen()}catch(e){FJ=null}const PL=g.paras||[],WP=(()=>{try{return wallP()}catch(e){return null}})();
+    const lx=(p1,d1,p2,d2)=>{const c=d1.x*d2.y-d1.y*d2.x;if(Math.abs(c)<1e-6)return null;const t=((p2.x-p1.x)*d2.y-(p2.y-p1.y)*d2.x)/c;return add(p1,mul(d1,t))};
+    const geom=pp=>{const a=V(pp.a),b=V(pp.b),L=dist(a,b),t=mul(sub(b,a),1/L),n={x:pp.n[0],y:pp.n[1]};return {a,b,L,t,n}};
+    M3P=[];PL.forEach((pp,pi)=>{const G0=geom(pp);if(G0.L<1)return;const {a,b,L,t,n}=G0,sx=solids.find(x=>x.key===pp.own||(pp.core!=null&&x.key==='c'+pp.core)),zt=sx?sx.zt:pp.zRoof,zS=pp.zRoof-ROOFFLAT.P.asm;
+      const bands=r3Bands(add(a,mul(t,L/2)),0,baseZ,zt,sx?sx.th:'T1'),bt=bands.filter(x=>x[0]<zS-1).pop(),th=bt?bt[2]:'ZINC',st='w:'+th,C=ROOFFLAT.PARA_CAT[ROOFFLAT.paraCatOf(th)],S=ROOFFLAT.paraSection(WP?{fin:WP.fin,vent:WP.vent,ins:WP.ins,st:200}:null,C);
+      /* 파사드 줄눈: 같은 방향 · 같은 선 위 파사드 칸의 모듈 경계 */
+      const J=[];if(FJ&&FJ.bays)FJ.bays.forEach(fb=>{if(!fb.nOut||dot(fb.nOut,n)<0.999)return;const tb=unit(sub(fb.q,fb.p));if(Math.abs(dot(sub(fb.p,a),n))>150)return;let x=0;J.push(dot(sub(fb.p,a),t));(fb.ws||[]).forEach(w=>{x+=w;J.push(dot(sub(add(fb.p,mul(tb,x)),a),t))})});
+      const jSrc=J.length?'fac':'grid';if(!J.length)for(let x=W6_DEF.mod;x<L;x+=W6_DEF.mod)J.push(x);   /* 파사드 칸이 아직 없으면 (방 계산 전) 모듈 600 격자 */
+      const PN=ROOFFLAT.copingPanels(L,J,C),zC=pp.zTop,zD=zC-S.h-C.drip.leg;
+      /* 모서리 점: 이웃 토막과 바깥 면 · 두겁 바깥 · 안쪽 면 선의 교점 (마이터), 이웃 없으면 (높은 벽에 닿음) 수직 끝 */
+      const off=(o,G)=>({p:add(G.a,mul(G.n,o)),d:G.t});const endPt=(o,end)=>{const nb=end?pp.next:pp.prev,me=off(o,G0);if(nb<0||!PL[nb])return end?add(b,mul(n,o)):add(a,mul(n,o));const G1=geom(PL[nb]),q=off(o,G1),X=lx(me.p,me.d,q.p,q.d);return X&&dist(X,end?b:a)<Math.abs(o)*3+400?X:(end?add(b,mul(n,o)):add(a,mul(n,o)))};
+      const sAt=(o,s,k)=>k===0?endPt(o,false):k===2?endPt(o,true):add(add(a,mul(t,s)),mul(n,o));
+      PN.forEach((pn,k)=>{const first=k===0,last=k===PN.length-1,g2=C.gap/2,s0=pn.s0+(first?0:g2),s1=pn.s1-(last?0:g2),ka=first?0:1,kb=last?2:1;
+        /* 바깥 외장 (슬래브 → 두겁 아래, 최상층 판 이어 올림) */
+        const o0=sAt(0,pn.s0,ka),o1=sAt(0,pn.s1,kb);walls.push({P:[{x:o0.x,y:o0.y,z:zS},{x:o1.x,y:o1.y,z:zS},{x:o1.x,y:o1.y,z:zD},{x:o0.x,y:o0.y,z:zD}],st,n,own:'para',para:1,a:o0,b:o1,ve:[!first||pp.prev<0,!last||pp.next<0],fl:[zS,zD]});
+        /* 두겁 윗면 (안쪽 5% 경사) · 바깥 물끊기 다리 · 안쪽 다리 */
+        const co=C.over,ci=-(S.wall+30),A0=sAt(co,s0,ka),A1=sAt(co,s1,kb),B0=sAt(ci,s0,ka),B1=sAt(ci,s1,kb);
+        faces.push({P:[{x:A0.x,y:A0.y,z:zC},{x:A1.x,y:A1.y,z:zC},{x:B1.x,y:B1.y,z:zC-S.fall},{x:B0.x,y:B0.y,z:zC-S.fall}],st:'cop',top:1,own:'para',cat:C.color});
+        walls.push({P:[{x:A0.x,y:A0.y,z:zC-S.h-C.drip.leg},{x:A1.x,y:A1.y,z:zC-S.h-C.drip.leg},{x:A1.x,y:A1.y,z:zC},{x:A0.x,y:A0.y,z:zC}],st:'cop',n,own:'para',para:1,a:A0,b:A1,ve:[true,true]});
+        walls.push({P:[{x:B1.x,y:B1.y,z:zC-S.fall-S.h-C.in.leg},{x:B0.x,y:B0.y,z:zC-S.fall-S.h-C.in.leg},{x:B0.x,y:B0.y,z:zC-S.fall},{x:B1.x,y:B1.y,z:zC-S.fall}],st:'cop',n:mul(n,-1),own:'para',para:1});
+        /* 안쪽 면 (지붕 마감 → 두겁 아래): 방수 치켜올림 + 금속 누름 후레싱 */
+        const I0=sAt(-S.wall,pn.s0,ka),I1=sAt(-S.wall,pn.s1,kb);walls.push({P:[{x:I1.x,y:I1.y,z:pp.zRoof},{x:I0.x,y:I0.y,z:pp.zRoof},{x:I0.x,y:I0.y,z:zC-S.fall-S.h},{x:I1.x,y:I1.y,z:zC-S.fall-S.h}],st,n:mul(n,-1),own:'para',para:1});
+        M3P.push({pi,k,s0:pn.s0,s1:pn.s1,cut:pn.cut,src:jSrc,cat:ROOFFLAT.paraCatOf(th),th,L:pn.s1-pn.s0})})});
+  }
   /* 파사드 창 (D-595: 몸통 = b.units, 최상층 = b.top.units · 고측창) */
   const glass=[];let F=null;try{F=facadeSubModGen()}catch(e){F=null}const W6=W6_DEF;
   if(F)F.bays.forEach(b=>{const h=MR.h[b.key];if(!h)return;const t=unit(sub(b.q,b.p)),o=mul(b.nOut,40);for(let f=FL.base;f<=h;f++){const T=b.top&&f===b.top.h,US=T?b.top.units:b.units,z=fz(f);let x=0;
@@ -3431,7 +3450,7 @@ function r3Bands(pm,along,baseZ,zt,th){const L=S11B_CAT.levels||{},band=(L.PL&&L
   let FL=null;try{FL=floorList(doc.P)}catch(e){}const T=S11B_CAT.themes.find(x=>x.id===th),X=T&&T.mix||{mode:'none'};
   if(X.mode==='h'&&FL){FL.list.filter(f=>f.no>=FL.base).forEach(f=>{const z0=Math.max(baseZ,f.z),z1=Math.min(zt,f.z+f.H);if(z1>z0)out.push([z0,z1,facMatKey({lv:'BODY',th,f:f.no})])})}
   else out.push([baseZ,zt,facMatKey({lv:'BODY',th,along})]);out.push([zt,1e9,'SSL']);return out.filter(([a,b])=>b>a)}
-const R3COL={deck:['#c59b6d','#a8825a'],roof:['#8c9196','#7D8286'],tower:['#8c9196','#7D8286'],   /* D-624: 지붕 · EV 탑 = 징크 */glass:['rgba(120,170,205,.95)','rgba(90,135,170,.95)'],clere:['rgba(150,200,230,.95)','rgba(110,160,195,.95)'],'w:core':['rgba(200,70,70,.95)','rgba(160,50,50,.95)']};
+const R3COL={deck:['#c59b6d','#a8825a'],cop:['#c3c8cc','#a9aeb2'],   /* D-721 금속 두겁 (물끊기 다리 포함) */roof:['#8c9196','#7D8286'],tower:['#8c9196','#7D8286'],   /* D-624: 지붕 · EV 탑 = 징크 */glass:['rgba(120,170,205,.95)','rgba(90,135,170,.95)'],clere:['rgba(150,200,230,.95)','rgba(110,160,195,.95)'],'w:core':['rgba(200,70,70,.95)','rgba(160,50,50,.95)']};
 function r3Col(st,lt){if(R3COL[st])return R3COL[st][lt?0:1];const th=st.slice(2),M=(S11B_CAT.mats||{})[th],T=M?null:(S11B_CAT.themes.find(x=>x.id===th)||S11B_CAT.themes[0]),c=M?facMatCol(th):(T.materials.find(m=>m.part==='wall')||{}).color||'#888888';
   const v=parseInt(c.slice(1),16),r=v>>16&255,g2=v>>8&255,b=v&255,k=lt?1.12:0.86,cl=x=>Math.max(0,Math.min(255,Math.round(x*k)));return `rgb(${cl(r)},${cl(g2)},${cl(b)})`}
 /* 단면 (R5): 지붕 칸 가운데를 지나 링에 수직, 가로 (왼쪽) → 중정 (오른쪽). 칸을 누르면 왼쪽 반 = 앞 칸 · 오른쪽 반 = 다음 칸 */
@@ -4422,7 +4441,7 @@ function drawW6Roof(f){if(!vis('roof6'))return;const o=roofPlanFor(f),V2=p=>({x:
     if(a.fold){ctx.setLineDash([12,3,2,3]);path(a.fold);ctx.lineWidth=0.9;ctx.stroke()}
     xLayer('A-ROOF-TER');ctx.setLineDash([4,3]);a.voids.forEach(v=>{path(v.P,true);ctx.lineWidth=1;ctx.stroke();if(view.s>0.004)txt('OPEN TO SKY',centroid(v.P),{size:7,c:mu})});
     xLayer('A-ROOF-SKY');a.sky.forEach(P=>{path(P,true);ctx.lineWidth=0.7;ctx.stroke()});ctx.setLineDash([]);if(view.s>0.005)a.sky.forEach(P=>txt('SKYLIGHT ABOVE',centroid(P),{size:7,c:mu}))});
-  if(o.paras&&o.paras.length){xLayer('A-ROOF-PARA');const T=ROOFFLAT.P.para.t;o.paras.forEach(pp=>{const a=V2(pp.a),b=V2(pp.b),n={x:pp.n[0],y:pp.n[1]};path([a,b]);ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.stroke();path([sub(a,mul(n,T)),sub(b,mul(n,T))]);ctx.lineWidth=0.6;ctx.stroke()});
+  if(o.paras&&o.paras.length){xLayer('A-ROOF-PARA');const WPp=(()=>{try{return wallP()}catch(e){return null}})(),T=ROOFFLAT.paraSection(WPp?{fin:WPp.fin,vent:WPp.vent,ins:WPp.ins,st:200}:null,ROOFFLAT.PARA_CAT.ZINC).wall;o.paras.forEach(pp=>{const a=V2(pp.a),b=V2(pp.b),n={x:pp.n[0],y:pp.n[1]};path([a,b]);ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.stroke();path([sub(a,mul(n,T)),sub(b,mul(n,T))]);ctx.lineWidth=0.6;ctx.stroke()});
     xLayer('A-ROOF');o.drains.forEach(d=>{ctx.beginPath();ctx.arc(d.P[0],d.P[1],150,0,7);ctx.lineWidth=0.8;ctx.stroke();if(view.s>0.006)txt('RD',{x:d.P[0],y:d.P[1]+400},{size:6,c:mu})});
     o.towers.forEach(t=>{const P=t.P.map(V2);path(P,true);ctx.lineWidth=1.4;ctx.stroke();if(view.s>0.004)txt(t.k==='ev'?'EV 오버헤드':'계단실 옥탑 (옥상 출입)',centroid(P),{size:7,c:ink,bg:col('--canvas')})});
     if(view.s>0.004&&o.above.length===0&&o.below.length)txt('옥상 테라스 (파라펫 '+o.pH+')',centroid(o.below[0].faces[0].P),{size:8,c:ink,bg:col('--canvas')})}
@@ -4505,7 +4524,39 @@ const LW_SSOT={L1:35,L2:25,L3:18,L4:13,L5:9,L6:5};
 const LW_MAP={'02.wal_str':'L1','02.wal_cor':'L1','02.wal_ilb':'L1','02.wal_all':'L1','02.wal_rc':'L1','02.wal_nlb':'L3','02.wal_ins':'L5','02.wal_fin':'L4','03.win_fra':'L3','04.dor_swg':'L5','05.ele_1':'L3','05.ele_2':'L4','06.hid':'L5'};
 function w6ApplyLW(){LTAB.forEach(r=>{const t=LW_MAP[r[0]];if(t){r[4]=r[4]||{};r[4].lw=LW_SSOT[t]}})}
 w6ApplyLW();
-function w6HTML(){const esc=x=>String(x).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;');let R=null,F=null;try{R=roofPlanNow();F=facadeSubModGen()}catch(e){console.error(e)}if(!R)return W6R_ERR?`<div class="grp" id="w6Box"><h3>지붕 · 천창 · 파사드 v2 (W6)</h3><p class="note">지붕 v2 계산 오류: ${esc(W6R_ERR)}</p></div>`:'';const m=x=>(x/1000).toFixed(2),S=R.sum,f1=x=>(+x).toFixed(1);
+/* D-721 금속 파라펫 단면 디테일 (1:5, mm → px). x = 바깥 외장면에서 안쪽 +, z = 슬래브 윗면 0. 최상층 외장 · 통기 · 단열 · RC가 슬래브 선을 지나 그대로 올라감 (가로 줄눈 없음 = 한 층) */
+function paraDetailSVG(ck){if(typeof ROOFFLAT==='undefined')return '';const C=ROOFFLAT.PARA_CAT[ck]||ROOFFLAT.PARA_CAT.ZINC,WP=(()=>{try{return wallP()}catch(e){return null}})(),S=ROOFFLAT.paraSection(WP?{fin:WP.fin,vent:WP.vent,ins:WP.ins,st:200}:null,C),W=S.W,
+    asm=ROOFFLAT.P.asm,pH=ROOFFLAT.paraH(doc.P.paraMod?'module':'detail'),zTop=asm+pH,zRC=zTop-S.h-S.sub,k=0.42,X=x=>Math.round((x+900)*k),Z=z=>Math.round((zTop+200-z)*k),w=X(1700),h=Z(-1000);
+  const x1=W.fin,x2=x1+W.vent,x3=x2+W.ins,x4=x3+W.st,R=(xa,za,xb,zb,f,s)=>`<rect x="${X(xa)}" y="${Z(zb)}" width="${X(xb)-X(xa)}" height="${Z(za)-Z(zb)}" fill="${f}" stroke="${s||'currentColor'}" stroke-width="0.6"/>`,
+    PL=(pts,s,sw,f)=>`<polyline points="${pts.map(p=>X(p[0])+','+Z(p[1])).join(' ')}" fill="${f||'none'}" stroke="${s||'currentColor'}" stroke-width="${sw||1}"/>`,T=(x,z,t,a)=>`<text x="${X(x)}" y="${Z(z)}" font-size="11" fill="currentColor" text-anchor="${a||'start'}">${t}</text>`,
+    lab=(x,z,x2_,z2,t)=>PL([[x,z],[x2_,z2]],'currentColor',0.4)+T(x2_+(x2_>x?20:-20),z2+10,t,x2_>x?'start':'end');
+  const met=C.color==='ssl'?'#c9cdd1':C.color==='al'?'#b7bcc2':'#8c9196',d=C.drip,o=C.over,iw=x4+30,cz=zTop,fz=zTop-S.fall;
+  let g='';
+  g+=R(x3,-1000,x4,zRC,'rgba(150,150,150,.35)');            /* RC 벽 → RC 파라펫 (한 몸) */
+  g+=R(x2,-1000,x3,zRC,'rgba(230,200,90,.35)');             /* 단열 */
+  g+=R(0,-1000,x1,zTop-S.h-d.leg+5,met);                     /* 외장 판 (최상층과 같은 판, 슬래브 선 줄눈 없음) */
+  g+=R(x4,-200,1500,0,'rgba(150,150,150,.35)');              /* 슬래브 */
+  g+=R(x4,0,1500,asm,'rgba(120,120,120,.18)');               /* 지붕 마감 (단열 · 방수 · 누름) */
+  g+=PL([[x4,asm],[x4,asm+S.up],[x4+40,asm+S.up]],'#4aa3df',1.6);   /* 방수 치켜올림 ≥ 300 */
+  g+=PL([[x4+60,asm+S.up+150],[x4+2,asm+S.up+150],[x4+2,asm+S.up-60],[x4+30,asm+S.up-80]],met,1.6);   /* 금속 누름 후레싱 */
+  g+=R(x2-5,zRC,iw-10,zRC+S.sub,'rgba(170,130,80,.5)');      /* 방부 합판 받침 18 */
+  g+=PL([[-o+d.kick,cz-S.h-d.leg-d.kick],[-o,cz-S.h-d.leg],[-o,cz],[iw,fz],[iw,fz-S.h-C.in.leg],[iw-C.in.kick,fz-S.h-C.in.leg-C.in.kick]],met,2.2);   /* 두겁: 바깥 물끊기 · 윗면 5% 안쪽 · 안쪽 다리 */
+  g+=PL([[-o-60,cz-S.h-d.leg-d.kick-40],[-o-60,cz-S.h-d.leg-d.kick-140]],'#4aa3df',0.8)+T(-o-70,cz-S.h-d.leg-d.kick-150,'물 떨어짐','end');
+  g+=PL([[-300,0],[1500,0]],'currentColor',0.4)+T(1490,-30,'슬래브 윗면 (가로 줄눈 없음 · 한 층)','end');
+  g+=PL([[1300,asm],[1300,cz]],'currentColor',0.5)+T(1310,(asm+cz)/2,'난간 '+(cz-asm)+' (≥ 1,200)')+T(1310,(asm+cz)/2-90,'마감 지붕면 → 두겁');
+  g+=lab(-o,cz-20,-240,cz+60,'두겁 '+C.t+'t · 내밂 '+o)+lab(-o+d.kick/2,cz-S.h-d.leg-d.kick/2,-240,cz-S.h-d.leg-120,'물끊기 다리 '+d.leg+' + 꺾음 '+d.kick+' · 외장면 띄움 '+d.off)
+    +lab(iw,fz-S.h-C.in.leg/2,iw+250,fz-160,'안쪽 다리 '+C.in.leg+' · 물매 '+Math.round(C.slope*100)+'%')+lab(x4+20,asm+S.up/2,x4+250,asm+S.up/2,'방수 치켜올림 '+S.up+' + 금속 후레싱')
+    +lab(x1/2,-600,-240,-500,'외장 '+W.fin+' (최상층 판 이어 올림)')+lab((x2+x3)/2,-800,-240,-760,'단열 '+W.ins)+lab((x3+x4)/2,zRC-300,iw+250,zRC-250,'RC 파라펫 '+W.st);
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;color:var(--ink)" xmlns="http://www.w3.org/2000/svg">${g}</svg>`}
+/* 파라펫 카탈로그 표 (금속 3종) + 고른 것 단면 */
+function paraCatHTML(ck){if(typeof ROOFFLAT==='undefined')return '';const K=ROOFFLAT.PARA_CAT,P0=(M3P||[]),cut=P0.filter(x=>x.cut).length;
+  return `<table class="kv">${Object.entries(K).map(([k,c])=>`<tr><td>${k===ck?'▶ ':''}${k}</td><td>${c.name} · ${c.t}t · 판 ≤ ${c.maxL} · 줄눈 ${c.gap} (${c.join}) · 물끊기 ${c.drip.leg}+${c.drip.kick} · 모서리 판 팔 ${c.corner} · 클립 @${c.clip}</td></tr>`).join('')}
+  <tr><td>판 나누기</td><td>최상층 파사드 줄눈에서 시작 · 끝, 자투리 ≥ ${K.ZINC.minCut}${P0.length?` · 3D 판 ${P0.length} (파사드 줄눈 아닌 자리에서 자름 ${cut})`:''}</td></tr></table>${paraDetailSVG(ck)}`}
+function w6HTML(){const RK=w6RoofKind();if(RK==='flat'){let R=null;try{R=roofPlanNow()}catch(e){}if(!R)return '';const S=R.sum,ck=(M3P&&M3P[0]&&M3P[0].cat)||'SSL';
+  return `<div class="grp" id="w6Box"><h3>지붕 · 파라펫 (평지붕, D-720 · D-721)</h3><p class="note">모든 지붕 = 평지붕 + 금속 파라펫 + 계단실 옥탑 + 옥상 테라스입니다. 천창은 없습니다 (경사지붕 전용). 경사지붕은 속성 '경사지붕 (예전)'으로 켭니다.</p>
+  <table class="kv">${R.inv.map(i=>`<tr><td>${i.ok?'✓':'✗'} ${i.id}</td><td>${i.det}</td></tr>`).join('')}<tr><td>테라스</td><td>${S.terrA.toFixed(0)}㎡ · 옥탑 ${S.towerA.toFixed(0)}㎡ (${S.tScope}) · 틈 덮개 ${S.gapCover||0}</td></tr></table>${paraCatHTML(ck)}</div>`}
+  return w6HTMLp()}
+function w6HTMLp(){const esc=x=>String(x).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;');let R=null,F=null;try{R=roofPlanNow();F=facadeSubModGen()}catch(e){console.error(e)}if(!R)return W6R_ERR?`<div class="grp" id="w6Box"><h3>지붕 · 천창 · 파사드 v2 (W6)</h3><p class="note">지붕 v2 계산 오류: ${esc(W6R_ERR)}</p></div>`:'';const m=x=>(x/1000).toFixed(2),S=R.sum,f1=x=>(+x).toFixed(1);
   return `<div class="grp" id="w6Box"><h3>지붕 · 천창 · 파사드 v2 (W6, D-553 · 지붕 R3 D-575)</h3><p class="note">모든 지붕층 = 경사지붕 (D-560). 지붕 한 칸 = 최상층 주호 한 개, 칸마다 대각 접힘 (D-557, 중정 쪽 낮게, 이웃 칸 공유 변 JOIN). 유형: 전용 ≥ 80㎡ = 복층 (D-568 · D-587), 아니면 높은 층고 단층. 채광 하위 1/5 주호만 태양 쪽 고정 (D-583), 나머지는 이웃 칸과 높이 · 방향이 다르게. 끊는 곳 = ① 층수 다름 · ⑤ 단층 ↔ 복층 (D-581 · D-582). 코어 최상층 = 현관이 있는 가장 높은 층 (복층만 맡으면 h − 1), 코어 지붕 = 옆 칸 경사면 연장 · 중정 쪽 돌출부 ≤ 처마 · 높이 검사 계단 · 홀 ${ROOFV2.P.core.need.hall} · EV ${ROOFV2.P.core.need.ev} (자리표시 Q-177), K형 주호 복층 고정 (D-590), EV 드러남 ≥ ${ROOFV2.P.core.raiseMin}이면 옆 칸 처마 올림 · 그보다 작으면 EV 탑 (지붕에서 자리를 빼고 지붕재로 덮음, R4). 테라스 = 지붕 보이드 (D-562, 복층 아래층 2층 높이 로지아 D-580, 모서리 칸 C_IN 위 D-585). 천창 900 ≥ 1 · 100㎡ 이상 ≥ 2 (D-563). 엔진 = roofv2core.js (test/roofv2.js와 같은 파일). ai-draft.</p>
   <table class="kv"><tr><td>칸 · 주호</td><td>${S.bays}칸 · ${S.units}주호 (복층 ${S.M} · 단층 ${S.S}) · 접힌 ${S.folded} / 평면 ${S.planar} · 경사 ${f1(S.pitch[0])}–${f1(S.pitch[1])}° · 태양 고정 ${S.fixed}</td></tr>
   <tr><td>끊는 곳</td><td>${Object.entries(S.seams).map(([k,v])=>k+' '+v).join(' · ')||'없음'}</td></tr>
@@ -10062,7 +10113,7 @@ function w10WinMark(k){const T=w10WinTable();if(!T)return null;if(!T.mark.has(k)
 /* 일람표 행: 프로젝트 = 전역 번호표 / 마스터 = window-schedule.js MASTER_MODULES (U_ORIEL 6종 펼침 선택) */
 function w10SchedRows(scope,allSets){const SS=!allSets&&Array.isArray(W10S.schSets)?new Set(W10S.schSets):null,fS=L=>SS?L.filter(r=>(r.themes||[]).some(t=>SS.has(t))):L;return fS(w10SchedRows0(scope))}
 function w10SchedRows0(scope){if(scope==='catalog'){const WS=typeof WINDOW_SCHEDULE==='object'&&WINDOW_SCHEDULE;if(!WS)return [];const L=W10S.schOriel?WS.buildOrielExpandedCatalog():WS.MASTER_MODULES.map((m,i)=>Object.assign({slot:'M-'+String(i+1).padStart(2,'0')},m));
-    return L.map(m=>({mark:m.slot,w:m.W,h:m.type==='WIN-SKY'?(m.D||m.W):m.H,n:null,type:m.type,code:m.code||m.type,themes:m.themes||(m.theme?[m.theme]:[]),box:m.boxOut||0,sky:m.type==='WIN-SKY',note:m.note?(m.note.ko||m.note.en||''):''}))}
+    return L.filter(m=>!(m.type==='WIN-SKY'&&w6RoofKind()==='flat')).map(m=>({mark:m.slot,w:m.W,h:m.type==='WIN-SKY'?(m.D||m.W):m.H,n:null,type:m.type,code:m.code||m.type,themes:m.themes||(m.theme?[m.theme]:[]),box:m.boxOut||0,sky:m.type==='WIN-SKY',note:m.note?(m.note.ko||m.note.en||''):''}))}
   const T=w10WinTable();if(!T)return [];return T.keys.filter(k=>T.info.has(k)).map(k=>{const [w,h]=k.split('x').map(Number),I=T.info.get(k),kinds=[...I.kind.entries()].sort((a,b)=>b[1]-a[1]),ty=kinds[0][0],th=[...I.th].sort();
     const box=/^U_WIN/.test(ty)?Math.max(0,...th.map(t=>{const x=pfSafe(()=>w6Theme(t));return (x&&x.layerD&&x.layerD.boxOut)||0})):0;
     return {mark:T.mark.get(k),w,h,n:I.n,type:ty,code:`${T.mark.get(k)}-${w}x${h}`,themes:th,box,sky:ty==='WIN-SKY',fam:I.fam,note:kinds.length>1?kinds.map(x=>x[0]+' '+x[1]).join(' · '):'',edges:[...I.edges].sort((a,b)=>a-b)}})}

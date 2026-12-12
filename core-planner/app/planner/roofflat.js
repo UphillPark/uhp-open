@@ -18,6 +18,24 @@ const P = {
   drain: 150e6,      /* 루프드레인 1개가 맡는 지붕 면적 (mm², 자리표시 ai-draft), 칸 묶음마다 2개 이상 */
   terrEdge: 600      /* 테라스 쓸 면적 = 지붕 − 옥탑 − 파라펫 앞 600 띠 (설비 · 배수 · 유지관리) */
 };
+/* D-721 금속 파라펫 카탈로그 (ai-draft 치수, 제조사 표준 대조 전): 최상층 외벽 재료가 금속이므로 두겁 · 바깥 면 모두 금속 기준.
+   단면 (밖 → 안): 외장 패널 (최상층과 같은 판 · 같은 세로 줄눈, 슬래브 선에서 가로 줄눈 없이 이어 올림 = 한 층으로 보임) · 통기층 · 단열 · RC 파라펫 200 · 방수 치켜올림 ≥ 300 + 금속 누름 후레싱 · 지붕 마감 350.
+   두겁: 경사 5% 안쪽 (물이 지붕으로) · 바깥 내밂 over · 바깥 다리 drip.leg 아래로 + 끝 kick 바깥 꺾음 (물끊기) · 외장면에서 off 띄움 · 안쪽 다리 in.leg + 물끊기 · 받침 = 방부 합판 18 + 고정 클립 600 간격.
+   판 길이: 최상층 파사드 줄눈 (facadeSubModGen 모듈 경계)에서 시작 · 끝, 판 하나 ≤ maxL, 이음 = gap 줄눈 + 이음 덮개 · 받침판 (join). 줄눈이 없거나 끝 자투리 < minCut이면 앞 판과 합쳐 자름 (파사드 흡수 300과 같은 규칙). 모서리 = 마이터 붙임 공장 제작 코너 판 (팔 corner). */
+const PARA_CAT = {
+  ZINC: { name: '징크 (티타늄 아연) 두겁 · 외장', t: 0.8, maxL: 3000, gap: 10, join: '거멀접기 이음 + 받침판 150 (실란트 없음, 열팽창 흡수)', over: 40, drip: { leg: 50, kick: 15, off: 25 }, in: { leg: 80, kick: 10 }, slope: 0.05, corner: 600, clip: 600, minCut: 300, color: 'zinc' },
+  SSL: { name: '스테인리스 (STS 304 헤어라인) 두겁 · 외장', t: 1.0, maxL: 4000, gap: 8, join: '맞댄 이음 + 밑판 150 · 실란트 (백업재)', over: 40, drip: { leg: 50, kick: 15, off: 25 }, in: { leg: 80, kick: 10 }, slope: 0.05, corner: 600, clip: 600, minCut: 300, color: 'ssl' },
+  AL: { name: '알루미늄 (불소수지 도장 2.0t) 두겁', t: 2.0, maxL: 4000, gap: 10, join: '오픈 줄눈 + 밑판 150', over: 40, drip: { leg: 50, kick: 15, off: 25 }, in: { leg: 80, kick: 10 }, slope: 0.05, corner: 600, clip: 600, minCut: 300, color: 'al' }
+};
+/* 최상층 외벽 재료 이름 → 카탈로그 (금속이 아니면 징크) */
+function paraCatOf(th) { th = String(th || '').toUpperCase(); return /SSL|STS|STAIN/.test(th) ? 'SSL' : /AL|ALU/.test(th) && !/SLATE|CLAY/.test(th) ? 'AL' : 'ZINC'; }
+/* 두겁 판 나누기: L = 토막 길이, J = 파사드 줄눈 위치 (0 < s < L), C = 카탈로그 → [{s0, s1, cut}] (cut = 파사드 줄눈이 아닌 곳에서 끝남 = 자투리) */
+function copingPanels(L, J, C) { const js = [...new Set((J || []).map(x => Math.round(x)))].filter(x => x > C.minCut && x < L - C.minCut).sort((a, b) => a - b), out = []; let s0 = 0;
+  while (L - s0 > C.maxL) { const ok = js.filter(x => x > s0 + C.minCut && x <= s0 + C.maxL); let e = ok.length ? ok[ok.length - 1] : s0 + C.maxL; const cut = !ok.length; if (L - e < C.minCut) e = L - C.minCut * 2 > s0 + C.minCut ? (js.filter(x => x > s0 + C.minCut && x <= L - C.minCut).pop() || L - C.minCut * 2) : e; out.push({ s0, s1: e, cut: cut || !js.includes(e) }); s0 = e; }
+  out.push({ s0, s1: L, cut: false }); return out; }
+/* 단면 치수 (외벽 겹 = 위젯 wallP: 마감 · 통기 · 단열 · 구조) → 두겁 폭 · 높이 */
+function paraSection(W, C) { W = Object.assign({ fin: 30, vent: 30, ins: 135, st: 200 }, W || {}); const wall = W.fin + W.vent + W.ins + W.st, top = wall + C.over + 30 /* 안쪽 내밂 */;
+  return { W, wall, top, h: P.para.coping, sub: 18, fall: Math.round(top * C.slope), drip: C.drip, inLeg: C.in, up: P.para.up }; }
 const area = Q => { let a = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
 const cen = Q => { const a = area(Q) || 1e-9; let x = 0, y = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], c = p[0] * q[1] - q[0] * p[1]; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; } return [x / (6 * a), y / (6 * a)]; };
 const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -55,11 +73,28 @@ function solve(X, name, opt) {
   /* 파라펫 변: 칸 변 중 같은 높이 이상인 다른 칸 · 코어와 겹치지 않는 변 (= 바깥이 낮음) */
   const solids = bays.map(b => ({ P: b.Q, z: b.zRoof })).concat(cores.map(c => ({ P: c.P, z: c.zRoof })));
   const outAt = p => { let z = -Infinity; solids.forEach(s => { if (pip(p, s.P)) z = Math.max(z, s.z); }); return z; };
-  const paras = []; solids.forEach((s, si) => { const Q = s.P, sg = area(Q) > 0 ? 1 : -1; for (let j = 0; j < Q.length; j++) { const a = Q[j], b = Q[(j + 1) % Q.length], L = len(a, b); if (L < 50) continue;
-      const t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [t[1] * sg, -t[0] * sg], m = Math.max(1, Math.ceil(L / 1200)); let run = null;
-      for (let i = 0; i <= m; i++) { let low = false; if (i < m) { const q = [a[0] + t[0] * L * (i + 0.5) / m + n[0] * 60, a[1] + t[1] * L * (i + 0.5) / m + n[1] * 60]; low = outAt(q) < s.z - 1; }
-        if (low && !run) run = i; if (!low && run != null) { const p0 = [a[0] + t[0] * L * run / m, a[1] + t[1] * L * run / m], p1 = [a[0] + t[0] * L * i / m, a[1] + t[1] * L * i / m];
-          paras.push({ a: p0, b: p1, n, zRoof: s.z, zTop: s.z + pH, L: len(p0, p1), core: si >= bays.length ? cores[si - bays.length].i : null, own: si < bays.length ? bays[si].own : null }); run = null; } } } });
+  /* 바깥이 낮은지: 변 바깥 60 · 400mm 두 점 중 하나라도 같은 높이 이상 고체 밖이면 낮음 (주호 조각이 몇 cm 겹친 곳에서 60mm 점만 보면 파라펫이 끊겼음, D-721) · 표본 150mm */
+  const segs = []; solids.forEach((s, si) => { const Q = s.P, sg = area(Q) > 0 ? 1 : -1; for (let j = 0; j < Q.length; j++) { const a = Q[j], b = Q[(j + 1) % Q.length], L = len(a, b); if (L < 20) continue;
+      const t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [t[1] * sg, -t[0] * sg], m = Math.max(1, Math.ceil(L / 150)), at = (i, o) => [a[0] + t[0] * L * (i + 0.5) / m + n[0] * o, a[1] + t[1] * L * (i + 0.5) / m + n[1] * o]; let run = null;
+      for (let i = 0; i <= m; i++) { const low = i < m && (outAt(at(i, 60)) < s.z - 1 || outAt(at(i, 400)) < s.z - 1);
+        if (low && run == null) run = i; if (!low && run != null) { segs.push({ a: run === 0 ? a : [a[0] + t[0] * L * run / m, a[1] + t[1] * L * run / m], b: i === m ? b : [a[0] + t[0] * L * i / m, a[1] + t[1] * L * i / m], n, z: s.z, core: si >= bays.length ? cores[si - bays.length].i : null, own: si < bays.length ? bays[si].own : null }); run = null; } } } });
+  /* 방향 통일: 조각마다 감김이 달라 같은 선 위 토막이 반대 방향이었음 → n = (t.y, −t.x)가 되게 뒤집음 */
+  segs.forEach(g => { const t = [g.b[0] - g.a[0], g.b[1] - g.a[1]]; if (t[1] * g.n[0] - t[0] * g.n[1] < 0) { const x = g.a; g.a = g.b; g.b = x; } });
+  /* 이어 붙이기: 같은 높이 · 같은 직선 · 끝점 50mm 안 → 한 토막 (주호 경계에서 끊기지 않게) */
+  const near = (p, q, e) => len(p, q) < (e || 50); let merged = true;
+  while (merged) { merged = false; for (let i = 0; i < segs.length && !merged; i++) for (let j = 0; j < segs.length && !merged; j++) { if (i === j) continue; const A = segs[i], B = segs[j]; if (Math.abs(A.z - B.z) > 1 || A.n[0] * B.n[0] + A.n[1] * B.n[1] < 0.9999) continue;
+      if (near(A.b, B.a) && Math.abs((B.b[0] - A.a[0]) * A.n[0] + (B.b[1] - A.a[1]) * A.n[1]) < 15) { A.b = B.b; A.own = A.own || B.own; A.core = A.core != null ? A.core : B.core; segs.splice(j, 1); merged = true; } } }
+  const paras = segs.map(s => ({ a: s.a, b: s.b, n: s.n, zRoof: s.z, zTop: s.z + pH, L: len(s.a, s.b), core: s.core, own: s.own })).filter(p => p.L > 30);
+  /* 모서리 이웃 (안쪽 면 · 두겁 마이터) */
+  /* 이웃 = 끝점 250mm 안 (주호 조각 꼭짓점이 75mm쯤 어긋난 곳) → 3D에서 두 선의 교점으로 마이터 · 끝이 더 높은 고체 벽에 닿으면 '벽에서 끝남' (끊김 아님) */
+  const pick = (i, f) => { let best = -1, bd = 250; paras.forEach((q, j) => { if (j === i || Math.abs(q.zRoof - paras[i].zRoof) > 1) return; const d = f(q); if (d < bd) { bd = d; best = j; } }); return best; };
+  paras.forEach((p, i) => { p.prev = pick(i, q => len(q.b, p.a)); p.next = pick(i, q => len(q.a, p.b)); });
+  const hiAt = (p, t, z) => { const q = [p[0] + t[0] * 120 - 0, p[1] + t[1] * 120]; return outAt(q) > z + 1 || outAt([q[0] + t[1] * 120, q[1] - t[0] * 120]) > z + 1 || outAt([q[0] - t[1] * 120, q[1] + t[0] * 120]) > z + 1; };
+  paras.forEach(p => { const t = [(p.b[0] - p.a[0]) / p.L, (p.b[1] - p.a[1]) / p.L]; p.wallA = p.prev < 0 && hiAt(p.a, [-t[0], -t[1]], p.zRoof); p.wallB = p.next < 0 && hiAt(p.b, t, p.zRoof); });
+  /* 양 끝이 모두 열린 3m 미만 토막 = 고체 사이 좁은 틈 (조각 · 코어 사이 몇 백 mm) → 파라펫 아님, 금속 덮개 (gapCover)로 덮음 */
+  const gapCover = []; for (let i = paras.length - 1; i >= 0; i--) { const p = paras[i]; if (p.prev < 0 && p.next < 0 && !p.wallA && !p.wallB && p.L < 3000) { gapCover.push(p); paras.splice(i, 1); } }
+  if (gapCover.length) { paras.forEach((p, i) => { p.prev = pick(i, q => len(q.b, p.a)); p.next = pick(i, q => len(q.a, p.b)); }); }
+  const openEnds = paras.reduce((a, p) => a + (p.prev < 0 && !p.wallA) + (p.next < 0 && !p.wallB), 0);
   /* 루프드레인: 높이 같은 칸 묶음 (라인 h)마다 n = max(2, ⌈A / 150㎡⌉), 가장 큰 칸부터 무게중심 */
   const byH = {}; bays.forEach(b => (byH[b.h] = byH[b.h] || []).push(b)); const drains = [];
   Object.entries(byH).forEach(([h, bs]) => { const A = bs.reduce((a, b) => a + Math.abs(area(b.Q)), 0), n = Math.max(2, Math.ceil(A / P.drain)); bs.slice().sort((x, y) => Math.abs(area(y.Q)) - Math.abs(area(x.Q))).slice(0, n).forEach(b => drains.push({ h: +h, P: cen(b.Q), bay: b.id })); });
@@ -70,11 +105,12 @@ function solve(X, name, opt) {
   I('FLAT', '모든 지붕 = 평지붕 (칸 = 주호 조각, 접힘 없음)', bays.length > 0 && bays.every(b => b.planar), `칸 ${bays.length} · 지붕 ${(roofA / 1e6).toFixed(1)}㎡ · 마감 ${P.asm}mm`);
   I('RAIL', '파라펫 = 마감 지붕면 위 난간 ≥ 1.2m (시행령 40조 ①)', pH - P.para.coping >= P.rail, `파라펫 ${pH}mm (${mode === 'module' ? '모듈 ' + P.mod + ' 줄눈' : '전용 디테일'}) · 길이 ${(paraL / 1000).toFixed(1)}m`);
   I('TOWER', '계단실 옥탑: 높이 ≤ 12m · 수평투영 합 ≤ 건축면적 1/8 (시행령 119조 ① 5호 다목)', tH <= P.tower.maxH && (!bldA || towerA <= bldA * P.tower.ratio), `옥탑 ${towers.length} (${tScope === 'stair' ? '계단만 — 계단 + 홀은 1/8 넘음' : '계단 + 홀'}) · 높이 ${Math.round(tH)}mm · 합 ${(towerA / 1e6).toFixed(1)}㎡${bldA ? ' / 1/8 = ' + (bldA * P.tower.ratio / 1e6).toFixed(1) + '㎡' : ''}`);
+  I('PARA_CONT', '파라펫 끊김 0 (토막 끝이 모두 이웃 토막과 이어짐)', openEnds === 0, `토막 ${paras.length} · 열린 끝 ${openEnds}`);
   I('DRAIN', '루프드레인 1개 / ≤ 150㎡ · 묶음마다 2개 이상 (자리표시)', drains.length >= 2, `${drains.length}개 · 물매 1/${Math.round(1 / P.slope)}`);
-  const sum = { name: name || '', kind: 'flat', bays: bays.length, units: X.units.length, roofA: roofA / 1e6, towerA: towerA / 1e6, towerH: tH, para: { h: pH, mode, L: paraL / 1000, n: paras.length }, terrA: terrA / 1e6, tScope, drains: drains.length, asm: P.asm, core: cores.map(c => ({ i: c.i, t: c.t, h: c.h, flat: true })) };
-  const geo = { d: X.d, kind: 'flat', bays, cores, voids: [], stairs: [], towers, raise: {}, sky: [], upper: {}, terrMiss: [], fixed: [], day: null, fail: [], lockFix: [], forced: [], paras, drains, terr: { A: terrA / 1e6 } };
+  const sum = { name: name || '', kind: 'flat', bays: bays.length, units: X.units.length, roofA: roofA / 1e6, towerA: towerA / 1e6, towerH: tH, para: { h: pH, mode, L: paraL / 1000, n: paras.length }, terrA: terrA / 1e6, tScope, gapCover: gapCover.length, drains: drains.length, asm: P.asm, core: cores.map(c => ({ i: c.i, t: c.t, h: c.h, flat: true })) };
+  const geo = { d: X.d, kind: 'flat', bays, cores, voids: [], stairs: [], towers, raise: {}, sky: [], upper: {}, terrMiss: [], fixed: [], day: null, fail: [], lockFix: [], forced: [], paras, gapCover, drains, terr: { A: terrA / 1e6 } };
   return { inv, sum, geo };
 }
-const api = { P, solve, paraH, version: 'F1' };
+const api = { P, solve, paraH, PARA_CAT, paraCatOf, copingPanels, paraSection, version: 'F2' };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ROOFFLAT = api;
 })(typeof self !== 'undefined' ? self : this);
