@@ -226,7 +226,10 @@ function drawView(M, V, cell, uid, fixS) {
   const seen = new Set(), tg = M.T.map(t => ({ t, p: toP(t.x, t.z) })).filter(o => o.p && o.p[0] >= ox - 0.5 && o.p[0] <= ox + dw + 0.5).filter(o => !seen.has(o.t.id) && seen.add(o.t.id));
   ['L', 'R'].forEach(side => { const L = tg.filter(o => o.t.side === side).sort((a, b) => a.p[1] - b.p[1]); if (!L.length) return;
     const xT = side === 'L' ? ox - laneW : ox + dw + laneW, anc = side === 'L' ? 'end' : 'start', sg = side === 'L' ? -1 : 1;
-    let y = cell.y + titleH; L.forEach(o => { o.y = Math.max(y, o.p[1] - 0.8); y = o.y + hOf(o.t); });
+    /* D-727 캡션 높이 = 닻 높이에 가장 가깝게 (제곱 오차 최소, 서로 hOf 이상 떨어짐): 순서 보존 등위 회귀 (PAV) → 위로 · 아래로 고르게 밀려 세로 꺾임이 짧아짐 */
+    { const hs = L.map(o => hOf(o.t)), cum = []; let acc = 0; hs.forEach((h, i) => { cum[i] = acc; acc += h; }); const bl = []; L.forEach((o, i) => { bl.push({ v: o.p[1] - 0.8 - cum[i], n: 1 }); while (bl.length > 1 && bl[bl.length - 2].v > bl[bl.length - 1].v) { const b = bl.pop(), a = bl.pop(); bl.push({ v: (a.v * a.n + b.v * b.n) / (a.n + b.n), n: a.n + b.n }); } });
+      let i = 0; bl.forEach(b => { for (let q = 0; q < b.n; q++, i++) L[i].y = b.v + cum[i]; });
+      let y = cell.y + titleH; L.forEach(o => { o.y = Math.max(y, o.y); y = o.y + hOf(o.t); }); }
     const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const t = L[i].t, lim = i === L.length - 1 ? bot - 1.4 - t.items.length * lh : L[i + 1].y - hOf(t); if (L[i].y > lim) L[i].y = lim; }   /* 아래에서 위로 밀기: 앞 칸의 글 밑줄이 다음 칸 제목과 겹치지 않게 (D-727) */
     L.forEach((o, n) => { const yT = o.y, yL = yT + 0.8, yA = o.p[1], xA = o.p[0], wT = tw(o.t.title, FT.title);
       out += `<text x="${xT}" y="${yT}" font-size="${FT.title}" font-weight="700" text-anchor="${anc}">${o.t.title}</text>`; o.t.items.forEach((it, j) => { out += `<text x="${xT}" y="${yT + 1.4 + (j + 1) * lh}" font-size="${FT.item}" text-anchor="${anc}">${it}</text>`; });
@@ -274,7 +277,7 @@ function sheet(o) {
   const M = model(o), VS = views(M);
   let V; if (o.mode === 'each') { V = VS[Math.max(0, Math.min(VS.length - 1, o.view | 0))]; o.title = o.title || V.id + ' ' + V.name; o.no = o.no || 'A-51' + ((o.view | 0) + 1); }
   else { V = { id: 'S-01', name: '외벽 전체 단면', x: VS[0].x, zones: [].concat(...VS.map(v => v.zones)) }; o.title = o.title || '외벽 전체 단면 (파라펫 → 기초)'; o.no = o.no || 'A-510'; }
-  const k = o.mode === 'each' ? 1.5 : 1.75, Mg = (PAPER[o.paper] || PAPER.A1)[0] >= 841 ? 12 : 10, headH = 46;
+  const k = o.mode === 'each' ? 1.5 : (o.capK || 1.4), Mg = (PAPER[o.paper] || PAPER.A1)[0] >= 841 ? 12 : 10, headH = 46;
   const build = orient => { let [W, H] = PAPER[o.paper] || PAPER.A1; if (orient === 'P') [W, H] = [H, W]; const ix = Mg, iy = Mg, iw = W - 2 * Mg, ih = H - 2 * Mg;
     FT = {}; Object.keys(FT0).forEach(q => FT[q] = FT0[q] * k); const r = drawView(M, V, { x: ix + 4, y: iy + headH, w: iw - 8, h: ih - headH - 4 }, 'v', o.scale || null); FT = Object.assign({}, FT0);
     return { W, H, ix, iy, iw, ih, r, orient }; };
