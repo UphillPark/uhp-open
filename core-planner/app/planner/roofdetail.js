@@ -7,7 +7,7 @@
    캡션: 왼쪽 칸 글 같은 x · 오른쪽 칸 글 같은 x · 지시선 가로 · 세로만 · 제목 2.6 굵게 + 밑줄 · 항목 2.0 (겹 순서). */
 (function (root) {
 'use strict';
-const PAPER = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
+const PAPER = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], A4: [297, 210] };
 const LW = { cut: 0.5, view: 0.25, thin: 0.13, hair: 0.08, lead: 0.18, frame: 0.7 }, FT0 = { title: 2.6, item: 2.0, view: 4.0, small: 1.8 }; let FT = Object.assign({}, FT0);   /* D-725 글 크기 = FT0 × 시트 배율 (tall 1.75 · each 1.5) */
 const SCALES = [2, 5, 10, 15, 20, 25, 50];
 const ROOF = [
@@ -69,7 +69,7 @@ function model(o) {
     rect(xf, zH, xf + 1, zH + W.box.h, '#000', 0);
     if (zc != null) { const bx0 = st + IN.bond + IN.gb + 40, bx1 = bx0 + W.roll.w; rect(bx0, zc, bx1, zc + W.roll.h, '#fff', 'thin'); dot(bx0 + 55, zc + 60, W.roll.d / 2); dot(bx0 + 55, zc + 60, 6); line([[bx0 + 55 - W.roll.d / 2, zc + 60], [bx0 + 55 - W.roll.d / 2, zS + 60]], 'thin', '6 3'); }   /* 롤 Ø45 · 원단 내림 위치 점선 */
     frame(zH, -1);
-    rect(xb + 2, zH, st, zH + 6, '#000', 0);   /* 앵글 브라켓 (단면) */ line([[xb + 2, zH + 6], [xb + 2, zH + 60]], 'cut');
+    rect(xb + 2, zH, 0, zH + 6, '#000', 0);   /* 앵글 브라켓 (단면) */ line([[xb + 2, zH + 6], [xb + 2, zH + 60]], 'cut');
     rect(xb + 2, zH - 20, 0, zH, 'hF', 'hair'); rect(xb + 2, zS, 0, zS + 20, 'hF', 'hair');   /* PU 폼 */
     line([[0 + 2, zH - 30], [0 + 2, zH + 80]], 'view', '1 0.6'); line([[xf - 2, zH + 6], [xf - 2, zH - 40]], 'view', '0.4 0.4');   /* 안 기밀 · 밖 투습 테이프 */
     /* 창대: 금속 창대 5° · 물끊기 · 끝막이 · 받침 XPS · 하부 프로파일 · 실내 창대판 */
@@ -118,10 +118,10 @@ function model(o) {
     if (uz === bB) { line([[TR.bw + 20, zcP + IN.ceilB], [TR.bw + 20, SLT - o.slab]], 'hair'); line([[TR.bw + 600, zcP + IN.ceilB], [TR.bw + 600, SLT - o.slab]], 'hair'); svc(TR.bw + 40, X1, zcP, SLT - o.slab, true); }
     else { line([[cx0 + 300, zcP + IN.ceilB], [cx0 + 300, nxS]], 'hair'); svc(cx0 + 400, X1, zcP, nxS, true); } });
   /* ---- 바깥 단열 · 레일 · 브라켓 · 슬레이트 (주거층 · 전이보 앞) ---- */
-  rect(xI, bB - 400, 0, wins[0] ? wins[0].s - 30 : zRC, 'hW', 'thin');
-  wins.forEach((w, i) => { const nxt = wins[i + 1]; rect(xI, w.h + W.box.h, 0, nxt ? nxt.s - 30 : zRC, 'hW', 'thin'); });
+  rect(xI, bB - 400, 0, wins[0] ? wins[0].s - 140 : zRC, 'hW', 'thin');
+  wins.forEach((w, i) => { const nxt = wins[i + 1]; rect(xI, w.h + W.box.h, 0, nxt ? nxt.s - 140 : zRC, 'hW', 'thin'); });
   const isOpen = z => wins.some(w => z > w.s - 160 && z < w.h + W.box.h + 60) || pub.some(f => z > f.z && z < pubTopUnder(f) + 100);
-  for (let z = zRC - 250; z > bB - 300; z -= RS.brk) { if (isOpen(z)) continue; rect(-RS.pad, z - 60, 0, z + 60, '#000', 0); line([[-RS.pad, z + 50], [xV, z + 50]], 'cut'); line([[-RS.pad, z + 50], [-RS.pad, z - 60]], 'cut'); line([[-RS.pad - 20, z], [st * 0.4, z]], 'cut'); }
+  for (let z = zRC - 250; z > bB - 300; z -= RS.brk) { if (isOpen(z)) continue; rect(-RS.pad, z - 60, 0, z + 60, '#000', 0); line([[-RS.pad, z + 50], [xV, z + 50]], 'cut'); line([[-RS.pad, z + 50], [-RS.pad, z - 60]], 'cut'); line([[-RS.pad - 20, z], [0, z]], 'cut'); line([[0, z], [RS.anch, z]], 'thin', '2 1'); }
   const zPan = zTop - cop - d.leg - 5, zLow = bB - 400; for (let zj = zPan; zj > zLow; zj -= RS.modV) { const a = Math.max(zLow, zj - RS.modV + RS.gap), b = zj, cut = wins.find(w => b > w.s - 60 && a < w.h + W.box.h);
     if (cut) { if (b > cut.h + W.box.h) rect(xS, cut.h + W.box.h + RS.gap, xV - 1, b, 'hS', 'thin'); if (a < cut.s - 60) rect(xS, a, xV - 1, cut.s - 60, 'hS', 'thin'); } else rect(xS, a, xV - 1, b, 'hS', 'thin'); }
   rect(xV, zLow, xV + 6, zRC + 10, '#555', 'thin');
@@ -133,11 +133,11 @@ function model(o) {
   const SL1 = -fin; rect(0, matTop, BF.wall, SL1, 'hC', 'cut'); rect(BF.wall, SL1 - 300, X1, SL1, 'hC', 'cut');
   rect(-BF.toe, matBot, X1, matTop, 'hC', 'cut'); rect(BF.wall, matTop, X1, B1FL, 'hM', 'thin');   /* 매트 1,000 · 무근 150 (물매 · 트렌치) */
   memb([[-BF.toe - 20, matBot - BF.prot], [X1, matBot - BF.prot]], 6); rect(-BF.toe - 20, matBot - BF.prot, X1, matBot, 'hM', 'thin');
-  rect(-BF.toe - 120, matBot - BF.prot - BF.lean, X1, matBot - BF.prot - 3, 'hC', 'thin'); rect(-BF.toe - 220, matBot - BF.prot - BF.lean - BF.gravel, X1, matBot - BF.prot - BF.lean, 'hG', 'thin');
+  rect(-BF.toe - 20, matBot - BF.prot - BF.lean, X1, matBot - BF.prot - 3, 'hC', 'thin'); rect(-BF.toe - 20, matBot - BF.prot - BF.lean - BF.gravel, X1, matBot - BF.prot - BF.lean, 'hG', 'thin');
   memb([[-4, GL + 300], [-4, matTop], [-BF.toe, matTop], [-BF.toe - 20, matBot - BF.prot]], 6);   /* 외벽 → 기초 옆 → 바닥 방수 이어짐 */
   rect(-60, matTop, -10, GL - 1200, 'hX', 'thin'); line([[-70, matTop], [-70, GL - 50]], 'view', '2 1');   /* 보호판 50 · 딤플 배수판 */
   rect(-BF.toe - 400, matTop - 300, -BF.toe - 20, matTop + 100, 'hG', 'thin'); dot(-BF.toe - 210, matTop - 120, 75); dot(-BF.toe - 210, matTop - 120, 65);   /* 유공관 Ø150 · 자갈 · 부직포 */
-  poly([[-1300, GL], [xS - 330, GL], [xS - 330, GL - 300], [-72, GL - 300], [-72, matTop + 100], [-BF.toe - 400, matTop + 100], [-BF.toe - 400, matTop - 300], [-1300, matTop - 300]], 'hE', 0); line([[-1300, GL], [xS - 330, GL]], 'cut');
+  poly([[-1300, GL], [xS - 330, GL], [xS - 330, GL - 300], [-72, GL - 300], [-72, matTop], [-BF.toe - 20, matTop], [-BF.toe - 20, matTop + 100], [-BF.toe - 400, matTop + 100], [-BF.toe - 400, matTop - 300], [-BF.toe - 20, matTop - 300], [-BF.toe - 20, matBot - BF.prot - BF.lean - BF.gravel], [-1300, matBot - BF.prot - BF.lean - BF.gravel]], 'hE', 0); line([[-1300, GL], [xS - 330, GL]], 'cut');
   rect(-1300, Zmin, X1, matBot - BF.prot - BF.lean - BF.gravel, 'hE2', 0);
   /* ---- 캡션 (L = 밖, R = 안) ---- */
   const wb = wins[Math.min(1, wins.length - 1)] || { s: o.sill, h: o.head }, pf = pub[pub.length - 1];
@@ -165,31 +165,32 @@ function model(o) {
 }
 
 /* ---------- 다섯 상세 (모델 구간) ---------- */
-function views(M) { const w = M.wins[Math.min(1, M.wins.length - 1)], f = w.f, nx = M.FL.find(x => x.no === f.no + 1), SLn = (nx ? nx.z : M.zR + M.fin) - M.fin, SL = f.z - M.fin, w0 = M.wins[0];
-  const x = [-1100, 1500];
+function views(M) { const w = M.wins[Math.min(1, M.wins.length - 1)], f = w.f, nx = M.FL.find(x => x.no === f.no + 1), SLn = (nx ? nx.z : M.zR + M.fin) - M.fin, SL = f.z - M.fin, w0 = M.wins[0], pf = M.pub[M.pub.length - 1];
+  const x = [-1100, 1500], gl = 450;   /* D-726 창은 가운데를 잘라 냄 (머리 · 창대 각각 유리 450만) */
+  const z3t = (w0 ? w0.s : M.SLT + 700) + 250, z3b = M.bB - 900;
   return [
     { id: 'D-01', name: '파라펫 · 평지붕', x, zones: [[M.zR - 450, M.zTop + 200]] },
-    { id: 'D-02', name: '기준층 창 · 블라인드', x, zones: [[SL - 300, SLn + 120]] },
-    { id: 'D-03', name: '전이층 (전이보 · 상가 창)', x, zones: [[M.bB - 900, (w0 ? w0.s : M.SLT + 700) + 250]] },
-    { id: 'D-04', name: '기단 · 1F', x, zones: [[M.GL - 700, 1300]] },
-    { id: 'D-05', name: '지하 외벽 · 매트기초', x, zones: [[M.matBot - 500, M.B1FL + 900]] }
+    { id: 'D-02', name: '기준층 창 · 블라인드', x, zones: [[w.h - gl, SLn + 120], [SL - 300, w.s + gl]] },
+    { id: 'D-03', name: '전이층 (전이보 · 상가 창)', x, zones: [[z3b, z3t]] },
+    { id: 'D-04', name: '기단 · 1F', x, zones: [[M.GL - 700, 150 + gl]] },
+    { id: 'D-05', name: '지하 외벽 · 매트기초', x, zones: [[M.matBot - 450, M.B1FL + 700]] }
   ]; }
 
 /* ---------- 그리기 ---------- */
-const PAT = `<pattern id="hC" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.2" r="0.28"/><circle cx="4" cy="3.6" r="0.2"/><path d="M2.6 0.6 l0.7 1 h-1.4z M0.8 3.6 l0.6 0.9 h-1.2z M4.6 4.9 l0.6 0.8 h-1.2z" fill="none" stroke="#000" stroke-width="0.12"/></pattern>
-<pattern id="hM" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx="0.4" cy="0.4" r="0.14"/><circle cx="1.2" cy="1.1" r="0.14"/></pattern>
-<pattern id="hX" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 2.4 L2.4 0 M0 0 L2.4 2.4" stroke="#000" stroke-width="0.1"/></pattern>
-<pattern id="hW" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0 C2.7 0,2.7 1.5,1.5 1.5 S0.3 3,3 3" fill="none" stroke="#000" stroke-width="0.12"/></pattern>
-<pattern id="hW2" width="2" height="1" patternUnits="userSpaceOnUse"><path d="M0 0.5 Q0.5 0 1 0.5 T2 0.5" fill="none" stroke="#000" stroke-width="0.1"/></pattern>
-<pattern id="hP" width="4" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 0.4 Q1 0 2 0.4 T4 0.4 M0 1.2 Q1 0.8 2 1.2 T4 1.2" fill="none" stroke="#000" stroke-width="0.08"/></pattern>
-<pattern id="hE" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0 M-1 1 L1 -1 M4 6 L6 4" stroke="#000" stroke-width="0.12"/><circle cx="1.5" cy="1.5" r="0.25"/></pattern>
-<pattern id="hS" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.6" fill="#cfcfcf"/><path d="M0 1.6 L1.6 0" stroke="#000" stroke-width="0.12"/></pattern><pattern id="hF" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.5" fill="none" stroke="#000" stroke-width="0.06"/></pattern><pattern id="hE2" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#000" stroke-width="0.12"/><path d="M0 3 L3 0 M3 6 L6 3" stroke="#000" stroke-width="0.06"/></pattern><pattern id="hG" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="0.8" cy="0.8" r="0.55" fill="none" stroke="#000" stroke-width="0.1"/><circle cx="2" cy="1.9" r="0.4" fill="none" stroke="#000" stroke-width="0.1"/></pattern>`;
+const PAT = `<pattern id="hC" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.2" r="0.28" fill="#999"/><circle cx="4" cy="3.6" r="0.2" fill="#999"/><path d="M2.6 0.6 l0.7 1 h-1.4z M0.8 3.6 l0.6 0.9 h-1.2z M4.6 4.9 l0.6 0.8 h-1.2z" fill="none" stroke="#999" stroke-width="0.09"/></pattern>
+<pattern id="hM" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx="0.4" cy="0.4" r="0.14" fill="#999"/><circle cx="1.2" cy="1.1" r="0.14" fill="#999"/></pattern>
+<pattern id="hX" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 2.4 L2.4 0 M0 0 L2.4 2.4" stroke="#999" stroke-width="0.1"/></pattern>
+<pattern id="hW" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0 C2.7 0,2.7 1.5,1.5 1.5 S0.3 3,3 3" fill="none" stroke="#999" stroke-width="0.09"/></pattern>
+<pattern id="hW2" width="2" height="1" patternUnits="userSpaceOnUse"><path d="M0 0.5 Q0.5 0 1 0.5 T2 0.5" fill="none" stroke="#999" stroke-width="0.1"/></pattern>
+<pattern id="hP" width="4" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 0.4 Q1 0 2 0.4 T4 0.4 M0 1.2 Q1 0.8 2 1.2 T4 1.2" fill="none" stroke="#999" stroke-width="0.08"/></pattern>
+<pattern id="hE" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0 M-1 1 L1 -1 M4 6 L6 4" stroke="#999" stroke-width="0.09"/><circle cx="1.5" cy="1.5" r="0.25" fill="#999"/></pattern>
+<pattern id="hS" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.6" fill="#ececec"/><path d="M0 1.6 L1.6 0" stroke="#999" stroke-width="0.09"/></pattern><pattern id="hF" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.5" fill="none" stroke="#999" stroke-width="0.06"/></pattern><pattern id="hE2" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#999" stroke-width="0.09"/><path d="M0 3 L3 0 M3 6 L6 3" stroke="#999" stroke-width="0.06"/></pattern><pattern id="hG" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="0.8" cy="0.8" r="0.55" fill="none" stroke="#999" stroke-width="0.1"/><circle cx="2" cy="1.9" r="0.4" fill="none" stroke="#999" stroke-width="0.1"/></pattern>`;
 const fillOf = f => !f ? 'none' : /^h/.test(f) ? `url(#${f})` : f, swOf = s => s === 0 ? 0 : LW[s] || LW.view, f2 = p => p[0].toFixed(2) + ',' + p[1].toFixed(2);
 
 const tw = (t, sz) => { let w = 0; for (const ch of String(t)) w += /[ㄱ-힝]/.test(ch) ? 0.92 : /[ .,·()]/.test(ch) ? 0.3 : 0.56; return w * sz; };   /* 글 폭 어림 (mm) */
 /* D-725: 같은 재료 (해치 + 절단선) 조각은 한 윤곽으로 — 무리마다 굵은 선 먼저 · 흰 바탕 · 해치 → 안쪽 이음선이 덮이고 바깥선만 남음. 절단은 기호 없이 빈 틈 (≤ 10mm). 지시선 = 가장 짧게 · 끝 열린 동그라미 · 글에 닿으면 끝 */
 function drawView(M, V, cell, uid, fixS) {
-  const gapP = 6, titleH = FT.view + 8, lh = FT.item * 1.3, hOf = t => FT.title + 1.4 + t.items.length * lh + 2.2;
+  const gapP = 12, titleH = 2, lh = FT.item * 1.3, hOf = t => FT.title + 1.4 + t.items.length * lh + 2.2;
   const inV = t => t.x >= V.x[0] && t.x <= V.x[1] && V.zones.some(z => t.z >= z[0] && t.z <= z[1]), colOf = side => Math.max(20, ...M.T.filter(t => t.side === side && inV(t)).map(t => Math.max(tw(t.title, FT.title), ...t.items.map(i => tw(i, FT.item))))) + 4;
   const cL = colOf('L'), cR = colOf('R'), laneW = 10, lvW = 0;
   const availW = cell.w - cL - cR - 2 * laneW - lvW, availH = cell.h - titleH - 2, mw = V.x[1] - V.x[0], mh = V.zones.reduce((a, z) => a + z[1] - z[0], 0), nG = V.zones.length - 1;
@@ -223,39 +224,47 @@ function drawView(M, V, cell, uid, fixS) {
       out += `<line x1="${xT}" y1="${yL}" x2="${xT + sg * wT}" y2="${yL}" stroke="#000" stroke-width="${LW.lead}"/>`;   /* 제목 밑줄 = 지시선 시작 */
       const r = 0.9, xB = xA - sg * r; let pts; if (Math.abs(yL - yA) < 0.4) pts = [[xT, yL], [xB, yL]]; else { const xE = xT - sg * (1.5 + (n % 6) * 1.2); pts = [[xT, yL], [xE, yL], [xE, yA], [xB, yA]]; }
       out += `<polyline points="${pts.map(f2).join(' ')}" fill="none" stroke="#000" stroke-width="${LW.lead}"/><circle cx="${xA}" cy="${yA}" r="${r}" fill="#fff" stroke="#000" stroke-width="${LW.lead}"/>`; }); });
-  const tx = ox; out += `<circle cx="${tx + 4}" cy="${cell.y + FT.view * 0.8}" r="${FT.view * 0.8}" fill="none" stroke="#000" stroke-width="${LW.view}"/><text x="${tx + 4}" y="${cell.y + FT.view * 1.05}" font-size="${FT.view * 0.55}" text-anchor="middle" font-weight="700">${V.id.split('-')[1]}</text>`
-    + `<text x="${tx + 4 + FT.view * 1.2}" y="${cell.y + FT.view * 1.05}" font-size="${FT.view}" font-weight="700">${V.id}  ${V.name}</text><text x="${tx + 4 + FT.view * 1.2}" y="${cell.y + FT.view * 1.05 + FT.small * 1.4}" font-size="${FT.small}">1 : ${s}</text>`;
   return { svg: out, defs, s };
 }
 
-function frameSVG(W, H, ix, iy, iw, ih, tbH, o, scTxt) {
-  const ty = iy + ih - tbH, col = [0, 0.42, 0.64, 0.82].map(t => ix + iw * t);
-  let b = `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="none" stroke="#000" stroke-width="${LW.frame}"/><line x1="${ix}" y1="${ty}" x2="${ix + iw}" y2="${ty}" stroke="#000" stroke-width="${LW.view}"/>`;
-  col.slice(1).forEach(x => { b += `<line x1="${x}" y1="${ty}" x2="${x}" y2="${iy + ih}" stroke="#000" stroke-width="${LW.thin}"/>`; });
-  const lab = (x, l, v, sz) => `<text x="${x + 2}" y="${ty + 4.5}" font-size="${FT.small}">${l}</text><text x="${x + 2}" y="${ty + 12}" font-size="${sz}" font-weight="700">${v}</text>`;
-  b += lab(col[0], '도면명', o.title, 4.2) + `<text x="${col[0] + 2}" y="${ty + 18.5}" font-size="${FT.small}">${o.proj}</text>`;
-  b += lab(col[1], '축척', scTxt, 3.2) + lab(col[2], '용지', o.paper + (o.orient === 'P' ? ' 세로 ' : ' 가로 ') + W + ' × ' + H, 2.6) + `<text x="${col[2] + 2}" y="${ty + 18.5}" font-size="${FT.small}">치수 mm · ai-draft (제조사 · 법규 대조 전)</text>`;
-  b += lab(col[3], '도면 번호', o.no, 5) + `<text x="${col[3] + 2}" y="${ty + 18.5}" font-size="${FT.small}">${o.date || ''}</text>`;
+/* D-726 도곽 = 엔진 출력 시트와 같은 꼴 (W10 spec §3-3): 테두리 하나 · 표 없는 타이틀 (코드 · 이름 · 축척 / 스케일 바 / 스튜디오 · 날짜) · 상단 단면 키맵 */
+const SB = { 2: [100, [0, 25, 50, 100]], 5: [200, [0, 50, 100, 200]], 10: [500, [0, 100, 250, 500]], 15: [500, [0, 100, 250, 500]], 20: [1000, [0, 250, 500, 1000]], 25: [1000, [0, 250, 500, 1000]], 50: [2000, [0, 500, 1000, 2000]] };
+function sbOf(S) { if (SB[S]) return SB[S]; let L = 1000; [1, 2, 5].forEach(m => { for (let e = 1; e <= 4; e++) { const v = m * 10 ** e; if (v / S >= 25 && v / S <= 50) L = v; } }); return [L, [0, L / 4, L / 2, L]]; }
+function headSVG(M, VS, V, x0, y0, o, S) {
+  let b = '';
+  /* 키맵 26 × 40: 외벽 전체 (기초 ~ 두겁) 도식 + 상세 구간 다섯 (지금 상세 = 진하게) */
+  const kw = 26, kh = 40, z0 = M.matBot - 600, z1 = M.zTop + 300, ky = z => y0 + (z1 - z) / (z1 - z0) * kh, kx0 = x0 + 7;
+  b += `<line x1="${kx0}" y1="${ky(M.zTop)}" x2="${kx0}" y2="${ky(M.matBot)}" stroke="#000" stroke-width="${LW.view}"/><line x1="${kx0}" y1="${ky(M.zR)}" x2="${kx0 + 16}" y2="${ky(M.zR)}" stroke="#000" stroke-width="${LW.thin}"/><line x1="${kx0 - 6}" y1="${ky(M.GL)}" x2="${kx0}" y2="${ky(M.GL)}" stroke="#000" stroke-width="${LW.thin}"/><line x1="${kx0 - 1}" y1="${ky(M.matBot)}" x2="${kx0 + 16}" y2="${ky(M.matBot)}" stroke="#000" stroke-width="${LW.view}"/>`;
+  M.FL.forEach(f => { b += `<line x1="${kx0}" y1="${ky(f.z)}" x2="${kx0 + 16}" y2="${ky(f.z)}" stroke="#000" stroke-width="${LW.hair}"/>`; });
+  const cur = new Set(V.zones.map(z => z.join(',')));
+  VS.forEach((v, i) => { v.zones.forEach(z => { const on = cur.has(z.join(',')), ya = ky(z[1]), yb = ky(z[0]); b += `<rect x="${kx0 - 2.5}" y="${ya}" width="5" height="${Math.max(0.6, yb - ya)}" fill="${on ? '#000' : 'none'}" fill-opacity="${on ? 0.25 : 0}" stroke="#000" stroke-width="${on ? LW.view : LW.hair}"/>`; });
+    b += `<text x="${kx0 - 3.5}" y="${ky(v.zones[0][1]) + 1}" font-size="1.6" text-anchor="end">${v.id.split('-')[1]}</text>`; });
+  b += `<text x="${x0}" y="${y0 + kh + 3}" font-size="1.4">KEY SECTION</text>`;
+  /* 타이틀 · 스케일 바 */
+  const tx = x0 + kw + 6, [L, T] = sbOf(S), Wsb = L / S, yB = y0 + 9, hB = 1.6;
+  b += `<text x="${tx}" y="${y0 + 3.6}" font-size="3.4" font-weight="700">${o.no}  ${o.title}  1:${S}</text>`;
+  T.forEach((v, j) => { const u = tx + v / L * Wsb; b += `<text x="${u}" y="${yB - 0.8}" font-size="1.6" text-anchor="middle">${j === T.length - 1 ? v / 1000 + ' m' : v / 1000}</text>`; if (j < T.length - 1) { const u1 = tx + T[j + 1] / L * Wsb; b += `<rect x="${u}" y="${yB}" width="${u1 - u}" height="${hB}" fill="${j % 2 ? '#fff' : '#000'}" stroke="#000" stroke-width="${LW.thin}"/>`; } });
+  b += `<text x="${tx}" y="${yB + hB + 3.4}" font-size="1.6">26-2 DESIGN STUDIO 8 · 후평동 904 주거동 · ${o.paper} ${o.orient === 'P' ? '세로' : '가로'} · ${o.date || ''}</text><text x="${tx}" y="${yB + hB + 6}" font-size="1.4">치수 mm · ai-draft (제조사 · 구조 · 법규 대조 전)</text>`;
   return b;
 }
-/* 출력 (D-724): o.mode 'each' = 상세 하나 (o.view 0–4)를 한 장 · 'tall' = 다섯 구간을 세로로 쌓은 전체 단면 한 장. 축척 o.scale (기본 20). 용지 기본: each = A3 세로 · tall = A1 세로 (o.paper · o.orient로 바꿈) */
+/* 출력 (D-724 → D-726): o.mode 'each' (상세 하나 o.view) · 'tall' (다섯 구간 세로). o.paper A1–A4 · o.orient 'P' | 'L' | 없음 (자동) · o.scale 숫자 | 없음 (자동 = 용지에 꽉 차는 가장 큰 표준 축척) */
 function sheet(o) {
-  o = Object.assign({ mode: 'tall', view: 0, scale: 20, title: null, no: null, proj: '26-2 설계스튜디오 8 · 후평동 904 주거동', date: '' }, o || {});
+  o = Object.assign({ mode: 'tall', view: 0, title: null, no: null, date: '' }, o || {});
   if (!o.paper) o.paper = o.mode === 'each' ? 'A3' : 'A1';
   const M = model(o), VS = views(M);
-  let V; if (o.mode === 'each') { V = VS[Math.max(0, Math.min(VS.length - 1, o.view | 0))]; o.title = o.title || V.id + '  ' + V.name; o.no = o.no || 'A-51' + ((o.view | 0) + 1); }
-  else { V = { id: 'S-01', name: '외벽 전체 단면 (파라펫 → 기준층 창 → 전이층 → 기단 → 기초)', x: VS[0].x, zones: VS.map(v => v.zones[0]) }; o.title = o.title || '외벽 전체 단면'; o.no = o.no || 'A-510'; }
-  const k = o.mode === 'each' ? 1.5 : 1.75, fit = o.mode === 'each' && o.fit !== false;
-  const build = orient => { let [W, H] = PAPER[o.paper] || PAPER.A1; if (orient === 'P') [W, H] = [H, W]; const ix = 20, iy = 10, iw = W - 30, ih = H - 20, tbH = 22;
-    FT = {}; Object.keys(FT0).forEach(q => FT[q] = FT0[q] * k); const r = drawView(M, V, { x: ix + 3, y: iy + 3, w: iw - 6, h: ih - tbH - 6 }, 'v', fit ? null : o.scale); FT = Object.assign({}, FT0);
-    return { W, H, ix, iy, iw, ih, tbH, r, orient }; };
-  let B; if (o.orient) B = build(o.orient); else if (o.mode === 'each') { const p = build('P'), l = build('L'); B = l.r.s < p.r.s ? l : p; } else B = build('P');   /* 상세 따로 = 세로 · 가로 중 더 크게 들어가는 쪽 (D-725) */
+  let V; if (o.mode === 'each') { V = VS[Math.max(0, Math.min(VS.length - 1, o.view | 0))]; o.title = o.title || V.id + ' ' + V.name; o.no = o.no || 'A-51' + ((o.view | 0) + 1); }
+  else { V = { id: 'S-01', name: '외벽 전체 단면', x: VS[0].x, zones: [].concat(...VS.map(v => v.zones)) }; o.title = o.title || '외벽 전체 단면 (파라펫 → 기초)'; o.no = o.no || 'A-510'; }
+  const k = o.mode === 'each' ? 1.5 : 1.75, Mg = (PAPER[o.paper] || PAPER.A1)[0] >= 841 ? 12 : 10, headH = 46;
+  const build = orient => { let [W, H] = PAPER[o.paper] || PAPER.A1; if (orient === 'P') [W, H] = [H, W]; const ix = Mg, iy = Mg, iw = W - 2 * Mg, ih = H - 2 * Mg;
+    FT = {}; Object.keys(FT0).forEach(q => FT[q] = FT0[q] * k); const r = drawView(M, V, { x: ix + 4, y: iy + headH, w: iw - 8, h: ih - headH - 4 }, 'v', o.scale || null); FT = Object.assign({}, FT0);
+    return { W, H, ix, iy, iw, ih, r, orient }; };
+  let B; if (o.orient === 'P' || o.orient === 'L') B = build(o.orient); else { const p = build('P'), l = build('L'); B = l.r.s < p.r.s ? l : p; }
   o.orient = B.orient;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B.W} ${B.H}" width="${B.W}mm" height="${B.H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${B.r.defs}</defs><rect width="${B.W}" height="${B.H}" fill="#fff"/>${B.r.svg}${frameSVG(B.W, B.H, B.ix, B.iy, B.iw, B.ih, B.tbH, o, '1 : ' + B.r.s)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B.W} ${B.H}" width="${B.W}mm" height="${B.H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${B.r.defs}</defs><rect width="${B.W}" height="${B.H}" fill="#fff"/>${B.r.svg}<rect x="${B.ix}" y="${B.iy}" width="${B.iw}" height="${B.ih}" fill="none" stroke="#000" stroke-width="0.35"/>${headSVG(M, VS, V, B.ix + 5, B.iy + 4, o, B.r.s)}</svg>`;
 }
 /* 다섯 장 모두 (each) */
 function sheets(o) { return views(model(o)).map((v, i) => ({ id: v.id, name: v.name, svg: sheet(Object.assign({}, o, { mode: 'each', view: i })) })); }
 function svg(o) { return sheet(o); }
-const api = { sheet, sheets, svg, model, views, PAPER, ROOF, FLOOR, RS, WIN, IN, TR, BF, version: 'D4' };
+const api = { sheet, sheets, svg, model, views, PAPER, ROOF, FLOOR, RS, WIN, IN, TR, BF, version: 'D5' };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ROOFDETAIL = api;
 })(typeof self !== 'undefined' ? self : this);
