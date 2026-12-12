@@ -423,7 +423,9 @@ body{display:flex;flex-direction:column;margin:0}
 .w10btns{display:flex;flex-wrap:wrap;gap:6px}.w10btns button,.w10seg button{font:inherit;font-size:11.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;padding:3px 8px;cursor:pointer}
 .w10seg{display:inline-flex;margin:0 8px 6px 0}.w10seg button{border-radius:0;margin-left:-1px}.w10seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .w10ctb{margin-top:10px}.w10ctb summary{cursor:pointer;font-weight:600}.w10note{color:var(--muted);font-size:11px}
-.w10info{color:var(--muted);font-size:11.5px;margin:2px 0 6px}.w10pv{border:1px solid var(--line);background:#e9e9e6;padding:8px}.w10svg{display:block;width:100%;height:auto;max-height:calc(100vh - 190px);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.w10info{color:var(--muted);font-size:11.5px;margin:2px 0 6px}.w10pv{border:1px solid var(--line);background:#e9e9e6;padding:8px}
+/* D-733: 출력 화면 한 화면 (스크롤 최소) · 미리보기 확대 · 이동 */
+#modePrintSheets .w10{height:calc(100vh - 96px);align-items:stretch}#modePrintSheets .w10L{overflow:auto;min-height:0;padding-right:4px}#modePrintSheets .w10R{display:flex;flex-direction:column;min-height:0}#modePrintSheets .w10pv{flex:1;min-height:0;overflow:hidden;position:relative;cursor:grab;padding:0}#modePrintSheets .w10pv.drag{cursor:grabbing}#modePrintSheets .w10pv .w10z{transform-origin:0 0;position:absolute;left:0;top:0;width:100%}#modePrintSheets .w10pv .w10svg{max-height:none}#modePrintSheets .w10pvbar{position:absolute;right:6px;top:6px;z-index:2;display:flex;gap:4px}#modePrintSheets .w10pvbar button{font:inherit;font-size:11px;padding:2px 7px}#modePrintSheets .w10t td,#modePrintSheets .w10t th{padding:1px 4px}#modePrintSheets .w10L>.w10h:first-child{position:sticky;top:0;background:var(--bg);z-index:1;padding:4px 0}#modePrintSheets .w10L .w10btns{position:sticky;bottom:0;background:var(--bg);padding:6px 0;z-index:1}.w10svg{display:block;width:100%;height:auto;max-height:calc(100vh - 190px);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 @media (max-width:760px){.w10{grid-template-columns:1fr}}
 /* W12 (D-620): 시작 모드 */
 .w12{display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:18px;align-items:start;font-size:12.5px;max-width:1500px}
@@ -9955,11 +9957,26 @@ async function w10Out(kind){const SH=w10Sheets(),enc=s=>new TextEncoder().encode
   if(kind==='3dm'){try{await w8Export3dm()}catch(e){log('.3dm 일괄 내보내기 실패: '+e.message,'err')}return}
   if(kind==='n14svg'){if(!/^A-401/.test(W10S.cur||''))W10S.cur='A-401a';kind='cursvg'}   /* W15-5a K1 (D-687): N14 버튼 = 본체 A-401 엔진 하나 (window-schedule.js generateScheduleSVG 안 부름, MASTER_MODULES 자료만) */
   const cur=SH.find(s=>s.code===W10S.cur&&s.ok)||SH.find(s=>s.ok),sel=SH.filter(s=>s.ok&&W10S.sel[s.code]!==false);
+  if(kind==='curpng'||kind==='eachpng'){const L=kind==='curpng'?[cur]:sel;if(!L.length||!L[0]){log('출력할 시트가 없습니다.','err');return}for(const s of L){const c=w10Compose(s);if(!c)continue;try{const b=await w10Png(w10Svg(c),c);await dlOut(w10Name(c,'png'),b,'image/png',`PNG ${s.code}`)}catch(e){log(`PNG ${s.code} 실패: ${e.message}`,'err')}}return}
   if(kind==='curdxf'||kind==='cursvg'){const c=cur&&w10Compose(cur);if(!c){log('지금 시트를 만들 수 없습니다 (계산 전).','err');return}
     if(kind==='curdxf'){const r=w10Dxf({ents:c.ents,hatch:c.hatch,lay:c.lay,blocks:c.blocks});await dlOut(w10Name(c,'dxf'),enc(r.text),'application/dxf',`DXF ${c.sh.code}`)}else await dlOut(w10Name(c,'svg'),enc(w10Svg(c)),'image/svg+xml',`SVG ${c.sh.code}`);return}
   if(!sel.length){log('체크된 시트가 없습니다.','err');return}
   if(kind==='alldxf'){const C=sel.map(s=>w10Compose(s)).filter(Boolean),m=w10Merge(C);if(!m)return;const r=w10Dxf(m);W10S.last={n:C.length,nEnt:r.nEnt};await dlOut(`sheets_${C.length}_${W10S.paper}_${W10S.mode}_${fileStamp()}.dxf`,enc(r.text),'application/dxf',`통합 DXF (${C.length}장)`);return}
   for(const s of sel){const c=w10Compose(s);if(!c)continue;if(kind==='eachdxf')await dlOut(w10Name(c,'dxf'),enc(w10Dxf({ents:c.ents,hatch:c.hatch,lay:c.lay,blocks:c.blocks}).text),'application/dxf',`DXF ${s.code}`);else await dlOut(w10Name(c,'svg'),enc(w10Svg(c)),'image/svg+xml',`SVG ${s.code}`)}}
+/* D-733 PNG: 시트 SVG → 캔버스 (용지 mm × 200dpi, 긴 변 ≤ 9000px) → PNG 바이트 */
+function w10Png(svg,c){return new Promise((res,rej)=>{const m=/viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)"/.exec(svg),Wm=m?+m[1]:420,Hm=m?+m[2]:297,k=Math.min(200/25.4,9000/Math.max(Wm,Hm)),W=Math.round(Wm*k),H=Math.round(Hm*k);
+  const sv=svg.replace(/<svg([^>]*?)\swidth="[^"]*"/,'<svg$1').replace(/<svg([^>]*?)\sheight="[^"]*"/,'<svg$1').replace('<svg',`<svg width="${W}" height="${H}"`),u=URL.createObjectURL(new Blob([sv],{type:'image/svg+xml'})),im=new Image();
+  im.onload=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);URL.revokeObjectURL(u);cv.toBlob(b=>b?b.arrayBuffer().then(a=>res(new Uint8Array(a))):rej(new Error('toBlob')),'image/png')};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('SVG 그리기 실패'))};im.src=u})}
+/* D-733 미리보기 확대 (휠 · ＋－) · 이동 (끌기) · 맞춤 (두 번 누르기). 상태는 다시 그려도 남음 */
+let W10PV={k:1,x:0,y:0};
+function w10PvApply(el){const z=el.querySelector('.w10pv .w10z');if(z)z.style.transform=`translate(${W10PV.x}px,${W10PV.y}px) scale(${W10PV.k})`}
+function w10PvZoom(f,cx,cy){const k=Math.max(0.2,Math.min(30,W10PV.k*f)),r=k/W10PV.k;W10PV.x=cx-(cx-W10PV.x)*r;W10PV.y=cy-(cy-W10PV.y)*r;W10PV.k=k}
+function w10PvBind(el){const pv=el.querySelector('.w10pv');if(!pv)return;w10PvApply(el);
+  pv.addEventListener('wheel',e=>{e.preventDefault();const r=pv.getBoundingClientRect();w10PvZoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);w10PvApply(el)},{passive:false});
+  let d=null;pv.addEventListener('pointerdown',e=>{if(e.target.closest('.w10pvbar'))return;d={x:e.clientX,y:e.clientY,ox:W10PV.x,oy:W10PV.y};pv.classList.add('drag');pv.setPointerCapture(e.pointerId)});
+  pv.addEventListener('pointermove',e=>{if(!d)return;W10PV.x=d.ox+e.clientX-d.x;W10PV.y=d.oy+e.clientY-d.y;w10PvApply(el)});
+  const up=()=>{d=null;pv.classList.remove('drag')};pv.addEventListener('pointerup',up);pv.addEventListener('pointercancel',up);
+  pv.addEventListener('dblclick',()=>{W10PV={k:1,x:0,y:0};w10PvApply(el)})}
 /* 화면: 왼쪽 = 시트 목록 (체크 · 축척 · 넘침) + 일괄 출력 + CTB 표, 오른쪽 = 판형 · 좌표 모드 · 배치 · 타이틀 · 키플랜 + 미리보기 (같은 SVG) */
 function w10PrintRender(el){const SH=w10Sheets(),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   if(!SH.some(s=>s.ok)){el.innerHTML='<div class="soon">설계 모드에서 중심선을 닫고 계산하면 시트가 만들어집니다.</div>';return}
@@ -9971,20 +9988,22 @@ function w10PrintRender(el){const SH=w10Sheets(),esc=s=>String(s).replace(/&/g,'
   const seg=(k,L)=>`<span class="w10seg" data-w10o="${k}">${L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(W10S[k])===String(v)}">${t}</button>`).join('')}</span>`;
   const cur=SH.find(s=>s.code===W10S.cur),c=cur&&pfSafe(()=>w10Compose(cur)),A=w10Area(W10S);
   const LW=w10LWD(),ctb=LW?Object.values(LW.tiers).map(t=>`<tr><td><i style="display:inline-block;width:22px;height:0;border-top:${Math.max(1,t.plotWeightMm*4)}px ${/dash/i.test(t.linetype)?'dashed':'solid'} currentColor;vertical-align:middle"></i></td><td>${t.id}</td><td>${esc(t.name.ko)}</td><td>${t.plotWeightMm.toFixed(2)}</td><td>${t.dxfLw370}</td><td>${t.linetype}</td><td>${Object.entries(LW.dxfLayers).filter(([,v])=>v.tier===t.id).map(([k])=>k).join(' · ')}</td></tr>`).join(''):'';
-  el.innerHTML=`<div class="w10"><div class="w10L"><div class="w10h">시트 목록 <small>체크 = 일괄 대상 · 축척은 시트마다 · 넘치면 추천 축척</small></div>
+  el.innerHTML=`<div class="w10"><div class="w10L"><div class="w10h">시트 목록 <small>체크 = 선택 출력 대상</small> <button data-w10all="1">전체 선택</button> <button data-w10all="0">전체 해제</button> <small>${SH.filter(s=>s.ok&&W10S.sel[s.code]!==false).length}/${SH.filter(s=>s.ok).length}</small></div>
     <table class="w10t"><thead><tr><th></th><th>코드</th><th>도면명</th><th>축척</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="w10h">일괄 출력</div><div class="w10btns"><button data-w10out="curdxf">지금 1장 DXF</button><button data-w10out="cursvg">지금 1장 SVG</button><button data-w10out="alldxf">선택 → 통합 1파일 DXF</button><button data-w10out="eachdxf">선택 → 개별 DXF</button><button data-w10out="eachsvg">선택 → 개별 SVG</button><button data-w10out="3dm">.3dm 일괄 (Track 1)</button></div>
+    <div class="w10h">일괄 출력</div><div class="w10btns"><button data-w10out="curdxf">지금 1장 DXF</button><button data-w10out="cursvg">지금 1장 SVG</button><button data-w10out="curpng">지금 1장 PNG</button><button data-w10out="alldxf">선택 → 통합 1파일 DXF</button><button data-w10out="eachdxf">선택 → 개별 DXF</button><button data-w10out="eachsvg">선택 → 개별 SVG</button><button data-w10out="eachpng">선택 → 개별 PNG</button><button data-w10out="3dm">.3dm 일괄 (Track 1)</button></div>
     <details class="w10ctb"${W10S.ctbOpen?' open':''}><summary>CTB · 선 굵기 표 (SSOT lineweights.json)</summary><label><input type="checkbox" data-w10ctb${W10S.ctb?' checked':''}> DXF · SVG 레이어 굵기에 SSOT 단계 적용 (끄면 레이어 표 기본값)</label><table class="w10t"><thead><tr><th></th><th>단계</th><th>이름</th><th>mm</th><th>370</th><th>선</th><th>DXF 레이어</th></tr></thead><tbody>${ctb}</tbody></table>
     <p class="w10note">시트 레이어: A-PAPER (비인쇄) · A-BORDER 0.25 · A-TITLE 0.13 · A-NORTH-AXIS 0.35 · A-KEYPLAN 0.09 · A-KEYPLAN-CUT 0.25 CENTER. LTYPE = CONTINUOUS · DASHED · CENTER.</p></details></div>
     <div class="w10R"><div class="w10opts">${seg('paper',[['A1','A1'],['A2','A2'],['A3','A3'],['A4','A4']])}${seg('orient',[['land','가로'],['port','세로']])}${seg('mode',[['A','A · 모델 1:1 + 확대 도곽'],['B','B · 종이 1:S']])}${seg('place',[['center','중앙 맞춤'],['view','현재 뷰포트'],['raw','원본 1:1 무도곽']])}${seg('tb',[['L','타이틀 왼쪽'],['R','타이틀 오른쪽']])}${seg('kp',[['L','키플랜 왼쪽'],['R','키플랜 오른쪽']])}</div>
     ${cur&&cur.kind==='sched'?`<div class="w10opts w10sch">${seg('schScope',[['project','프로젝트 집계'],['catalog','마스터 카탈로그']])}${seg('schLay',[['sheet','도곽 시트 1:50'],['grid','무도곽 그리드 (아이소 · 평면 · 입면 · 측단면)']])}<label><input type="checkbox" data-w10oriel${W10S.schOriel?' checked':''}${W10S.schScope==='catalog'?'':' disabled'}> U_ORIEL 6종 펼침</label><button data-w10out="n14svg" title="A-401 일람표 SVG (본체 엔진 하나, K1)">일람표 SVG</button><span class="w10note">${c&&c.M?`1:${c.M.S} · ${c.M.pages}쪽 · 쪽당 ${c.M.perPage.join(' / ')}모듈${c.M.over?' · ⚠ 띠가 유효 높이 초과 → 1:'+c.M.fitS+' 추천':''}`:''}</span></div>`:''}
     <div class="w10info">${c?`${esc(cur.code)} ${esc(cur.name)} · ${W10S.paper} ${W10S.orient==='port'?'세로':'가로'} ${A.Wp}×${A.Hp}mm · 1:${c.S} · 유효 ${A.Wd}×${A.Hd}mm · 필요 축척 ≥ 1:${Math.ceil(c.need)} → ${c.fits?'맞음':'초과, 추천 1:'+c.rec} · 좌표 ${c.mode==='A'?'모드 A (모델 1:1, 도곽 ×'+c.S+')':c.mode==='B'?'모드 B (종이 mm)':'원본 무도곽'} · 개체 ${c.ents.length+c.hatch.length}`:'미리볼 시트가 없습니다'}</div>
-    <div class="w10pv">${c?w10Svg(c,{preview:true}):''}</div></div></div>`;
+    <div class="w10pv"><div class="w10pvbar"><button data-w10pz="in">＋</button><button data-w10pz="out">－</button><button data-w10pz="fit">맞춤</button></div><div class="w10z">${c?w10Svg(c,{preview:true}):''}</div></div></div></div>`;w10PvBind(el);
   if(!el.dataset.w10on){el.dataset.w10on='1';
     el.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;let b;
       if((b=t.closest('[data-w10pick]'))){W10S.cur=b.dataset.w10pick;w10Save();w10PrintRender(el);return}
       if((b=t.closest('[data-w10fix]'))){W10S.sc[b.dataset.w10fix]=+b.dataset.v;w10Save();w10PrintRender(el);return}
       if((b=t.closest('[data-w10out]'))){w10Out(b.dataset.w10out);return}
+      if((b=t.closest('[data-w10all]'))){const on=b.dataset.w10all==='1';w10Sheets().forEach(s=>{if(s.ok)W10S.sel[s.code]=on});w10Save();w10PrintRender(el);return}
+      if((b=t.closest('[data-w10pz]'))){const k=b.dataset.w10pz,pv=el.querySelector('.w10pv');if(k==='fit')W10PV={k:1,x:0,y:0};else{const r=pv.getBoundingClientRect();w10PvZoom(k==='in'?1.25:0.8,r.width/2,r.height/2)}w10PvApply(el);return}
       if((b=t.closest('.w10seg button'))){W10S[b.parentNode.dataset.w10o]=b.dataset.v;w10Save();w10PrintRender(el);return}
       if((b=t.closest('tr[data-code]'))&&!t.closest('input,select,button')){W10S.cur=b.dataset.code;w10Save();w10PrintRender(el)}});
     el.addEventListener('change',e=>{const t=e.target;if(t.dataset.w10ck!=null){W10S.sel[t.dataset.w10ck]=t.checked;w10Save();return}
