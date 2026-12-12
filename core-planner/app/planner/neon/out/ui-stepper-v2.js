@@ -39,6 +39,11 @@
     st5: 'M4 13 L4 3 L9 3 C11 3 12 4.2 12 6 C12 7.8 11 9 9 9 L4 9 M2 14 L14 11',
     st6: 'M8 2 L14 5.5 L14 11.5 L8 14.5 L2 11.5 L2 5.5 Z M8 8 L14 5.5 M8 8 L2 5.5 M8 8 L8 14.5',
     st7: 'M3 10 L3 13 L13 13 L13 10 M8 10 L8 2 M5 5 L8 2 L11 5',
+    st8: 'M8 14 L8 8 M8 10 L5 7 M8 9 L11 6 M8 2 A4.5 4 0 1 0 8.01 2 M3 14 L13 14',
+    tree: 'M8 14 L8 8 M8 10 L5.5 7.5 M8 9 L10.5 6.5 M8 2.5 A3.8 3.3 0 1 0 8.01 2.5',
+    lamp: 'M5 14 L5 3 L11 3 M11 3 L11 5 M9.5 5 L12.5 5 M3 14 L7 14',
+    siteplan: 'M2 3 L14 3 L14 13 L2 13 Z M5 6 L10 6 L10 10 L5 10 Z M2 11 L5 10',
+    guide: 'M2 3 L14 3 L14 13 L2 13 Z M2 6 L14 6 M5 3 L5 13 M8 9 L12 9 M8 11 L11 11',
 
     /* 32개 칩 + 공통 아이콘 */
     default: 'M8 2 L9.5 6.5 L14 8 L9.5 9.5 L8 14 L6.5 9.5 L2 8 L6.5 6.5 Z',
@@ -184,19 +189,36 @@
         { id: 'csv', kind: 'cmd', icon: 'csv', labelKey: 'chip.csv', cmd: 'csv', requires: ['hasUnits'] },
         { id: 'img', kind: 'cmd', icon: 'img', labelKey: 'chip.img', cmd: 'png', requires: [] }
       ]
+    },
+    {
+      /* D-734 (mine 2026-12-12): 조경 · 외부 = 내부 번호 8, 화면 번호 7 (파사드 뒤 · 내보내기 앞) */
+      step: 8, node: 'N8', role: 'core', lane: 'main', color: '#15803D', icon: 'st8',
+      titleKey: 'step.8.title', shortKey: 'step.8.short', defaultView: 'site',
+      chips: [
+        { id: 'tree', kind: 'prop', icon: 'tree', labelKey: 'chip.tree', jump: { tab: 'step', sub: 'core', anchor: 's8_tree' }, requires: [] },
+        { id: 'lamp', kind: 'prop', icon: 'lamp', labelKey: 'chip.lamp', jump: { tab: 'step', sub: 'core', anchor: 's8_lamp' }, requires: [] },
+        { id: 'siteplan', kind: 'cmd', icon: 'siteplan', labelKey: 'chip.siteplan', cmd: 'viewSite', requires: ['hasClosedRing'] },
+        { id: 'guide', kind: 'cmd', icon: 'guide', labelKey: 'chip.guide', cmd: 'viewGuide', requires: ['hasClosedRing'] }
+      ]
     }
   ]);
+
+  /* D-734: 화면 번호 (내부 0–8 → 보이는 번호). 0 = 카드 없음 (시작 모드), 8 조경 → 7, 7 내보내기 → 8 */
+  function dispNum(s) { return s === 8 ? 7 : s === 7 ? 8 : s; }
+  function isCalcStep(s) { return (s >= 1 && s <= 6) || s === 8; }
+  const DISPLAY_ORDER = Object.freeze([1, 2, 3, 4, 5, 6, 8, 7]);
 
   /* =========================================================================
    * 3. 병렬 DAG 무효화 & 실행 계획기 (W-A: 3 세대평면 ∥ 4 지하주차 → 5 공공층)
    * ========================================================================= */
   const DAG_DOWNSTREAM = Object.freeze({
-    1: [1, 2, 3, 4, 5, 6],
+    1: [1, 2, 3, 4, 5, 6, 8],
     2: [2, 3, 4, 5, 6],
     3: [3, 6],
     4: [4, 5, 6],
     5: [5, 6],
-    6: [6]
+    6: [6],
+    8: [8]
   });
 
   const DAG_PREREQ = Object.freeze({
@@ -205,7 +227,8 @@
     3: [1, 2],
     4: [1, 2],
     5: [1, 2, 4],
-    6: [1, 2, 3, 4, 5]
+    6: [1, 2, 3, 4, 5],
+    8: [1]
   });
 
   function invalidateFromStep(dirtyMap, changedStep) {
@@ -268,7 +291,7 @@
     const dirty = st.dirty || {};
     const running = st.runningStep || -1;
     if (running === toS || running === fromS) return 'run';
-    if (toS >= 1 && toS <= 6 && dirty[toS]) return 'broken';
+    if (isCalcStep(toS) && dirty[toS]) return 'broken';
     const fromDone = fromS === 0 ? !!(st.appState && st.appState.hasClosedRing) : !!verdicts[fromS];
     const toDone = toS === 7 ? [1, 2, 3, 4, 5, 6].every(function (k) { return !!verdicts[k] && !dirty[k]; }) : (!!verdicts[toS] && !dirty[toS]);
     if (fromDone && toDone) return 'done';
@@ -305,6 +328,7 @@
     if (!s4ok) return 4;
     if (!s5ok) return 5;
     if (!verdicts[6] || dirty[6]) return 6;
+    if (!verdicts[8] || dirty[8]) return 8;
     return 7;
   }
 
@@ -321,8 +345,8 @@
 
     const isOn = active === S.step;
     const isRun = running === S.step;
-    const isDirty = !!dirty[S.step] && S.step >= 1 && S.step <= 6;
-    const isLock = !!locked[S.step] && S.step >= 1 && S.step <= 6;
+    const isDirty = !!dirty[S.step] && isCalcStep(S.step);
+    const isLock = !!locked[S.step] && isCalcStep(S.step);
     const isNext = nextStep === S.step && running < 0;
     const v = verdicts[S.step] || (S.step === 0 || S.step === 7 ? '' : 'IDLE');
     const title = tk(o.mode === 'mobile' ? S.shortKey : S.titleKey, lang);
@@ -337,12 +361,12 @@
     } else if (v === 'WARN') {
       const wh = warnHints[S.step] || tk('badge.warn', lang);
       badgeHtml = '<button type="button" class="stp-bdg warn" data-stp-warn="' + S.step + '" title="' + esc(wh) + '">WARN</button>';
-    } else if (S.step >= 1 && S.step <= 6) {
+    } else if (isCalcStep(S.step)) {
       badgeHtml = '<span class="stp-bdg idle">—</span>';
     }
 
     let barHtml = '';
-    if (S.step >= 1 && S.step <= 6 && o.mode === '2x4') {
+    if (isCalcStep(S.step) && o.mode === '2x4') {
       const runHi = isNext && guideChipIdx >= S.chips.length ? ' next-hi' : '';
       const runBtn = isRun
         ? '<button type="button" class="stp-act stop" data-stp-stop="' + S.step + '" title="' + esc(tk('stepper.stop', lang)) + '">' + renderIconSVG('stop', 10) + '<span>' + esc(tk('stepper.stopShort', lang)) + '</span></button>'
@@ -353,7 +377,7 @@
         '<button type="button" class="stp-lock' + (isLock ? ' on' : '') + '" data-stp-lock="' + S.step + '" aria-pressed="' + (isLock ? 'true' : 'false') + '" title="' + esc(tk(isLock ? 'stepper.unlock' : 'stepper.lock', lang)) + '">' +
         renderIconSVG(isLock ? 'lock' : 'unlock', 10) + '</button>';
       barHtml = '<div class="stp-bar">' + runBtn + lockBtn + '</div>';
-    } else if (S.step >= 1 && S.step <= 6) {
+    } else if (isCalcStep(S.step)) {
       barHtml = isRun
         ? '<button type="button" class="stp-mini-act stop" data-stp-stop="' + S.step + '" title="' + esc(tk('stepper.stop', lang)) + '">' + renderIconSVG('stop', 10) + '</button>'
         : '<button type="button" class="stp-mini-act" data-stp-recalc="' + S.step + '" title="' + esc(tk('stepper.recalc', lang)) + '">' + renderIconSVG('recalc', 10) + '</button>';
@@ -377,7 +401,7 @@
       '<div class="stp-card pedal role-' + S.role + (isOn ? ' on' : '') + (isDirty ? ' dirty' : '') + (isRun ? ' running' : '') + (isLock ? ' locked' : '') + (isNext ? ' next-step' : '') + '"' +
       ' data-step-card="' + S.step + '" style="--sc:' + S.color + (isRun ? ';--prog:' + progress + '%' : '') + '">' +
       '<div class="stp-head" role="button" tabindex="0" data-stp-go="' + S.step + '" aria-current="' + (isOn ? 'step' : 'false') + '">' +
-      '<span class="stp-num">' + S.step + '</span>' +
+      '<span class="stp-num">' + dispNum(S.step) + '</span>' +
       '<span class="stp-ttl">' + esc(title) + '</span>' +
       badgeHtml + (o.mode === '2x4' ? '' : barHtml) +
       '</div>' + (o.mode === '2x4' ? barHtml : '') + chipsHtml + '</div>'
@@ -392,23 +416,23 @@
 
     if (o.mode !== '2x4') {
       const cls = 'stp-grid stp-' + o.mode;
-      const cards = STEPS_0_7.map(function (S) { return renderCard(S, st, o, lang, nextStep); }).join('');
-      return '<div class="' + cls + '" role="navigation" aria-label="0-7 Steps">' + cards + '</div>';
+      const cards = DISPLAY_ORDER.map(function (k) { return renderCard(STEPS_0_7[k], st, o, lang, nextStep); }).join('');
+      return '<div class="' + cls + '" role="navigation" aria-label="1-8 Steps">' + cards + '</div>';
     }
 
     const c = function (i) { return renderCard(STEPS_0_7[i], st, o, lang, nextStep); };
     const cb = function (a, b, col) { return renderCableSVG(cableState(a, b, st), col); };
 
     return (
-      '<div class="stp-board" role="navigation" aria-label="0-7 Effector Chain">' +
-        c(0) + cb(0, 1, STEPS_0_7[1].color) +
+      '<div class="stp-board" role="navigation" aria-label="1-8 Effector Chain">' +
         c(1) + cb(1, 2, STEPS_0_7[2].color) +
         c(2) +
         '<div class="stp-fork">' +
           '<div class="stp-lane top">' + cb(2, 3, STEPS_0_7[3].color) + c(3) + cb(3, 6, STEPS_0_7[6].color) + '</div>' +
           '<div class="stp-lane bot">' + cb(2, 4, STEPS_0_7[4].color) + c(4) + cb(4, 5, STEPS_0_7[5].color) + c(5) + cb(5, 6, STEPS_0_7[6].color) + '</div>' +
         '</div>' +
-        c(6) + cb(6, 7, STEPS_0_7[7].color) +
+        c(6) + cb(6, 8, STEPS_0_7[8].color) +
+        c(8) + cb(8, 7, STEPS_0_7[7].color) +
         c(7) +
       '</div>'
     );
@@ -457,6 +481,9 @@
     STEPS_0_7: STEPS_0_7,
     DAG_DOWNSTREAM: DAG_DOWNSTREAM,
     DAG_PREREQ: DAG_PREREQ,
+    DISPLAY_ORDER: DISPLAY_ORDER,
+    dispNum: dispNum,
+    isCalcStep: isCalcStep,
     renderIconSVG: renderIconSVG,
     invalidateFromStep: invalidateFromStep,
     planStepAction: planStepAction,

@@ -538,6 +538,7 @@ body{display:flex;flex-direction:column;margin:0}
 <script src="w15facade.js"></script>
 <script src="neon/out/block-geom.js"></script>
 <script src="neon/out/w8-data.js"></script>
+<script src="land.js"></script>
 <script src="w8.js"></script>
 <script src="neon/out/w7-data.js"></script>
 <script src="neon/out/catalog-svg.js"></script>
@@ -3316,7 +3317,7 @@ function zoomExt(){if(!(W>0&&H>0)){pendingZE=true;return}pendingZE=false;const P
    왼쪽 칸(#cv)만 편집한다. 기준층이 아닌 평면에서는 매스 변수만 (선택 → 속성), 3D는 보기 전용 (D-90 V-2·V-3).
    키: 'b' = 기준층 (층 목록이 바뀌어도 따라감), 숫자 = 그 층, '3d' */
 const VW={n:1,get split(){return this.n>1},act:0,key:['b','3d','el','1'],v3:[0,1,2,3].map(()=>({yaw:0,s:0,px:0,py:0})),ve:[0,1,2,3].map(()=>({s:0,px:0,py:0})),pw:[null,{W:0,H:0,view:null},{W:0,H:0,view:null},{W:0,H:0,view:null}]};/* D-505: n = 1 · 2 · 4분할, pw[i] = 칸 i의 크기 · 평면 보기 */
-const ISEL=k=>typeof k==='string'&&k.slice(0,2)==='el',ISSEC=k=>typeof k==='string'&&k.slice(0,4)==='sec:',ISV8=k=>k==='site'||ISSEC(k),NPK=k=>k==='3d'||k==='rsec'||ISEL(k)||ISV8(k);   /* D-557 W8: 배치도 'site' · 단면 'sec:i' */   /* D-387: 평면이 아닌 칸 (3D · 입면) */
+const ISEL=k=>typeof k==='string'&&k.slice(0,2)==='el',ISSEC=k=>typeof k==='string'&&k.slice(0,4)==='sec:',ISV8=k=>k==='site'||k==='guide'||ISSEC(k),NPK=k=>k==='3d'||k==='rsec'||ISEL(k)||ISV8(k);   /* D-557 W8: 배치도 'site' · 단면 'sec:i' */   /* D-387: 평면이 아닌 칸 (3D · 입면) */
 try{const o=JSON.parse(localStorage.getItem('ccp-view')||'null');if(o&&Array.isArray(o.key)){VW.n=o.n===4?4:o.n===2||o.split?2:1;VW.act=o.act>0&&o.act<VW.n?o.act:0;o.key.slice(0,4).forEach((k,i)=>VW.key[i]=k);if(Array.isArray(o.yaw))o.yaw.forEach((y,i)=>{if(VW.v3[i])VW.v3[i].yaw=+y||0})}}catch(e){}
 const saveVW=()=>{try{localStorage.setItem('ccp-view',JSON.stringify({n:VW.n,split:VW.split,act:VW.act,key:VW.key,yaw:VW.v3.map(v=>v.yaw)}))}catch(e){}};
 let PFLOOR=null;
@@ -3325,10 +3326,10 @@ function editOK(){const k=VW.key[0];return !NPK(k)&&paneFloor(k)===floorList(doc
 const rgbaOf=(c,a)=>{const m=/^#([0-9a-f]{6})$/i.exec(c||'');if(!m)return c;const v=parseInt(m[1],16);return `rgba(${v>>16&255},${v>>8&255},${v&255},${a})`};
 function draw(){if(XR){PFLOOR=null;drawPlan();return}for(let i=0;i<VW.n;i++)renderPane(i)}
 function renderPane(i){xLayer('0');const k=VW.key[i];
-  if(i===0){ctx=ctx1;PFLOOR=NPK(k)?null:paneFloor(k);try{if(k==='3d')draw3D(0);else if(k==='rsec')drawR5Sec(0);else if(k==='site')drawSite(0);else if(ISSEC(k))drawSec(0,k);else if(ISEL(k))drawElev(0);else{drawPlan();procOverlay()}}finally{PFLOOR=null}return}
+  if(i===0){ctx=ctx1;PFLOOR=NPK(k)?null:paneFloor(k);try{if(k==='3d')draw3D(0);else if(k==='rsec')drawR5Sec(0);else if(k==='site')drawSite(0);else if(k==='guide')w16DrawGuide(0);else if(ISSEC(k))drawSec(0,k);else if(ISEL(k))drawElev(0);else{drawPlan();procOverlay()}}finally{PFLOOR=null}return}
   const q=VW.pw[i];if(!(q.W>0&&q.H>0))return;if(!q.view)q.view={...view};
   const sv={W,H,view};ctx=SPN[i].ctx;W=q.W;H=q.H;view=q.view;PFLOOR=NPK(k)?null:paneFloor(k);
-  try{k==='3d'?draw3D(i):k==='rsec'?drawR5Sec(i):k==='site'?drawSite(i):ISSEC(k)?drawSec(i,k):ISEL(k)?drawElev(i):drawPlan()}finally{q.view=view;W=sv.W;H=sv.H;view=sv.view;ctx=ctx1;PFLOOR=null}}
+  try{k==='3d'?draw3D(i):k==='rsec'?drawR5Sec(i):k==='site'?drawSite(i):k==='guide'?w16DrawGuide(i):ISSEC(k)?drawSec(i,k):ISEL(k)?drawElev(i):drawPlan()}finally{q.view=view;W=sv.W;H=sv.H;view=sv.view;ctx=ctx1;PFLOOR=null}}
 /* 층별 평면 (기준층이 아닌 층): 그 층에 없는 주호·코어는 흐리게, 바로 아래에서 끝난 주호 지붕은 세 분류 색 (D-86). 공공층은 S6 전이라 외곽만 */
 const ROOF_FILL={pub:'rgba(31,95,139,.30)',priv:'rgba(239,138,23,.34)',fin:'rgba(120,128,138,.30)'},ROOF_NAME={pub:'공용 테라스',priv:'라인 공용 지붕 (D-353)',fin:'지붕 마감'};
 function drawFloorOverlay(){const f=PFLOOR;if(f==null||!G||!G.closed)return;const FL=floorList(doc.P);if(f===FL.base)return;
@@ -8306,7 +8307,7 @@ function w7Kpi(){try{const k=JSON.stringify([floorList(doc.P).key,doc.mass||null
   const o={...W7.kpiA,park:null,legal:null,ok:null},E=S9E_V;if(E&&E.req){o.park=(E.b1?E.b1.stalls.length:0)+(E.b2?E.b2.stalls.length:0);o.legal=E.req.total;o.ok=o.park>=o.legal}W7.kpi=o;return o}catch(e){return W7.kpi||{}}}
 function w7Render(){const u=w7Ui(),ex=!!u.expertMode;document.body.classList.toggle('w7x',ex);
   w9Tick();try{w9Vmb()}catch(e){}try{w9Over()}catch(e){}   /* W9-1: 옛 #w7Step · #w7Bar 지움 → 0~7 단계 (w9Render) · 하단 #vtabs · 상태바. W9-2: 전문가 모드도 인스펙터를 그림 (전문가 = [단계 › 고급]에 기준층 모드 #modes 보임) */
-  if(W9S.step===0||W9S.step===7){$('#w7Top').innerHTML=w9Top(W9S.step);const a0=$('#w7AccAdv');if(a0)a0.innerHTML='<p class="note">이 단계의 고급 파라미터는 없습니다.</p>';return}
+  if(W9S.step===0||W9S.step===7||W9S.step===8){$('#w7Top').innerHTML=w9Top(W9S.step);const a0=$('#w7AccAdv');if(a0)a0.innerHTML='<p class="note">이 단계의 고급 파라미터는 없습니다.</p>';return}
   const C=w7Controls(W7.step),v=w7Verdict(W7.step),S=STEPPER_6[W7.step-1],hints=typeof W7_NEON==='object'&&W7_NEON&&W7_NEON.hints,card=hints&&hints.stepEmptyCards[String(W7.step)];
   let g='';if(W7.step===1){try{const X=UNITS?w2bCheck(S9B_V||s9bNow()):null,m=x=>(x/1000).toFixed(1);g=X?`<div class="grp"><h3>B1 성립 계기판</h3><table class="kv"><tr><td>램프 → 맞은편 중정선</td><td class="${X.ramp?'ok':'bad'}">${m(X.far)}m / ≥ ${m(X.need)}m</td></tr><tr><td>중앙섬 W_in (최대)</td><td class="${X.isl?'ok':'bad'}">${m(X.best.wMax)}m / ≥ 10.4m</td></tr><tr><td>어림 대수 B1 × 2</td><td class="${X.cnt?'ok':'bad'}">${2*X.best.n}${X.law!=null?' / 법정 '+X.law:''}</td></tr></table></div>`:'<div class="grp"><h3>B1 성립 계기판</h3><p class="note">▶ 계산 뒤에 27.6m · 10.4m · 어림 대수를 보여 줍니다.</p></div>'}catch(e){}}
   const W=w7Warns(W7.step),H=hints&&hints.warningPrescriptions||{},wl=Object.keys(W).filter(k=>W[k]&&H[k]&&(H[k].step===W7.step)).map(k=>`<li class="${H[k].severity}"><b>${H[k].title}</b><br><span class="note">${H[k].cause}</span><br><button class="w7rx" data-w7rx="${k}">${H[k].actionLabel}</button></li>`).join('');
@@ -8345,10 +8346,11 @@ function w7Init(){if(typeof importScripts==='function'||typeof document==='undef
    목소리: 배치 · 수치 = 설계안 (mine 확정), 연결 · 대응 = ai-draft. 기준층 엔진 (코어 · 주호 · 칸막이 · RULES)은 건드리지 않음. ---------- */
 var W9S={ever:{},step:1,run:0,busy:false,abort:false,raf:0,sig:'',mini:null,mtr:null,mraf:0,drag:null,lang:'ko',guideChipIdx:{}};
 /* W-A: UI 4단계 = 지하주차(N5), UI 5단계 = 공공층(N4) */
-const W9_NODE={1:'N1',2:'N2',3:'N3',4:'N5',5:'N4',6:'N6a'};
+const W9_NODE={1:'N1',2:'N2',3:'N3',4:'N5',5:'N4',6:'N6a',8:'N8'};
+const W9_CALC=[1,2,3,4,5,6,8],w9N=s=>typeof UI_STEPPER_V2==='object'&&UI_STEPPER_V2.dispNum?UI_STEPPER_V2.dispNum(s):s;   /* D-734: 내부 8 = 조경 (화면 7), 내부 7 = 내보내기 (화면 8) */
 const w9ToW7=s=>s===4?5:s===5?4:s;
 const w7ToW9=s=>s===4?5:s===5?4:s;
-const W9_ANCH={s1_com0:[1,'s1_com0'],s1_nc:[1,'s1_nc'],s5_ramp:[1,'s1_atSite'],s1_gl:[1,'s1_gl_'],s2_maxF:[2,'s2_maxF'],s2_fit:[2,'s2_fit'],s3_fast:[3,'s3_fast'],s3_furn:[3,'s3_furn'],s4_ceil:[5,'s4_ceil'],s4_shopD:[5,'s4_shopD'],s5_loop:[4,'s5_loop'],s6_theme:[6,'s6_theme']};
+const W9_ANCH={s1_com0:[1,'s1_com0'],s1_nc:[1,'s1_nc'],s5_ramp:[1,'s1_atSite'],s1_gl:[1,'s1_gl_'],s2_maxF:[2,'s2_maxF'],s2_fit:[2,'s2_fit'],s3_fast:[3,'s3_fast'],s3_furn:[3,'s3_furn'],s4_ceil:[5,'s4_ceil'],s4_shopD:[5,'s4_shopD'],s5_loop:[4,'s5_loop'],s6_theme:[6,'s6_theme'],s8_tree:[8,'s8_tree'],s8_lamp:[8,'s8_lamp']};
 function w9On(){return typeof document!=='undefined'&&typeof importScripts!=='function'&&!!document.getElementById&&!!document.getElementById('w9Step')}
 function w9Lang(){try{return typeof UI_I18N==='object'&&UI_I18N?UI_I18N.getLang():'ko'}catch(e){return 'ko'}}
 function w9Stg(){return (doc.ui&&doc.ui.w9&&doc.ui.w9.furn)?3:2}
@@ -8356,21 +8358,21 @@ function w9Stg(){return (doc.ui&&doc.ui.w9&&doc.ui.w9.furn)?3:2}
 function w9Locks(){const u=w7Ui();u.w9=u.w9||{};u.w9.locks=u.w9.locks||{};return u.w9.locks}
 function w9IsLocked(s){return !!w9Locks()[s]}
 function w9FlashLock(s){const el=document.querySelector(`[data-stp-lock="${s}"]`);if(!el)return;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
-function w9ToggleLock(s){if(s<1||s>6)return;const L=w9Locks();L[s]=!L[s];
+function w9ToggleLock(s){if(!W9_CALC.includes(s))return;const L=w9Locks();L[s]=!L[s];
   if(s===1&&L[1]&&doc.cores)doc.cores.forEach(c=>{c.pin=true});
-  save();log(`${s}단계 ${L[s]?'🔒 잠금 ON (재계산 보호 · 편집 차단)':'잠금 해제'}`,'res');w9Tick()}
+  save();log(`${w9N(s)}단계 ${L[s]?'🔒 잠금 ON (재계산 보호 · 편집 차단)':'잠금 해제'}`,'res');w9Tick()}
 function w9WarnHints(){const out={};const H=typeof W7_NEON==='object'&&W7_NEON&&W7_NEON.hints&&W7_NEON.hints.warningPrescriptions||{};
   for(let s=1;s<=6;s++){try{const w7s=w9ToW7(s),W=w7Warns(w7s),ks=Object.keys(W).filter(k=>W[k]&&H[k]);
     if(ks.length){let msg=ks.map(k=>H[k].title).join(' · ');if(s===4&&w9IsLocked(1))msg+=' (🔒 1단계 잠금 때문에 코어 조정이 막혀 있습니다)';out[s]=msg}
   }catch(e){}}return out}
 function w9JumpWarn(s){const w7s=w9ToW7(s),W=w7Warns(w7s),k=Object.keys(W).find(x=>W[x]);if(k&&typeof w9WarnGo==='function'){w9WarnGo(k);return}w9Go(s,{noCalc:true});w9Tab('review','warn')}
 /* 단계별 '계산 결과가 있음' (기억) · '낡음' — 4=지하주차(S9E_V), 5=공공층(S9D_V) */
-function w9Memo(s){try{if(s===1)return hasResult();if(!UNITS)return false;
+function w9Memo(s){try{if(s===8)return typeof LAND!=='undefined'&&!!LAND;if(s===1)return hasResult();if(!UNITS)return false;
   if(s===2)return !!(W5M&&S9B_V);if(s===3)return !!(ROOMS&&ROOMS_K===UNITS&&STAGE>=2&&!stageJob());if(s===4)return !!S9E_V;if(s===5)return !!S9D_V;if(s===6)return !!W6F}catch(e){}return false}
-function w9Dirty(s){if(s===1)return calcStale()||!!W7.dirty.N1;if(s===6)return !!(W7.dirty.N6a||W7.dirty.N6b);return !!W7.dirty[W9_NODE[s]]}
+function w9Dirty(s){if(s===8)return typeof LAND!=='undefined'&&!!LAND&&!w9IsLocked(8)&&LAND.k!==landKey();if(s===1)return calcStale()||!!W7.dirty.N1;if(s===6)return !!(W7.dirty.N6a||W7.dirty.N6b);return !!W7.dirty[W9_NODE[s]]}
 function w9State(){const verdicts={},dirty={},plan={},locked=w9Locks(),warnHints=w9WarnHints();
-  for(let s=1;s<=6;s++){const m=w9Memo(s);if(m)W9S.ever[s]=true;plan[s]=m?'DONE':undefined;dirty[s]=(m||(!!UNITS&&!!W9S.ever[s]))&&w9Dirty(s);
-    const v=m?w7Verdict(w9ToW7(s)):'—';if(v==='PASS'||v==='WARN')verdicts[s]=v;else if(m)verdicts[s]='PASS'}
+  for(const s of W9_CALC){const m=w9Memo(s);if(m)W9S.ever[s]=true;plan[s]=m?'DONE':undefined;dirty[s]=(m||(!!UNITS&&!!W9S.ever[s]))&&w9Dirty(s);
+    const v=!m?'—':s===8?(LAND.warn.length?'WARN':'PASS'):w7Verdict(w9ToW7(s));if(s===8&&m&&LAND.warn.length)warnHints[8]=LAND.warn.join(' · ');if(v==='PASS'||v==='WARN')verdicts[s]=v;else if(m)verdicts[s]='PASS'}
   let run=W9S.run,prog=0;if(CALC_RUN||CALC_KILL){run=1;prog=procFrac()*100}else if(stageJob()){run=3;prog=procFrac()*100}else if(run)prog=50;
   return {activeStep:W9S.step,verdicts,dirty,plan,locked,warnHints,guideChipIdx:W9S.guideChipIdx,runningStep:run||-1,progress:Math.max(0,Math.min(99,prog)),appState:{hasClosedRing:!!(G&&G.closed&&!G.errors.length),hasUnits:!!UNITS,hasRooms:!!(ROOMS&&ROOMS_K===UNITS),isBaseFloor:String(VW.key[0])==='b'}}}
 function w9Render(){W9S.raf=0;if(!w9On()||typeof UI_STEPPER_V2!=='object')return;const st=w9State(),el=$('#w9Step'),slim=document.body.classList.contains('w9slim');
@@ -8382,7 +8384,8 @@ function w9Sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 async function w9Wait(f,max){const t0=performance.now();while(!f()){if(W9S.abort||performance.now()-t0>(max||1800000))return false;await w9Sleep(120)}return true}
 /* 단계 하나 계산 (W-A2: 잠금 준수 · 4 지하주차 먼저 → 5 공공층 램프/그리드 승계) */
 async function w9Compute(s,force){const node=W9_NODE[s];
-  if(w9IsLocked(s)&&w9Memo(s)){log(`${s}단계가 🔒 잠겨 있어 재계산을 건너뜁니다.`,'warn');w9FlashLock(s);return true}
+  if(w9IsLocked(s)&&w9Memo(s)){log(`${w9N(s)}단계가 🔒 잠겨 있어 재계산을 건너뜁니다.`,'warn');w9FlashLock(s);return true}
+  if(s===8){await w9Sleep(30);try{const L=landNow(true);if(!L)return false;log(`조경: 가로수 ${L.nS} · 중정 ${L.nC} · 가로등 ${L.nL}${L.warn.length?' · '+L.warn.join(' · '):''}`,L.warn.length?'warn':'res')}catch(e){console.error(e);log(`조경 계산 오류: ${e.message}`,'err');return false}draw();return true}
   if(s===1){if(force&&hasResult()&&!calcStale()){rcPreset('mine');recalcFrom(0)}else{if(calcStale())log('중심선 · 파라미터가 바뀌어 결과가 낡았습니다. 코어부터 다시 계산합니다 (고정 코어는 유지).');startCalc(1)}
     await w9Sleep(60);if(!await w9Wait(()=>!CALC_RUN&&!CALC_KILL))return false;if(!hasResult()||calcStale())return false;W7.dirty.N1=false;return true}
   if(!UNITS){log('주호가 없어 이 단계를 계산할 수 없습니다. 1단계부터 계산하세요.','err');return false}
@@ -8393,22 +8396,22 @@ async function w9Compute(s,force){const node=W9_NODE[s];
     else if(s===4){/* 4 지하주차: 기둥그리드(s9b) 선확정 후 주차 계산. 1단계 잠금 시 코어 고정 유지 */s9bNow();s9cNow();s9eNow();W7.dirty.N4=true}
     else if(s===5){/* 5 공공층: 지하주차에서 확정된 기둥그리드·램프오픈(s9b/s9c)을 그대로 승계하여 공공층 비움 */if(!S9E_V)s9eNow();s9dNow();pubPlanNow(1)}
     else if(s===6){roofPlanNow();facadeSubModGen();w7Finish()}
-  }catch(e){console.error(e);log(`${s}단계 계산 오류: ${e.message}`,'err');return false}
+  }catch(e){console.error(e);log(`${w9N(s)}단계 계산 오류: ${e.message}`,'err');return false}
   if(s===6){W7.dirty.N6a=false;W7.dirty.N6b=false}else W7.dirty[node]=false;dagScan();draw();return true}
 async function w9Chain(P,target){if(W9S.busy)return;W9S.busy=true;W9S.abort=false;let ok=true;
   try{for(const s of P.chain){if(W9S.abort){ok=false;break}W9S.run=s;w9Tick();ok=await w9Compute(s,P.action==='force_recalc'&&s===target);if(!ok)break}}
   finally{W9S.run=0;W9S.busy=false}
-  if(!W9S.abort)w9Go(target,{noCalc:true});if(ok&&!W9S.abort&&P.chain.length>1)log(`${P.chain.join(' → ')}단계를 이어서 계산했습니다.`,'res');W9S.abort=false;if(W9S.raf){cancelAnimationFrame(W9S.raf);W9S.raf=0}try{w9Render()}catch(e){}try{renderVtabs()}catch(e){}}
+  if(!W9S.abort)w9Go(target,{noCalc:true});if(ok&&!W9S.abort&&P.chain.length>1)log(`${P.chain.map(w9N).join(' → ')}단계를 이어서 계산했습니다.`,'res');W9S.abort=false;if(W9S.raf){cancelAnimationFrame(W9S.raf);W9S.raf=0}try{w9Render()}catch(e){}try{renderVtabs()}catch(e){}}
 /* 명시적 계산/재계산 버튼 실행 */
 function w9Click(s,o){o=o||{};if(!w9On())return;if(W9S.busy||CALC_RUN||CALC_KILL||stageJob()){if(o.force||s!==W9S.step)log('계산 중입니다. 단계의 ■로 멈춘 뒤 누르세요.');else w9Go(s,{noCalc:true});return}
   closePops();const st=w9State(),P=UI_STEPPER_V2.planStepAction(s,{verdicts:st.plan,dirty:st.dirty,locked:st.locked},{force:!!o.force});
-  if(P.action==='locked'){log(`${s}단계가 🔒 잠겨 있습니다. 자물쇠를 해제한 뒤 재계산하세요.`,'warn');w9FlashLock(s);return}
+  if(P.action==='locked'){log(`${w9N(s)}단계가 🔒 잠겨 있습니다. 자물쇠를 해제한 뒤 재계산하세요.`,'warn');w9FlashLock(s);return}
   if(P.action==='start'||P.action==='switch'){w9Go(s,{noCalc:true});return}
-  if(P.action==='export'){w9Go(7,{noCalc:true});if(P.pendingUpstream.length)log(`내보내기 전에 ${P.pendingUpstream.join(' · ')}단계가 아직 계산되지 않았거나 재계산이 필요합니다.`);return}
+  if(P.action==='export'){w9Go(7,{noCalc:true});if(P.pendingUpstream.length)log(`내보내기 전에 ${P.pendingUpstream.map(w9N).join(' · ')}단계가 아직 계산되지 않았거나 재계산이 필요합니다.`);return}
   if(!(G&&G.closed&&!G.errors.length)){w9Go(s,{noCalc:true});log('중심선을 닫고 오류를 고쳐야 계산할 수 있습니다.','err');return}
   w9Go(s,{noCalc:true,noPopup:true});w9Chain(P,s)}
 function w9Stop(){W9S.abort=true;if(CALC_RUN||stageJob())stopCalc();log('계산을 멈췄습니다.','res');w9Tick()}
-function w9Go(s,o){o=o||{};W9S.step=s;const u=w7Ui();u.w9step=s;if(s>=1&&s<=6)w7Go(w9ToW7(s),{noPopup:o.noPopup});else{if(s===0&&G&&G.closed&&!NPK(VW.key[VW.act])&&String(VW.key[VW.act])!=='site')w7Pane('site');w7Refresh(true)}w9Tick()}
+function w9Go(s,o){o=o||{};if(s===0)s=1;/* D-734: 0단계 카드 없음 (시작 모드) */W9S.step=s;const u=w7Ui();u.w9step=s;if(s>=1&&s<=6)w7Go(w9ToW7(s),{noPopup:o.noPopup});else{if(s===8&&G&&G.closed&&!NPK(VW.key[VW.act])&&String(VW.key[VW.act])!=='site')w7Pane('site');w7Refresh(true)}w9Tick()}
 /* 칩: 실행 명령 · 인스펙터 항목 점프 · 카탈로그 (W9-2 전까지는 지금 인스펙터 · 아래 아코디언으로) */
 function w9Flash(el){if(!el)return;el.scrollIntoView({block:'nearest'});el.classList.add('w9flash');setTimeout(()=>el.classList.remove('w9flash'),1400)}
 function w9Acc(k){const M={rules:['review','rules'],options:['review','options'],saves:['review','saves'],warn:['review','warn'],layers:['layers'],catalog:['catalog','core'],props:['props']},t=M[k]||['review',k];w9Tab(t[0],t[1]);w9Flash($('#w9Sub button.on')||$('#w9Tabs button.on'))}   /* W9-2: 아코디언 대신 새 탭 */
@@ -8422,15 +8425,32 @@ function w9Chip(key){const [sv,id]=key.split(':'),s=+sv,S=UI_STEPPER_V2.STEPS_0_
   const R={example:()=>run('example'),openfile:()=>openFile(),pl:()=>run('pl'),m:()=>run('m'),w:()=>run('w'),wk:()=>run('wk'),rk:()=>run('rk'),edxf:()=>run('edxf'),
     w2bPush:()=>{w9Go(1,{noCalc:true,noPopup:true});const c1=W7C.s1_push;if(c1)c1.fn()},massOptApply:()=>{const R0=massOptNow();if(!R0){log('① 계산 뒤에 층수를 최적화할 수 있습니다.','err');return}massOptApply(R0)},
     toggleB1B2:()=>{const k=String(VW.key[VW.act]);setPaneKey(VW.act,k==='b1'?'b2':'b1')},sec:()=>{if(G&&G.closed)w7Pane('site');const o=w9MiniSt();o.showSec=true;w9MiniSave();w9MiniDraw()},
-    dxfall:()=>exportDXFAll(),export3dm:()=>w8Export3dm(),csv:()=>exportCSV(),png:()=>exportPNG()};
+    dxfall:()=>exportDXFAll(),export3dm:()=>w8Export3dm(),csv:()=>exportCSV(),png:()=>exportPNG(),viewSite:()=>w7Pane('site'),viewGuide:()=>w7Pane('guide')};
   if(c.cmd&&R[c.cmd]){R[c.cmd]();if(c.jump&&c.kind==='cat')w9Jump(c.jump,s);return}if(c.jump)w9Jump(c.jump,s)}
 /* 0 · 7단계 인스펙터 (1–6은 W7 인스펙터 그대로) */
-function w9Top(s){const B=(a,l,t)=>`<button class="btn2 w7act" data-w9a="${a}" title="${t||''}">${l}</button>`;const all=B('all','1→6 일괄 실행 ▶▶','앞 단계부터 6단계까지 차례로 계산 (방문객 · 크리틱용)');
+function w9Top(s){const B=(a,l,t)=>`<button class="btn2 w7act" data-w9a="${a}" title="${t||''}">${l}</button>`;const all=B('all','1→6 일괄 실행 ▶▶','앞 단계부터 6단계 (파사드)까지 차례로 계산 (방문객 · 크리틱용)');
   if(s===0)return `<div class="w7hd"><b>0</b> 시작 · 대지</div><div class="w7r">${B('example','예시 중심선 (기본값)')}${B('openfile','파일 열기 · 가져오기')}${B('pl','중심선 그리기 pl')}</div><div class="w7r">${B('saves','저장함 (브라우저)')}${B('savefile','파일로 저장 Ctrl+S')}</div><div class="grp"><h3>방문객 · 크리틱</h3>${all}</div><p class="note">계산은 위 단계 버튼으로 합니다. 미계산 · 낡은 단계를 누르면 앞 단계부터 이어서 계산하고, 최신이면 그 단계 화면으로 바로 갑니다.</p>`;
   const om=outMode(),OB=(m,l,t)=>`<button class="btn2 w7act${om===m?' on':''}" data-w9a="om_${m}" title="${t}" aria-pressed="${om===m}">${om===m?'● ':''}${l}</button>`;   /* D-728: 출력 모드 · 상세 시트를 7단계 한 곳에 */
-  return `<div class="w7hd"><b>7</b> 내보내기</div><div class="grp"><h3>① 출력 모드 (캔버스 · DXF · PNG/SVG가 같이 바뀜)</h3><div class="w7r">${OB('work','작업','지금 화면 전부')}${OB('plan100','도면 1:100','벽 층별 · 주석 · 기호')}${OB('plan200','도면 1:200','벽 하나 (포셰)')}${OB('model','모형','3D · 모형에 쓰는 레이어만')}</div></div><div class="grp"><h3>② 평면 · 입단면 파일</h3><div class="w7r">${B('dxf','DXF 기준층')}${B('dxfall','DXF 전체')}${B('edxf','편집용 DXF')}</div><div class="w7r">${B('lod1',(+doc.P.w8lod===1?'● ':'')+'디테일 1 (매스)','W15-4: 3D 창호 블록 = 외곽 상자')}${B('lod2',(+doc.P.w8lod!==1?'● ':'')+'디테일 2 (입단면)','W15-4 기본: 창호 블록 = 틀 · 유리 (D3는 디테일 탭)')}${B('3dm','.3dm (Track 1 → 2)')}${B('s3d','scene3d.json + .py')}</div><div class="w7r">${B('csv','면적표 CSV')}${B('png','이미지 PNG')}${B('svg','이미지 SVG')}</div></div><div class="grp"><h3>③ 외벽 상세 시트 (A-510 · A-511–515)</h3><div class="w7r">${B('det','상세 시트 열기','파라펫 · 창 · 전이층 · 기단 · 기초, 용지 · 방향 · 축척 고름')}</div></div><div class="grp"><h3>④ 시트 일괄 · 모형 키트</h3><div class="w7r"><button class="btn2 w7act w9goprint" data-w9a="goprint" title="시트 일괄 · CTB/선 굵기 · 스케일 · DXF/.3dm 일괄 · 모형 키트 (W10-0, D-613)">출력 모드 화면으로 →</button></div></div><div class="grp"><h3>앞 단계 맞추기</h3>${all}</div>`}
+  if(s===8)return w9LandTop(B);
+  return `<div class="w7hd"><b>8</b> 내보내기</div><div class="grp"><h3>① 출력 모드 (캔버스 · DXF · PNG/SVG가 같이 바뀜)</h3><div class="w7r">${OB('work','작업','지금 화면 전부')}${OB('plan100','도면 1:100','벽 층별 · 주석 · 기호')}${OB('plan200','도면 1:200','벽 하나 (포셰)')}${OB('model','모형','3D · 모형에 쓰는 레이어만')}</div></div><div class="grp"><h3>② 평면 · 입단면 파일</h3><div class="w7r">${B('dxf','DXF 기준층')}${B('dxfall','DXF 전체')}${B('edxf','편집용 DXF')}</div><div class="w7r">${B('lod1',(+doc.P.w8lod===1?'● ':'')+'디테일 1 (매스)','W15-4: 3D 창호 블록 = 외곽 상자')}${B('lod2',(+doc.P.w8lod!==1?'● ':'')+'디테일 2 (입단면)','W15-4 기본: 창호 블록 = 틀 · 유리 (D3는 디테일 탭)')}${B('3dm','.3dm (Track 1 → 2)')}${B('s3d','scene3d.json + .py')}</div><div class="w7r">${B('csv','면적표 CSV')}${B('png','이미지 PNG')}${B('svg','이미지 SVG')}</div></div><div class="grp"><h3>③ 외벽 상세 시트 (A-510 · A-511–515)</h3><div class="w7r">${B('det','상세 시트 열기','파라펫 · 창 · 전이층 · 기단 · 기초, 용지 · 방향 · 축척 고름')}</div></div><div class="grp"><h3>④ 시트 일괄 · 모형 키트</h3><div class="w7r"><button class="btn2 w7act w9goprint" data-w9a="goprint" title="시트 일괄 · CTB/선 굵기 · 스케일 · DXF/.3dm 일괄 · 모형 키트 (W10-0, D-613)">출력 모드 화면으로 →</button></div></div><div class="grp"><h3>앞 단계 맞추기</h3>${all}</div>`}
 function w9TopAct(a){const F={lod1:()=>mutate('3D 디테일 1',()=>{doc.P.w8lod=1}),lod2:()=>mutate('3D 디테일 2',()=>{doc.P.w8lod=2}),example:()=>run('example'),openfile:()=>openFile(),pl:()=>run('pl'),saves:()=>w9Acc('saves'),savefile:()=>saveFile(),dxf:()=>exportDXF(),dxfall:()=>exportDXFAll(),edxf:()=>exportEDXF(),'3dm':()=>w8Export3dm(),
-  s3d:()=>{try{w8ExportJSON();w8ExportPy()}catch(e){log(e.message,'err')}},csv:()=>exportCSV(),png:()=>exportPNG(),svg:()=>exportSVG(),all:()=>w9Click(6),goprint:()=>setAppMode('print'),det:()=>roofDetailPop()};if(/^om_/.test(a)){const m=a.slice(3),el=$('#outSel');if(el){el.value=m;el.dispatchEvent(new Event('change'))}else setOutMode(m);try{w7Refresh(true)}catch(e){}return}if(F[a])F[a]()}
+  s3d:()=>{try{w8ExportJSON();w8ExportPy()}catch(e){log(e.message,'err')}},csv:()=>exportCSV(),png:()=>exportPNG(),svg:()=>exportSVG(),all:()=>w9Click(6),land:()=>w9Click(8,{force:true}),site:()=>w7Pane('site'),guide:()=>w7Pane('guide'),goprint:()=>setAppMode('print'),det:()=>roofDetailPop()};if(/^om_/.test(a)){const m=a.slice(3),el=$('#outSel');if(el){el.value=m;el.dispatchEvent(new Event('change'))}else setOutMode(m);try{w7Refresh(true)}catch(e){}return}if(F[a])F[a]()}
+/* D-734 · D-735: 7단계 조경 · 외부 인스펙터 (land.js). 값은 doc.P.land, 바꾸면 그 자리에서 다시 계산 (가벼움). 기본값 = 관행 · ai (확인 필요) */
+function landSet(lb,fn){if(w9IsLocked(8)){log('7단계 조경이 🔒 잠겨 있습니다. 자물쇠를 풀고 바꾸세요.','warn');w9FlashLock(8);return}const b=snapDoc();fn(landP());pushUndo(b,'조경: '+lb);save();try{landNow(true)}catch(e){console.error(e)}if(G&&G.closed&&String(VW.key[VW.act])!=='site'&&String(VW.key[VW.act])!=='3d')w7Pane('site');draw();w7Refresh(true);w9Tick()}
+function w9LandCtl(){const L=()=>landP(),SP=Object.keys(LAND_SP).map(k=>[k,LAND_SP[k].ko]),N=(id,lb,g,k,mn,mx,st)=>w7Num(id,lb,()=>L()[g][k],v=>landSet(lb,P=>{P[g][k]=v}),mn,mx,st,'mm'),C=(id,lb,g)=>w7Chk(id,lb,()=>!!L()[g].on,v=>landSet(lb,P=>{P[g].on=!!v}));
+  return {street:[C('s8_tree_s_on','가로수 켬','street'),w7Sel('s8_tree_s_sp','종',[['mix','섞기'],...SP],()=>L().street.species,v=>landSet('가로수 종',P=>{P.street.species=v})),N('s8_tree_s_H','나무 높이','street','H',2000,20000,500),N('s8_tree_s_gap','간격','street','sp',3000,20000,500),N('s8_tree_s_off','도로선에서 거리','street','off',300,5000,100),N('s8_tree_s_road','대지에서 도로선 찾는 거리','street','road',2000,40000,1000),N('s8_tree_s_end','선 끝 비우기 (모퉁이 · 진입)','street','end',0,10000,500)],
+   court:[C('s8_tree_c_on','중정 나무 켬','court'),w7Sel('s8_tree_c_sp','종',[['mix','섞기'],...SP],()=>L().court.species,v=>landSet('중정 종',P=>{P.court.species=v})),N('s8_tree_c_H','나무 높이','court','H',2000,20000,500),w7Num('s8_tree_c_n','그루 수',()=>L().court.n,v=>landSet('중정 그루 수',P=>{P.court.n=Math.round(v)}),0,60,1,''),N('s8_tree_c_gap','수관 사이 띄움','court','gap',0,8000,250),w7Num('s8_tree_c_seed','배치 시드',()=>L().court.seed,v=>landSet('중정 시드',P=>{P.court.seed=Math.round(v)}),1,999,1,'')],
+   lamp:[C('s8_lamp_on','가로등 켬','lamp'),N('s8_lamp_gap','간격','lamp','sp',8000,60000,1000),N('s8_lamp_H','기둥 높이','lamp','H',3000,16000,500),N('s8_lamp_L','팔 길이 (도로 쪽 직각)','lamp','L',0,4000,100),N('s8_lamp_d','기둥 지름','lamp','d',60,400,10),N('s8_lamp_off','도로선에서 거리','lamp','off',0,3000,100),w7Sel('s8_lamp_arm','팔 형식',[['pipe','파이프'],['plate','얇은 판']],()=>L().lamp.arm,v=>landSet('팔 형식',P=>{P.lamp.arm=v})),w7Chk('s8_lamp_stag','가로수와 엇갈림',()=>!!L().lamp.stag,v=>landSet('엇갈림',P=>{P.lamp.stag=!!v}))],
+   d3:[w7Num('s8_d3','3D 나무 가지 깊이',()=>L().depth3d,v=>landSet('3D 깊이',P=>{P.depth3d=Math.max(2,Math.min(6,Math.round(v)))}),2,6,1,'')]}}
+function w9LandTop(B){const C=w9LandCtl(),Ld=typeof LAND!=='undefined'?LAND:null,v=!Ld?'—':Ld.warn.length?'WARN':'PASS',lk=w9IsLocked(8);
+  const sum=Ld?`<table class="kv"><tr><td>가로수</td><td>${Ld.nS}그루</td></tr><tr><td>중정 나무</td><td>${Ld.nC}그루</td></tr><tr><td>가로등</td><td>${Ld.nL}개</td></tr><tr><td>3D 가지 (전체)</td><td>${Ld.segs}</td></tr></table>${Ld.warn.map(w=>`<p class="note" style="color:var(--warn)">${w}</p>`).join('')}`:'<p class="note">아직 계산 전입니다. 단계의 ▶ 또는 아래 \'조경 계산\'을 누르세요. 도로 선 = 대지 파일의 road · subroad.</p>';
+  return `<div class="w7hd"><b>7</b> 조경 · 외부 <i class="w7v ${v==='PASS'?'ok':v==='WARN'?'warn':'na'}">${v}</i>${lk?' 🔒':''}</div>
+   <div class="grp"><h3>요약</h3>${sum}<div class="w7r">${B('land','조경 계산 ▶')}${B('site','배치도 바로가기')}${B('guide','지구단위계획 바로가기','지구단위계획지침도 A-002')}</div></div>
+   <div class="grp"><h3>나무 — 가로 (도로변)</h3>${C.street.map(w7Ctrl).join('')}</div>
+   <div class="grp"><h3>나무 — 중정</h3>${C.court.map(w7Ctrl).join('')}</div>
+   <div class="grp"><h3>가로등 (기둥 + 도로 쪽 직각 팔)</h3>${C.lamp.map(w7Ctrl).join('')}</div>
+   <div class="grp"><h3>3D · 내보내기</h3>${C.d3.map(w7Ctrl).join('')}<div class="w7r">${B('3dm','.3dm (조경 레이어 = 00_Site::Landscape_*)')}</div></div>
+   <p class="note">기본값 = 관행 · ai 제안 (확인 필요): 가로수 간격 8m · 높이 8m · 도로선에서 1.5m, 가로등 간격 25m · 높이 8m · 팔 1.5m · 지름 150mm. 모두 위에서 바꿀 수 있습니다.</p>`}
 /* ---------- D-611 W9-2 (neon/out/ui-overhaul-plan.md §4 · §3-3, mine 2026-12-08 설계안 · 2026-12-09 세션 나눔): 우측 패널 5탭 + 2차 서브필 바.
    [단계 (핵심 · 고급)] [속성 (선택 = 그 개체 / 없으면 대지 · 매스 · 외벽 · 지표)] [레이어 (2D · 3D · DXF표 = UI_LAYERS_V2)] [카탈로그 7종 = UI_CATALOG_V2] [검토 (규칙·점수 · 옵션 · 경고·처방 · 저장)].
    옛 6탭 (#tabs) · #w7Acc 아코디언 · 전문가 모드 탭을 흡수 (전문가 = [단계 › 고급]에 기준층 모드 #modes). 캔버스에서 고르면 속성 탭 자동, 선택이 풀리면 (Esc · 빈 곳) 직전 탭.
@@ -8618,7 +8638,7 @@ function w9VmbAct(a){const o=w8Opt(),i=VW.act;if(a.startsWith('mode3d:')){const 
 /* ---- 상태바 KPI (§3-5 ③) ---- */
 function w9Kpi(){const el=$('#w9Kpi');if(!el)return;const k=w7Kpi()||{};const h=`용적률 <b>${k.far!=null?k.far.toFixed(0)+'%':'—'}</b> · <b>${k.units!=null?k.units:'—'}</b>세대 · 주차 <b class="${k.ok===false?'bad':k.ok?'ok':''}">${k.park!=null?k.park+'/'+k.legal+(k.ok?' ✓':' ✗'):'—'}</b>`;if(el.innerHTML!==h)el.innerHTML=h;const m=$('#w9MKpi');if(m&&m.innerHTML!==h)m.innerHTML=h}
 function w9ProcPop(){const el=$('#procPop');if(!el.hidden){el.hidden=true;return}closePops();el.innerHTML=`<div class="row9"><b>과정 보기</b><button class="w9b" data-pp="tog" aria-pressed="${PROC_ON}">${PROC_ON?'켬':'끔'}</button></div><div class="row9"><span>속도</span><input type="range" min="10" max="300" step="10" value="${PROC_MS}" data-pp="ms" aria-label="과정 보기 속도"><span id="ppMs">${PROC_MS}ms</span></div><div class="row9"><button class="w9b" id="procSkipBtn" data-pp="skip" title="지금 단계를 바로 끝냅니다">⏭ 건너뛰기</button></div>`;el.hidden=false;placePop(el,$('#procMenuBtn'))}
-function w9Init(){if(!w9On())return;W9S.lang=w9Lang();const u=w7Ui();u.w9=u.w9||{};W9S.step=u.w9step!=null?u.w9step:(u.step||1);
+function w9Init(){if(!w9On())return;W9S.lang=w9Lang();const u=w7Ui();u.w9=u.w9||{};W9S.step=u.w9step!=null?u.w9step:(u.step||1);if(!W9S.step)W9S.step=1;
   $('#w9Step').addEventListener('click',e=>{const t=e.target.closest('[data-stp-stop],[data-stp-run],[data-stp-recalc],[data-stp-lock],[data-stp-warn],[data-stp-chip],[data-stp-go]');if(!t||t.disabled)return;e.stopPropagation();
     if(t.dataset.stpStop)w9Stop();
     else if(t.dataset.stpLock)w9ToggleLock(+t.dataset.stpLock);
@@ -8714,6 +8734,7 @@ function drawSite(i){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=col('--canv
   /* 맥락 · 지반 콘타 (200mm 계단: 콘타 판 윗면 윤곽) */
   xLayer('E-CONTEXT');if(w8Opt().ctx)Sc.objs.filter(o=>o.lay==='context').forEach(o=>{path(o.P,true);ctx.fillStyle=rgbaOf(col('--muted'),.12);ctx.fill();ctx.strokeStyle=rgbaOf(col('--muted'),.6);ctx.lineWidth=.6;ctx.stroke()});
   xLayer('A-EARTH-CUT');Sc.objs.filter(o=>o.lay==='terrain'&&o.contour!=null).forEach(o=>{path(o.P,true);ctx.strokeStyle=w8Rgb([150,120,80],o.contour%1000===0?.9:.45);ctx.lineWidth=o.contour%1000===0?.9:.5;ctx.stroke()});
+  /* D-734: 조경 (7단계 화면) — 계산한 뒤에만 보임, 잠금이면 다시 계산 안 함 */xLayer('L-조경');try{if(typeof LAND!=='undefined'&&LAND){if(!w9IsLocked(8))landNow();const o0=P({x:0,y:0}),o1=P({x:1000,y:0});landDrawPlan(ctx,P,Math.hypot(o1.x-o0.x,o1.y-o0.y)/1000,ink)}}catch(e){console.error(e)}
   xLayer('A-SITE-PAVE');Sc.objs.filter(o=>o.lay==='paving'||(o.lay==='stair'&&o.t==='prism')).forEach(o=>{path(o.P,true);ctx.fillStyle=w8Rgb(C.paving,.35);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=.6;ctx.stroke()});
   /* 지붕 (경사 = 테마색 + 처마 → 용마루 600 줄눈, 평 = 테라스) · 코어 지붕 · 천창 */
   xLayer('A-ROOF');W8.liteObjs(Sc).filter(o=>o.lay==='fin_roof'||(o.lay==='slab'&&o.core!=null)||(o.lay==='slab'&&o.fl>=floorList(doc.P).base)).forEach(o=>{path(o.P,true);ctx.fillStyle=w8Rgb(W8.colorOf(C,o.lay==='fin_roof'?'fin_roof':'slab',o),o.lay==='fin_roof'?.55:.18);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=o.lay==='fin_roof'?1:.4;ctx.stroke()});

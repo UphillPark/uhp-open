@@ -16,6 +16,8 @@ const LY={
   soil:       {mod:'00_Site::Terrain_GL',ren:'M09_Site_Earth_Paving::Walls',pen:'P05_Earth_Poche',rgb:[120,104,80],ground:1},
   paving:     {mod:'00_Site::Paving_Deck',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[176,170,160]},
   context:    {mod:'00_Site::Context_Buildings',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[196,198,200],ctx:1},
+  land_tree:  {mod:'00_Site::Landscape_Trees',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[86,128,72]},   /* D-734 조경 (land.js) */
+  land_lamp:  {mod:'00_Site::Landscape_Lamps',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[70,74,80]},
   found:      {mod:'01_Structure::Foundation',ren:'M01_Concrete_Exposed::Walls',pen:'P01_Cut_Heavy',rgb:[168,168,164],str:1},
   lean:       {mod:'01_Structure::Foundation',ren:'M01_Concrete_Exposed::Walls',pen:'P02_Cut_Medium',rgb:[150,150,146],str:1},
   gravel:     {mod:'01_Structure::Foundation',ren:'M09_Site_Earth_Paving::Walls',pen:'P05_Earth_Poche',rgb:[132,124,110]},
@@ -58,7 +60,7 @@ const DIM={resFin:110,pubFin:50,resSlab:210,pubSlab:300,bSlab:300,resCeil:150,pu
   contour:200,rail:1200,railT:50,roofTer:550,roofPit:450,gable:200,soil:900,lean:100,gravel:200,curb:300,rampT:300,door:2100,head:2200,sill:900,shaft:100};
 /* W-C2 (D-689 G2): 등급 = 레이어에서 (ENV 외피 · 단열 · 보이는 얇은 것 / STR 구조 / INT 내부), 그룹 밖 = 대지 · 맥락 (G6) */
 const GRP_GRADE=RES.GRADE;   /* W15-E0 (D-693 · DB2): 등급 열 = RES (ASM 등급과 같은 표) */
-const GRP_SITE={site_bnd:1,terrain:1,soil:1,paving:1,context:1};
+const GRP_SITE={site_bnd:1,terrain:1,soil:1,paving:1,context:1,land_tree:1,land_lamp:1};
 /* ---------- 2D 도우미 ---------- */
 const V2=(x,y)=>({x,y}),sb=(a,b)=>({x:a.x-b.x,y:a.y-b.y}),ad=(a,b)=>({x:a.x+b.x,y:a.y+b.y}),ml=(a,k)=>({x:a.x*k,y:a.y*k}),cr=(a,b)=>a.x*b.y-a.y*b.x,dt=(a,b)=>a.x*b.x+a.y*b.y,ln=a=>Math.hypot(a.x,a.y);
 const area=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a.x*b.y-b.x*a.y}return s/2};
@@ -363,6 +365,7 @@ function build(){let gN=0;const O=[],W=[],LT=[],LV=levels(),FL=LV.FL,d=doc.P.d,p
       if(WN&&!keepU(un)){const ov=WN.filter(x=>Math.min(x.s1,sg.s1)-Math.max(x.s0,sg.s0)>50);if(isWinU(un,bk)){const x=ov.find(x=>!used.has(x));if(!x)return;used.add(x);s0=x.s0;w=Math.round(x.s1-x.s0);blk=bk.replace(/\d+$/,String(w))}else if(ov.length)return}
       push(inst(blk,ad(p,ml(t,s0)),rot,FL.list[f-1].z,'frame',{w,unit:un,nOut:toP(bay.nOut),fl:f,bay:bay.id,theme:bay.theme,oriel:un==='U_ORIEL'?bay.oriel:null}))})}});
   /* 9. 주변 건물 (맥락) */
+  /* D-734: 조경 (7단계 화면 = 내부 8) — 계산된 것만 (LAND), 새 계산 안 일으킴 */try{if(typeof landObjs==='function')landObjs().forEach(o=>push(o))}catch(e){}
   if(typeof BLDG!=='undefined')BLDG.forEach(b=>{if(b.p&&b.p.length>=3)push(prism('context',b.p.map(toP),[],0,(b.f||1)*3000,{name:`주변 ${b.f||1}층`}))});
   /* W8-4 (D-604): 최상층 벽 · 유리 윗면이 v2 지붕 밑면 (r.zf)을 뚫던 것 (예시 146개, 처마 쪽 최대 3.0m) → 벽 가운데점이 든 지붕 조각 (벽 밑보다 100 넘게 높은 것 중 가장 낮은 것)의 밑면으로 윗면을 경사지게 자름 */
   /* W11 F3 (D-619): 가운데점 한 곳 → 꼭짓점마다 그 점이 든 지붕 조각 (벽 밑보다 100 넘게 높은 것 중 가장 낮은 것)의 밑면 높이 (용마루 · 골을 걸친 벽이 옆 조각을 뚫던 것). 꼭짓점이 어느 조각에도 안 들면 가운데점 조각 */
@@ -417,7 +420,8 @@ function blockGeom(o){/* 블록 정의 (로컬: x = 진행, y = 바깥 법선 �
   /* W15-4 D1: 창호 = 같은 외곽 (bbox, 2D ±1mm) 상자 하나 (틀 겹) — 매스 보기 */
   if(w8Lod()===1&&w8IsWin(n)&&g.length>1){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;g.forEach(e=>{e.P.forEach(q=>{x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});z0=Math.min(z0,e.z0);z1=Math.max(z1,e.z1)});g=[];B(x0,x1,y0,y1,z0,z1,'glass')}
   BDEF.set(bk,g);return g}
-function objMeshes(o){if(o.t==='prism'||o.t==='sloped'){const m=solidMesh(o.P,o.H,o.z0,o.z1);return m?[{m,lay:o.lay,o}]:[]}
+function objMeshes(o){if(o.t==='mesh')return o.v&&o.v.length?[{m:{v:o.v,t:o.f},lay:o.lay,o}]:[];   /* D-734: 조경 메쉬 (land.js landObjs) */
+  if(o.t==='prism'||o.t==='sloped'){const m=solidMesh(o.P,o.H,o.z0,o.z1);return m?[{m,lay:o.lay,o}]:[]}
   if(o.t==='block'){const g=blockGeom(o),c=Math.cos(o.rot),s=Math.sin(o.rot),nO=o.nOut,flip=nO&&(-s*nO.x+c*nO.y)<0?-1:1,tr=p=>V2(o.o.x+p.x*c-p.y*flip*s,o.o.y+p.x*s+p.y*flip*c);
     if(o.poly&&/^(COL|EV)/.test(o.def))return [{m:solidMesh(o.poly,[],o.z,o.z1),lay:o.lay,o}].filter(x=>x.m);
     return g.map(e=>{const m=solidMesh(e.P.map(tr),[],o.z+e.z0,o.z+e.z1);return m?{m,lay:e.lay,o}:null}).filter(Boolean)}

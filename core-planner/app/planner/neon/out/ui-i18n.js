@@ -35,6 +35,12 @@
     'step.6.short': { ko: '파사드', en: 'Facade' },
     'step.7.title': { ko: '내보내기', en: 'Export' },
     'step.7.short': { ko: '출력', en: 'Export' },
+    'step.8.title': { ko: '조경 · 외부', en: 'Landscape' },
+    'step.8.short': { ko: '조경', en: 'Land' },
+    'chip.tree': { ko: '나무', en: 'Trees' },
+    'chip.lamp': { ko: '가로등', en: 'Lamps' },
+    'chip.siteplan': { ko: '배치도', en: 'Site plan' },
+    'chip.guide': { ko: '지구단위', en: 'District' },
 
     /* ----- 0~7 단계 카드 칩 (W-A: 명령어는 툴바 이동, 필수 설정·뷰 바로가기만) ----- */
     'chip.default': { ko: '기본값', en: 'Default' },
