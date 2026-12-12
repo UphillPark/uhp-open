@@ -17,6 +17,8 @@ const LY={
   paving:     {mod:'00_Site::Paving_Deck',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[176,170,160]},
   context:    {mod:'00_Site::Context_Buildings',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[196,198,200],ctx:1},
   land_tree:  {mod:'00_Site::Landscape_Trees',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[86,128,72]},   /* D-734 조경 (land.js) */
+  land_leaf:  {mod:'00_Site::Landscape_Leaves',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[118,156,92]},
+  land_bloom: {mod:'00_Site::Landscape_Leaves_Blossom',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[232,178,196]},
   land_lamp:  {mod:'00_Site::Landscape_Lamps',ren:'M09_Site_Earth_Paving::Walls',pen:'P04_Elev_Fine',rgb:[70,74,80]},
   found:      {mod:'01_Structure::Foundation',ren:'M01_Concrete_Exposed::Walls',pen:'P01_Cut_Heavy',rgb:[168,168,164],str:1},
   lean:       {mod:'01_Structure::Foundation',ren:'M01_Concrete_Exposed::Walls',pen:'P02_Cut_Medium',rgb:[150,150,146],str:1},
@@ -60,7 +62,7 @@ const DIM={resFin:110,pubFin:50,resSlab:210,pubSlab:300,bSlab:300,resCeil:150,pu
   contour:200,rail:1200,railT:50,roofTer:550,roofPit:450,gable:200,soil:900,lean:100,gravel:200,curb:300,rampT:300,door:2100,head:2200,sill:900,shaft:100};
 /* W-C2 (D-689 G2): 등급 = 레이어에서 (ENV 외피 · 단열 · 보이는 얇은 것 / STR 구조 / INT 내부), 그룹 밖 = 대지 · 맥락 (G6) */
 const GRP_GRADE=RES.GRADE;   /* W15-E0 (D-693 · DB2): 등급 열 = RES (ASM 등급과 같은 표) */
-const GRP_SITE={site_bnd:1,terrain:1,soil:1,paving:1,context:1,land_tree:1,land_lamp:1};
+const GRP_SITE={site_bnd:1,terrain:1,soil:1,paving:1,context:1,land_tree:1,land_leaf:1,land_bloom:1,land_lamp:1};
 /* ---------- 2D 도우미 ---------- */
 const V2=(x,y)=>({x,y}),sb=(a,b)=>({x:a.x-b.x,y:a.y-b.y}),ad=(a,b)=>({x:a.x+b.x,y:a.y+b.y}),ml=(a,k)=>({x:a.x*k,y:a.y*k}),cr=(a,b)=>a.x*b.y-a.y*b.x,dt=(a,b)=>a.x*b.x+a.y*b.y,ln=a=>Math.hypot(a.x,a.y);
 const area=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a.x*b.y-b.x*a.y}return s/2};

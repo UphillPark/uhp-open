@@ -8,7 +8,8 @@ const LAND_DEF = {
   street: { on: true, sp: 8000, off: 1500, species: 'broad', H: 8000, road: 10000, minSeg: 3000, end: 2000 },
   court: { on: true, n: 8, gap: 1500, species: 'mix', H: 6000, seed: 1 },
   lamp: { on: true, sp: 25000, off: 500, H: 8000, L: 1500, d: 150, arm: 'pipe', stag: true },
-  depth3d: 4
+  depth3d: 4,
+  clr: 500   /* 수관 ↔ 건물 바깥선 (돌출 포함) 여유 (MEETING-2026-12-12-GROUND T-1 · T-2, ai) */
 };
 /* 종 = 성격 (각도 · 비율 · 가지 수 · 위로 쏠림 · 수관 반경 / 높이) */
 const LAND_SP = {
@@ -24,6 +25,7 @@ function landP() {
   const L = doc.P.land;
   ['street', 'court', 'lamp'].forEach(k => { L[k] = Object.assign({}, LAND_DEF[k], L[k] || {}); });
   if (L.depth3d == null) L.depth3d = LAND_DEF.depth3d;
+  if (L.clr == null) L.clr = LAND_DEF.clr;
   return L;
 }
 function landKey() {
@@ -33,6 +35,7 @@ function landKey() {
 function landRng(seed) { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function landSegD(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); const x = a.x + dx * t - p.x, y = a.y + dy * t - p.y; return Math.sqrt(x * x + y * y); }
 function landPolyD(p, P) { let d = Infinity; for (let i = 0; i < P.length; i++)d = Math.min(d, landSegD(p, P[i], P[(i + 1) % P.length])); return d; }
+function landFO() { try { return typeof faceOut === 'function' ? (+faceOut() || 0) : 0; } catch (e) { return 0; } }
 function landGL(p) { try { return typeof glAt === 'function' ? glAt(p) : 0; } catch (e) { return 0; } }
 
 /* 최소 외접원 (Welzl 반복형, 기대 O(n)) */
@@ -80,7 +83,8 @@ function landTree(spKey, H, depth, seed) {
   /* 줄기 끝 = 원점 위 (XY 중심 이동 뒤 첫 가지 시작점을 줄기 끝에 맞춤) */
   const off = T([0, 0, trunk]); out.forEach(s => { if (s.lv > 0) { s.a = [s.a[0] - off[0], s.a[1] - off[1], s.a[2]]; s.b = [s.b[0] - off[0], s.b[1] - off[1], s.b[2]]; } });
   const r2 = landMEC(out.flatMap(s => [s.a, s.b]).map(p => ({ x: p[0], y: p[1] })));
-  return { segs: out, R: r2.r || R, c: { x: r2.x, y: r2.y }, Rt: R, H, n: out.length, depth };
+  const tipPts = out.filter(s => s.lv === depth).map(s => s.b);
+  return { segs: out, tips: tipPts, R: r2.r || R, c: { x: r2.x, y: r2.y }, Rt: R, H, n: out.length, depth };
 }
 
 /* 도로 선분 → 대지 쪽 점 (간격 sp · 도로선에서 off · 대지 쪽 법선) */
@@ -107,10 +111,10 @@ function landRoadPts(sp, off, maxD, minSeg, endGap, shift) {
 }
 
 /* 중정: 무작위 시드 → 서클 패킹 (자코비: 쌍마다 겹침 절반씩 밀어 합산 후 동시 이동) → 경계 밖은 안으로 */
-function landCourtPts(C, R, gap, n, seed) {
+function landCourtPts(C, R, gap, n, seed, clr) {
   const P = G && G.inner; if (!P || P.length < 3 || n <= 0) return { pts: [], drop: 0 };
   const rnd = landRng(seed * 7919 + 13), xs = P.map(p => p.x), ys = P.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const okIn = p => inPoly(p, P) && landPolyD(p, P) >= R * 0.6;
+  const okIn = p => inPoly(p, P) && landPolyD(p, P) >= R + (clr || 0);   /* T-1: 벽 (중정선 + 돌출)에서 수관 R + 여유 */
   const cx = xs.reduce((a, b) => a + b, 0) / xs.length, cy = ys.reduce((a, b) => a + b, 0) / ys.length;
   let pts = [];
   for (let t = 0; pts.length < n && t < n * 400; t++) { const p = { x: x0 + rnd() * (x1 - x0), y: y0 + rnd() * (y1 - y0) }; if (okIn(p)) pts.push(p); }
@@ -135,10 +139,19 @@ function landNow(force) {
   const P = landP(), trees = [], lamps = [], warn = [];
   const plant = (p, side, sp, H, seed) => { const t = landTree(sp, H, P.depth3d, seed); trees.push({ p, side, sp, H, R: t.R, c: { x: p.x + t.c.x, y: p.y + t.c.y }, z: landGL(p), g: t }); };
   if (P.street.on) {
-    const S = P.street; landRoadPts(S.sp, S.off, S.road, S.minSeg, S.end, 0).forEach((o, i) => plant(o.p, 'street', S.species === 'mix' ? LAND_MIX[i % LAND_MIX.length] : S.species, S.H, 101 + i));
+    const S = P.street, O = G.outer, fo = landFO(); let cut = 0, drop = 0;
+    landRoadPts(S.sp, S.off, S.road, S.minSeg, S.end, 0).forEach((o, i) => {
+      const sp = S.species === 'mix' ? LAND_MIX[i % LAND_MIX.length] : S.species, R0 = (LAND_SP[sp] || LAND_SP.broad).rx * S.H;
+      /* T-1 · T-3: 건물 바깥선 (+ 돌출)에서 수관 R + 여유. 모자라면 나무를 줄여 맞춤 (하한 0.6배), 그래도 안 되면 뺌 */
+      const room = O && O.length > 2 ? (inPoly(o.p, O) ? -1 : landPolyD(o.p, O) - fo - P.clr) : Infinity;
+      if (room >= R0) { plant(o.p, 'street', sp, S.H, 101 + i); return; }
+      if (room >= R0 * 0.6) { plant(o.p, 'street', sp, S.H * room / R0, 101 + i); cut++; return; }
+      drop++;
+    });
+    if (cut) warn.push(`가로수 ${cut}그루는 건물에 닿아 줄임`); if (drop) warn.push(`가로수 ${drop}그루는 건물과 너무 가까워 뺌`);
   }
   if (P.court.on) {
-    const C = P.court, R = (LAND_SP[C.species] || LAND_SP.broad).rx * C.H, res = landCourtPts(C, R, C.gap, C.n, C.seed);
+    const C = P.court, R = (C.species === 'mix' ? Math.max(...LAND_MIX.map(k => LAND_SP[k].rx)) : (LAND_SP[C.species] || LAND_SP.broad).rx) * C.H,   /* 섞기 = 가장 큰 수관으로 띄움 */ fo = landFO(), res = landCourtPts(C, R, C.gap, C.n, C.seed, P.clr + fo);
     res.pts.forEach((p, i) => plant(p, 'court', C.species === 'mix' ? LAND_MIX[i % LAND_MIX.length] : C.species, C.H, C.seed * 1000 + i));
     if (res.pts.length < C.n) warn.push(`중정 나무 ${C.n}그루 중 ${res.pts.length}그루만 들어감 (간격 ${(2 * R + C.gap) / 1000}m)`);
   }
@@ -154,20 +167,32 @@ function landNow(force) {
   return LAND;
 }
 
-/* 평면 (배치도): 나무 = 수관 외접원 점선 + 줄기 점, 가로등 = 기둥 원 + 팔 선 */
+/* 평면 (배치도): 종마다 다른 단선 기호 (건축 공모 도면풍 · 직접 그림), 가로등 = 기둥 원 + 팔 선 */
+function landSym(ctx, sp, c, r, seed, ink) {
+  const rnd = landRng(seed), a0 = rnd() * Math.PI * 2, P2 = (a, k) => [c.x + Math.cos(a) * r * k, c.y + Math.sin(a) * r * k];
+  ctx.strokeStyle = ink; ctx.lineWidth = 0.7; ctx.fillStyle = 'rgba(120,140,110,.08)';
+  ctx.beginPath();
+  if (sp === 'conifer') {   /* 톱니 별: 바깥 R · 안 0.72R 번갈아 14점 + 가는 가지 4 */
+    for (let i = 0; i <= 14; i++) { const p = P2(a0 + i * Math.PI / 7, i % 2 ? 0.72 : 1); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+    ctx.fill(); ctx.stroke(); ctx.beginPath(); for (let i = 0; i < 4; i++) { const p = P2(a0 + i * Math.PI / 2, 0.55); ctx.moveTo(c.x, c.y); ctx.lineTo(p[0], p[1]); } ctx.stroke();
+  } else if (sp === 'column') {   /* 겹원: 수관 R + 0.45R */
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(c.x, c.y, r * 0.45, 0, Math.PI * 2); ctx.stroke();
+  } else if (sp === 'blossom') {   /* 구름 테두리 (작은 호 9) + 꽃 점 */
+    const n = 9; for (let i = 0; i < n; i++) { const a = a0 + i * 2 * Math.PI / n, p = P2(a, 0.8); ctx.moveTo(p[0] + Math.cos(a - 1.6) * r * 0.3, p[1] + Math.sin(a - 1.6) * r * 0.3); ctx.arc(p[0], p[1], r * 0.3, a - 1.6, a + 1.6); }
+    ctx.fill(); ctx.stroke(); ctx.fillStyle = ink; for (let i = 0; i < 7; i++) { const p = P2(rnd() * Math.PI * 2, 0.2 + rnd() * 0.5); ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.6, r * 0.04), 0, Math.PI * 2); ctx.fill(); }
+  } else {   /* 활엽: 원 + 방사 가지 6 (끝 0.85R) */
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const a = a0 + i * Math.PI / 3 + (rnd() - 0.5) * 0.4, p = P2(a, 0.85), m = P2(a + 0.25, 0.5); ctx.moveTo(c.x, c.y); ctx.quadraticCurveTo(m[0], m[1], p[0], p[1]); } ctx.stroke();
+  }
+}
 function landDrawPlan(ctx, P, scale, col) {
   const L = LAND; if (!L) return;
-  ctx.save();
-  L.trees.forEach(t => {
-    const s = P(t.p), sc = P(t.c), r = t.R * scale; ctx.beginPath(); ctx.setLineDash([4, 3]); ctx.arc(sc.x, sc.y, r, 0, Math.PI * 2);
-    ctx.strokeStyle = t.side === 'street' ? 'rgba(21,128,61,.85)' : 'rgba(22,101,52,.85)'; ctx.lineWidth = 0.8; ctx.stroke();
-    ctx.fillStyle = 'rgba(34,197,94,.10)'; ctx.fill(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(1.2, 200 * scale), 0, Math.PI * 2); ctx.fillStyle = 'rgba(21,128,61,.9)'; ctx.fill();
-  });
+  ctx.save(); const ink = col || '#333';
+  L.trees.forEach((t, i) => { const sc = P(t.c), s = P(t.p); landSym(ctx, t.sp, sc, t.R * scale, 31 + i, ink); ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(1, 150 * scale), 0, Math.PI * 2); ctx.fillStyle = ink; ctx.fill(); });
   L.lamps.forEach(l => {
     const s = P(l.p), e = P({ x: l.p.x + l.dir.x * l.L, y: l.p.y + l.dir.y * l.L });
-    ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(1.5, l.d / 2 * scale), 0, Math.PI * 2); ctx.fillStyle = col || '#333'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.strokeStyle = col || '#333'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(1.5, l.d / 2 * scale), 0, Math.PI * 2); ctx.fillStyle = ink; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
     ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(1.5, 250 * scale), 0, Math.PI * 2); ctx.strokeStyle = 'rgba(234,179,8,.9)'; ctx.stroke();
   });
   ctx.restore();
@@ -184,12 +209,32 @@ function landTube(a, b, r, n, M, w) {
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; M.t.push(o + i, o + j, o + n + j, o + i, o + n + j, o + n + i); }
   for (let i = 1; i < n - 1; i++) { M.t.push(o, o + i + 1, o + i); M.t.push(o + n, o + n + i, o + n + i + 1); }
 }
+/* 잎 = 낮은 다면 타원구 (가로 8 · 세로 5) */
+function landBall(c, rx, ry, rz, M) {
+  const o = M.v.length / 3, nu = 8, nv = 5;
+  M.v.push(c[0], c[1], c[2] - rz); for (let j = 1; j < nv; j++) { const ph = -Math.PI / 2 + Math.PI * j / nv; for (let i = 0; i < nu; i++) { const th = 2 * Math.PI * i / nu; M.v.push(c[0] + rx * Math.cos(ph) * Math.cos(th), c[1] + ry * Math.cos(ph) * Math.sin(th), c[2] + rz * Math.sin(ph)); } } M.v.push(c[0], c[1], c[2] + rz);
+  const top = o + 1 + (nv - 1) * nu, id = (j, i) => o + 1 + j * nu + (i % nu);
+  for (let i = 0; i < nu; i++) M.t.push(o, id(0, i + 1), id(0, i));
+  for (let j = 0; j < nv - 2; j++) for (let i = 0; i < nu; i++) M.t.push(id(j, i), id(j, i + 1), id(j + 1, i + 1), id(j, i), id(j + 1, i + 1), id(j + 1, i));
+  for (let i = 0; i < nu; i++) M.t.push(top, id(nv - 2, i), id(nv - 2, i + 1));
+}
+/* 종마다 잎 덩어리: 활엽 = 큰 공 5–7 · 침엽 = 아래가 넓은 납작 공 4단 (원뿔 꼴) · 원주형 = 길쭉한 공 1 + 위 1 · 꽃나무 = 작은 공 여러 개 (분홍 층) */
+function landLeaves(t, base, M) {
+  const g = t.g, R = t.R, H = t.H, zt = (LAND_SP[t.sp] || LAND_SP.broad).trunk * H, cx = base[0] + (t.c.x - t.p.x), cy = base[1] + (t.c.y - t.p.y), rnd = landRng(7 + Math.round(t.p.x) % 997), tip = k => g.tips[Math.floor(rnd() * g.tips.length)] || [0, 0, H * 0.8];
+  if (t.sp === 'conifer') { const n = 4; for (let k = 0; k < n; k++) { const f = 1 - k / n, z = base[2] + zt + (H - zt) * (k + 0.5) / n; landBall([base[0], base[1], z], R * f, R * f, (H - zt) / n * 0.75, M); } return; }
+  if (t.sp === 'column') { landBall([cx, cy, base[2] + zt + (H - zt) * 0.45], R, R, (H - zt) * 0.5, M); landBall([cx, cy, base[2] + H - (H - zt) * 0.12], R * 0.55, R * 0.55, (H - zt) * 0.16, M); return; }
+  const n = t.sp === 'blossom' ? 11 : 6, r = t.sp === 'blossom' ? R * 0.3 : R * 0.42;
+  landBall([cx, cy, base[2] + zt + (H - zt) * 0.6], R * 0.62, R * 0.62, (H - zt) * 0.32, M);
+  for (let k = 0; k < n; k++) { const p = tip(k); landBall([base[0] + p[0] * 0.85, base[1] + p[1] * 0.85, base[2] + Math.min(p[2], H - r * 0.7)], r, r, r * 0.8, M); }
+}
 function landObjs() {
   const L = LAND; if (!L) return [];
   const out = [];
   L.trees.forEach((t, i) => {
     const M = { v: [], t: [] }, base = [t.p.x, t.p.y, t.z];
     t.g.segs.forEach(s => { const r = Math.max(15, 180 * Math.pow(0.62, s.lv)) * t.H / 8000; landTube([base[0] + s.a[0], base[1] + s.a[1], base[2] + s.a[2]], [base[0] + s.b[0], base[1] + s.b[1], base[2] + s.b[2]], r, s.lv < 2 ? 6 : 4, M); });
+    const Lf = { v: [], t: [] }; landLeaves(t, base, Lf);
+    out.push({ t: 'mesh', lay: t.sp === 'blossom' ? 'land_bloom' : 'land_leaf', name: `잎 ${i + 1} · ${(LAND_SP[t.sp] || {}).ko || t.sp}`, v: Lf.v, f: Lf.t, g: 'land:tree:' + i, misc: 1 });
     out.push({ t: 'mesh', lay: 'land_tree', name: `${t.side === 'street' ? '가로수' : '중정 나무'} ${i + 1} · ${(LAND_SP[t.sp] || {}).ko || t.sp} · H${(t.H / 1000).toFixed(1)}m R${(t.R / 1000).toFixed(1)}m`, v: M.v, f: M.t, g: 'land:tree:' + i, misc: 1 });
   });
   L.lamps.forEach((l, i) => {
