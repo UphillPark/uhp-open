@@ -279,14 +279,15 @@ function sheet(o) {
   if (!o.paper) o.paper = o.mode === 'each' ? 'A3' : 'A1';
   const M = model(o), VS = views(M);
   let V; if (o.mode === 'each') { V = VS[Math.max(0, Math.min(VS.length - 1, o.view | 0))]; o.title = o.title || V.id + ' ' + V.name; o.no = o.no || 'A-51' + ((o.view | 0) + 1); }
-  else { V = { id: 'S-01', name: '외벽 전체 단면', x: VS[0].x, zones: [].concat(...VS.map(v => v.zones)) }; o.title = o.title || '외벽 전체 단면 (파라펫 → 기초)'; o.no = o.no || 'A-510'; }
+  else { const pick = VS.filter((v, i) => !Array.isArray(o.use) || !o.use.some(Boolean) || o.use[i]);   /* D-728 구간 선택 (o.use = 다섯 칸 true/false, 없거나 모두 꺼짐 = 전부) */
+    V = { id: 'S-01', name: '외벽 전체 단면', x: VS[0].x, zones: [].concat(...pick.map(v => v.zones)) }; o.title = o.title || '외벽 전체 단면 (파라펫 → 기초)'; o.no = o.no || 'A-510'; }
   const k = o.mode === 'each' ? 1.5 : (o.capK || 1.4), Mg = o.margin >= 0 && o.margin !== null && o.margin !== undefined ? +o.margin : ((PAPER[o.paper] || PAPER.A1)[0] >= 841 ? 12 : 10), headH = 46, botH = 18;   /* D-728 도곽 여백 o.margin (mm) · 아래 18 = 이름 · 스케일 바 */
   const build = orient => { let [W, H] = PAPER[o.paper] || PAPER.A1; if (orient === 'P') [W, H] = [H, W]; const ix = Mg, iy = Mg, iw = W - 2 * Mg, ih = H - 2 * Mg;
     FT = {}; Object.keys(FT0).forEach(q => FT[q] = FT0[q] * k); const r = drawView(M, V, { x: ix + 4, y: iy + headH, w: iw - 8, h: ih - headH - botH - 4 }, 'v', o.scale || null); FT = Object.assign({}, FT0);
     return { W, H, ix, iy, iw, ih, r, orient }; };
   let B; if (o.orient === 'P' || o.orient === 'L') B = build(o.orient); else { const p = build('P'), l = build('L'); B = l.r.s < p.r.s ? l : p; }
   o.orient = B.orient;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B.W} ${B.H}" width="${B.W}mm" height="${B.H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${B.r.defs}</defs><rect width="${B.W}" height="${B.H}" fill="#fff"/>${B.r.svg}<rect x="${B.ix}" y="${B.iy}" width="${B.iw}" height="${B.ih}" fill="none" stroke="#000" stroke-width="0.35"/>${headSVG(M, VS, V, B, Object.assign({}, o, { consW: o.mode === 'tall' ? 1 : 0 }), B.r.s)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B.W} ${B.H}" width="${B.W}mm" height="${B.H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${B.r.defs}</defs><rect width="${B.W}" height="${B.H}" fill="#fff"/>${B.r.svg}<rect x="${B.ix}" y="${B.iy}" width="${B.iw}" height="${B.ih}" fill="none" stroke="#000" stroke-width="0.35"/>${headSVG(M, VS, V, B, Object.assign({}, o, { consW: o.mode === 'tall' && o.cons !== false ? 1 : 0 }), B.r.s)}</svg>`;
 }
 /* 다섯 장 모두 (each) */
 function sheets(o) { return views(model(o)).map((v, i) => ({ id: v.id, name: v.name, svg: sheet(Object.assign({}, o, { mode: 'each', view: i })) })); }
