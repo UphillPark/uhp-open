@@ -624,7 +624,7 @@ function layerOn(n){if(n==='0')return true;const r=ltRow(n);if(!r)return outK()=
 function layerCode(n){const r=ltRow(n);if(!r)return outK()==='w'?'14.ana_etc':null;return r[2].includes(outK())?r[0]:null}
 /* 캔버스: 도면 모드에서는 DXF에서 꺼 두는 레이어 (off)도 그리지 않음 → 캔버스 = 라이노에서 처음 보이는 모습 */
 function canvasOn(n){if(!layerOn(n))return false;const k=outK();if(k!=='1'&&k!=='2')return true;const r=ltRow(n);return !(r&&r[4]&&r[4].off)}
-const xLayer=n=>{XL=n;XOFF=XR?!layerOn(n):!canvasOn(n)};   /* 내보낼 때는 꺼진 레이어도 (DXF에서 꺼진 채로) */
+const xLayer=n=>{XL=n;XOFF=(XR?!layerOn(n):!canvasOn(n))||fixHid(n)};   /* D-730: 고정 도면이 대신하는 레이어는 엔진 그림을 끔 */   /* 내보낼 때는 꺼진 레이어도 (DXF에서 꺼진 채로) */
 /* ---------- 대지 데이터 ---------- */
 const CTX={};
 for(const k in SITE){CTX[k]=SITE[k].map(o=>({c:o.c,p:o.p.map(toP)}))}
@@ -3297,7 +3297,7 @@ const HITK=()=>typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').m
   Object.defineProperty(c,'lineWidth',{configurable:true,get(){return dL.get.call(this)/LWK},set(v){dL.set.call(this,v*LWK)}});
   Object.defineProperty(c,'font',{configurable:true,get(){return dF.get.call(this)},set(v){dF.set.call(this,FWK===1?v:String(v).replace(/(\d+(?:\.\d+)?)px/,(m,n)=>(n*FWK).toFixed(1)+'px'))}})}catch(e){}})})();
 /* D-300: 출력 모드에서 빠지는 레이어는 캔버스에도 그리지 않음 (xLayer가 XOFF를 정함). 채움은 '이름 영역', 글자는 '이름 문자' 행을 봄 */
-const gOn=k=>XL==='0'||(XR?layerOn:canvasOn)(k?XL+' '+k:XL);
+const gOn=k=>XL==='0'||(!fixHid(XL)&&(XR?layerOn:canvasOn)(k?XL+' '+k:XL));
 function xGate(c){if(typeof CanvasRenderingContext2D==='undefined'||!c)return;   /* Web Worker (l2Init 가짜 DOM)에는 없음 */const P=CanvasRenderingContext2D.prototype;c.stroke=function(...a){if(XOFF)return;return P.stroke.apply(this,a)};c.fill=function(...a){if(!gOn('영역'))return;return P.fill.apply(this,a)};
   c.fillText=function(...a){if(!gOn('문자'))return;return P.fillText.apply(this,a)};c.strokeRect=function(...a){if(XOFF)return;return P.strokeRect.apply(this,a)};c.fillRect=function(...a){if(XOFF)return;return P.fillRect.apply(this,a)}}
 [ctx1,ctx2,ctx3,ctx4].forEach(xGate);
@@ -6104,7 +6104,7 @@ function drawPlan(){
     /* D-525 W1-1: 예각 자름 초록 빗금 · 라벨 끔 (클리핑 clipBevels는 그대로) */
   }
   const PUBV=PFLOOR!=null&&G&&G.closed&&PFLOOR<floorList(doc.P).base;   /* D-548 W4-2: 공공층 · 지하층은 기준층 주호 · 벽 · 방 · 문 · 가구를 부르지 않음 */
-  if(G&&G.closed&&!PUBV){try{drawUnits();drawWalls();drawWallCL();drawEnv();drawStruct();drawRooms();drawOpen();drawFurn();drawMan();drawEdx();drawRoomNet();drawSight();drawZoning();drawVoids();drawMassPlan()}catch(err){console.error(err);if(!window._drawErr){window._drawErr=1;log('화면 일부를 그리지 못했습니다: '+err.message,'err')}}}
+  if(G&&G.closed&&!PUBV){try{drawUnits();drawWalls();drawWallCL();drawEnv();drawStruct();drawRooms();drawOpen();drawFurn();drawMan();drawEdx();drawFix();drawRoomNet();drawSight();drawZoning();drawVoids();drawMassPlan()}catch(err){console.error(err);if(!window._drawErr){window._drawErr=1;log('화면 일부를 그리지 못했습니다: '+err.message,'err')}}}
   if(G&&G.closed){xLayer('P-그룹경계벽');if(vis('group')&&!PUBV)drawGroupLines();if(!PUBV&&!XR&&editOK())drawBwHud();xLayer('S-코어');if(vis('core'))doc.cores.forEach((c,k)=>{const gm=coreGeom(c);if(gm)drawCoreGeom(gm,{sel:sel&&sel.type==='core'&&sel.k===k})});
     try{drawS4dSpots()}catch(err){console.error(err)}if(ghost&&ghost.c){const gm=coreGeom(ghost.c);if(gm)drawCoreGeom(gm,{ghost:true,ok:ghost.ok})}}
   drawFloorOverlay();if(G&&G.closed){try{drawBalc();drawMassOptBadges()}catch(e){console.error(e)}try{drawW6Fac(PFLOOR)}catch(e){console.error(e)}}try{drawAccess()}catch(e){console.error(e)}try{drawS9b()}catch(e){console.error(e)}try{drawHatch();drawWetAbove()}catch(e){console.error(e)}
@@ -6193,7 +6193,7 @@ function offsetSite(dd){const P=sitePoly,n=P.length,sg=polyArea(P)>0?1:-1,D=type
   return P.map((_,j)=>{const si=S[(j-1+n)%n],so=S[j],di=D((j-1+n)%n),dj=D(j);return lineX(add(si.a,mul(si.nIn,di)),si.dir,add(so.a,mul(so.nIn,dj)),so.dir)||add(so.a,mul(so.nIn,dj))})}
 
 /* ---------- 변경 처리 ---------- */
-function changed(){setTimeout(()=>{const o=$('#outSel');if(o)o.value=outMode()},0);setTimeout(renderModes,0);setTimeout(renderVtabs,0);setTimeout(()=>{if(!$('#pane-rules').hidden)renderRules()},0);G=analyze();if(G.closed)syncEnts();G=analyze();if(!doc.cores)doc.cores=[];if(G.closed&&G.errors.length===0&&doc.cores.length)lastStats=restat();else if(!doc.cores.length)lastStats=null;relayout();layErrNote();if(sel&&sel.type==='core'&&!doc.cores[sel.k])sel=null;if(sel&&sel.type==='corner'&&!doc.cl.pts.includes(sel.p))sel=null;if(sel&&sel.type==='seg'&&!(G.segs[sel.i]))sel=null;if(sel&&sel.type==='ent'&&!doc.ents[sel.k])sel=null;
+function changed(){fixGuard();setTimeout(()=>{const o=$('#outSel');if(o)o.value=outMode()},0);setTimeout(renderModes,0);setTimeout(renderVtabs,0);setTimeout(()=>{if(!$('#pane-rules').hidden)renderRules()},0);G=analyze();if(G.closed)syncEnts();G=analyze();if(!doc.cores)doc.cores=[];if(G.closed&&G.errors.length===0&&doc.cores.length)lastStats=restat();else if(!doc.cores.length)lastStats=null;relayout();layErrNote();if(sel&&sel.type==='core'&&!doc.cores[sel.k])sel=null;if(sel&&sel.type==='corner'&&!doc.cl.pts.includes(sel.p))sel=null;if(sel&&sel.type==='seg'&&!(G.segs[sel.i]))sel=null;if(sel&&sel.type==='ent'&&!doc.ents[sel.k])sel=null;
   renderProps();save();draw()}
 
 /* ---------- 명령 ---------- */
@@ -6222,6 +6222,9 @@ function run(raw){
   if(/^(wk|win)(\s+\S+)?$/.test(t)){log('명령: '+t,'me');const a=t.split(/\s+/)[1];if(a){const k=WK_KINDS.find(([q,n])=>q===a||n===a);if(k)wkStart(k[0]);else log('모르는 창 · 문 종류입니다: '+a,'err')}else log('창 · 문 종류 (wk 종류): '+WK_KINDS.map(([k,n])=>`${n} (${k})`).join(' · ')+' — 예: wk slide','res');return}   /* D-388 ④b 창 · 문 카탈로그 */
   if(t===''){if(lastCmd){run(lastCmd)}return}
   if(/^edxgo\s+\d+$/.test(t)){log('명령: '+t,'me');edxGo(t.split(/\s+/)[1]);return}
+  if(/^fixgo\s+\d+$/.test(t)){log('명령: '+t,'me');fixGo(t.split(/\s+/)[1]);return}   /* D-730 고정 도면 */
+  if(/^fixlock\s+(recv|all|off)$/.test(t)){log('명령: '+t,'me');fixSetLock(t.split(/\s+/)[1]);return}
+  if(t==='fixclear'){log('명령: '+t,'me');fixClear();return}
   if(/^(rk|room)(\s+\S+)?$/.test(t)){log('명령: '+t,'me');const a=t.split(/\s+/)[1];if(a){const k=RK_KINDS.find(([q,n])=>q===a||n===a);if(k)rkStart(k[0]);else log('모르는 방 종류입니다: '+a,'err')}else log('방 종류 (rk 종류): '+RK_KINDS.map(([k,n])=>`${n} (${k})`).join(' · ')+' — 예: rk bed','res');return}   /* D-386 E5 방 카탈로그 */
   log('명령: '+t,'me');
   switch(t){
@@ -7990,11 +7993,11 @@ function saveNow(){const L=getSaves();const id='s'+Date.now().toString(36);const
   L.unshift({id,name:`저장 ${L.length+1}`,at:new Date().toISOString(),summary:u,ver:FILE_VER,calc:calcState(),doc:JSON.parse(snapDoc()),rooms:roomsSnap(),thumb:thumbSVG()});if(putSaves(L)){curSave=id;log(`현재 상태를 '저장 ${L.length}'(으)로 저장했습니다.`,'res');renderSaves()}}
 function loadSave(id){const it=getSaves().find(x=>x.id===id);if(!it)return;let m;try{m=migrateDoc({...it,doc:it.doc})}catch(e){log(`'${it.name}'을(를) 불러오지 못했습니다: ${e.message}`,'err');return}curSave=id;applyLoaded(m,`'${it.name}' 불러오기`);renderSaves()}   /* D-366: 단계 · 옵션 번호도 되살림, 옵션 목록 없이 다음 단계 계산 */
 function renderSaves(){const L=getSaves();const el=$('#pane-saves');
-  el.innerHTML=`<div class="grp"><h3>저장한 상태</h3><button class="btn" id="svNew">현재 상태 저장</button><p class="note">중심선, 파라미터, 출입구, 코어(현관 수정 포함)를 통째로 저장합니다. 썸네일을 누르면 그 상태로 바뀌고, 이름은 바로 고칠 수 있습니다. 이 브라우저에만 저장됩니다.</p></div>
+  el.innerHTML=fixPaneHTML()+`<div class="grp"><h3>저장한 상태</h3><button class="btn" id="svNew">현재 상태 저장</button><p class="note">중심선, 파라미터, 출입구, 코어(현관 수정 포함)를 통째로 저장합니다. 썸네일을 누르면 그 상태로 바뀌고, 이름은 바로 고칠 수 있습니다. 이 브라우저에만 저장됩니다.</p></div>
   ${L.length?L.map(it=>`<div class="savecard${curSave===it.id?' on':''}"><button class="th" data-load="${it.id}" aria-label="${it.name} 불러오기">${it.thumb||''}</button>
     <div><input data-name="${it.id}" value="${it.name.replace(/"/g,'&quot;')}" aria-label="저장 이름"><div class="meta">${new Date(it.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${it.summary||''}</div>
     <div class="acts"><button class="btn2" data-load="${it.id}">불러오기</button><button class="btn2" data-over="${it.id}">덮어쓰기</button><button class="btn2" data-del="${it.id}">${delArm===it.id?'정말 삭제':'삭제'}</button></div></div></div>`).join(''):'<p class="note">아직 저장한 상태가 없습니다. 위 버튼으로 지금 화면을 저장하세요.</p>'}`;
-  $('#svNew').onclick=saveNow;
+  $('#svNew').onclick=saveNow;fixPaneBind(el);
   el.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>loadSave(b.dataset.load));
   el.querySelectorAll('[data-name]').forEach(inp=>inp.onchange=()=>{const L2=getSaves();const it=L2.find(x=>x.id===inp.dataset.name);if(it){it.name=inp.value.trim()||it.name;putSaves(L2);log(`이름을 '${it.name}'(으)로 바꿨습니다.`,'res')}});
   el.querySelectorAll('[data-over]').forEach(b=>b.onclick=()=>{const L2=getSaves();const it=L2.find(x=>x.id===b.dataset.over);if(!it)return;it.doc=JSON.parse(snapDoc());it.ver=FILE_VER;it.calc=calcState();it.thumb=thumbSVG();it.at=new Date().toISOString();it.summary=UNITS?`코어 ${doc.cores.length} · ${UNITS.tot}세대`:`코어 ${doc.cores.length}`;if(putSaves(L2)){curSave=it.id;log(`'${it.name}'에 현재 상태를 덮어썼습니다.`,'res');renderSaves()}});
@@ -8052,7 +8055,7 @@ async function openFileObj(f){if(!f)return;try{const u8=new Uint8Array(await f.a
     if(zip&&!/\.json$/i.test(f.name)){const d=await unzipJson(u8,/\.dxf$/i,true).catch(()=>null);if(d){edxOpenBytes(d,f.name);return}}
     const txt=zip?await unzipJson(u8):new TextDecoder().decode(u8);
     if(/\.dxf$/i.test(f.name)||/^\s*0\s*\r?\n\s*SECTION/.test(txt.slice(0,40))){edxOpenBytes(u8,f.name);return}
-    applyLoaded(migrateDoc(JSON.parse(txt)),`'${f.name}' 열기`)}
+    applyLoaded(migrateDoc(JSON.parse(txt)),`'${f.name}' 열기`);fixAutoSave()}
   catch(e){console.error(e);log(`'${f.name}'을(를) 열지 못했습니다: ${e.message||e}. 이 위젯이 저장한 .json (ccp-1 · ccp-2)인지 확인하세요.`,'err')}}
 function openFile(){closePops();const i=$('#fileIn');i.value='';i.click()}
 /* ---------- 팝업 · 아이콘 카드 ---------- */
@@ -9432,6 +9435,45 @@ function drawEdx(){if(!EDX_ERR||!EDX_ERR.list.length||!UNITS)return;if(PFLOOR!=n
 /* ---------- W10-0 (D-613, SPEC-MODES §1 · §2-3, mine 2026-12-09): 5-모드 최상단 탭 (시작 · 설계 · 디테일 · 출력 · 발표).
    설계 = 옛 #app (W9 UI) 그대로 · 다른 모드에 있는 동안 설계 단축키는 막음 (입력칸 글쓰기는 그대로).
    portfolio/* (Gemini 전담)와는 getPortfolioApi() + 마운트 훅 3줄로만 잇는다 (읽기 전용, 모듈 내부 코드를 보지 않음). ---------- */
+/* ---------- D-730 고정 도면: 사용자가 보낸 LTAB 레이어 DXF (두께 있는 벽 윤곽)를 Claude가 fix/fixdxf.js로 넣고 저장 · 잠금 (mine 2026-12-12) ----------
+   doc.fix = {v, id, name, src, at, how, stages:[1..4], lock (받은 단계까지), all (전체 잠금), L:{LTAB 코드:[{p:[[x,y]…], c:닫힘}]}, T:[{code,p,t}], fixes:[{code,p,why}] (실수로 보고 고친 곳 = ai-draft), errs, meas, sig:[,s1,s2,s3,s4], snap}
+   그리기: 고정 도면에 든 레이어 (와 그 파생 레이어)는 엔진 그림을 끄고 고정 도면 선을 그 레이어에 그림 → 캔버스 · DXF · 층 평면 (.3dm 평면 곡선)이 모두 고정 도면. 기준층 위 주거층만 (공공층 · 지하 = 엔진).
+   잠금: changed()마다 잠근 단계의 doc 부분 (①중심선 · 코어 · 출입구 ②주호 geomKey · 경계벽 · 타입 ③손 편집 주호 ④층 덮어쓰기)이 봉인과 다르면 되돌림. 위젯은 도면을 분석하지 않는다 (fix/fixconv.js = Claude만). */
+var FIX_SUP=null,FIX_SK=null,FIX_DRAW=false;
+const FIX_STG=['','① 코어','② 주호','③ 칸막이','④ 가구'];
+const FIX_DER={'02.wal_str':['02.wal_all','02.wal_rc','02.wal_non','10.hat_pch'],'02.wal_cor':['02.wal_all','02.wal_rc','10.hat_pch'],'02.wal_nlb':['02.wal_all','02.wal_non'],'02.wal_ilb':['02.wal_all','02.wal_rc'],'03.win_gls':['03.win_fra','03.win_cut'],'04.dor_lea':['04.dor_swg','04.dor_cut']};
+function fixSup(){const F=doc&&doc.fix;if(!F||!F.L){FIX_SUP=null;FIX_SK=null;return null}const k=F.id+'|'+Object.keys(F.L).join(',');if(FIX_SK===k&&FIX_SUP)return FIX_SUP;const s=new Set();Object.keys(F.L).forEach(c=>{s.add(c);(FIX_DER[c]||[]).forEach(x=>s.add(x))});(F.T||[]).forEach(t=>s.add(t.code));FIX_SUP=s;FIX_SK=k;return s}
+function fixFloorOK(){if(PFLOOR==null)return true;try{return PFLOOR>=floorList(doc.P).base}catch(e){return true}}
+function fixHid(n){if(FIX_DRAW||typeof doc==='undefined'||!doc||!doc.fix)return false;const S=fixSup();if(!S)return false;const r=ltRow(n);return !!(r&&r[0]&&S.has(r[0])&&fixFloorOK())}
+function fixLv(){const F=doc&&doc.fix;return F?(F.all?4:(+F.lock||0)):0}
+function fixSig(lv){const a=[doc.cl,doc.cores.map(c=>[c.t,Math.round(c.s),!!c.mir,!!c.flip]),doc.ents,doc.P.d];if(lv>=2)a.push(geomKey(),doc.wallPin||null,doc.unitType||null);if(lv>=3)a.push(Object.keys(doc.manual||{}).sort().map(k=>[k,doc.manual[k].at]));if(lv>=4)a.push(doc.manualFl||null,doc.balcPin||null);return JSON.stringify(a)}
+function fixSeal(){const F=doc.fix;if(!F)return;F.sig=[null,1,2,3,4].map(l=>l?fixSig(l):null);F.snap=JSON.stringify({cl:doc.cl,cores:doc.cores,ents:doc.ents,P:doc.P,wallPin:doc.wallPin||null,unitType:doc.unitType||null,manual:doc.manual||null,manualFl:doc.manualFl||null,balcPin:doc.balcPin||null})}
+function fixGuard(){const F=doc&&doc.fix,lv=fixLv();if(!F||!lv||!F.sig||!F.snap)return false;if(fixSig(lv)===F.sig[lv])return false;
+  const s=JSON.parse(F.snap);Object.keys(s).forEach(k=>{if(s[k]===null)delete doc[k];else doc[k]=s[k]});
+  log(`고정 도면 잠금 중 (${F.all?'전체':FIX_STG[F.lock]+'까지'}) — 잠근 단계를 바꾸는 변경은 되돌렸습니다. 바꾸려면 저장 탭 → 고정 도면 → 잠금 풀기 (명령 fixlock off).`,'err');return true}
+function drawFix(){const F=doc.fix;if(!F||!F.L||!fixFloorOK())return;FIX_DRAW=true;ctx.save();try{
+    Object.keys(F.L).forEach(c=>{const r=LTAB.find(x=>x[0]===c);if(!r)return;xLayer(r[3][0]);if(XOFF)return;
+      ctx.strokeStyle=/^(02\.wal_cor|08\.)/.test(c)?col('--core'):/^02\.wal_(str|ilb)/.test(c)?col('--ink'):/^0[34]\./.test(c)?col('--accent'):col('--muted');ctx.lineWidth=/^02\.wal_(str|cor)/.test(c)?1.4:/^02\.wal_(ilb|nlb)/.test(c)?1.1:.8;ctx.setLineDash([]);
+      F.L[c].forEach(o=>{if(!o.p||o.p.length<2)return;path(o.p.map(q=>({x:q[0],y:q[1]})),!!o.c);ctx.stroke()})});
+    if(view.s>0.004||XR)(F.T||[]).forEach(t=>{const r=LTAB.find(x=>x[0]===t.code);if(!r)return;xLayer(r[3][0]);if(!XOFF)txt(t.t,{x:t.p[0],y:t.p[1]},{size:10,c:col('--ink')})});
+    if(!XR){FIX_DRAW=false;xLayer('A-고정도면 표시');if(!XOFF){(F.fixes||[]).forEach((f,i)=>{const s=w2s({x:f.p[0],y:f.p[1]});ctx.strokeStyle=col('--warn');ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.stroke()});
+      (F.errs||[]).forEach(f=>{const s=w2s({x:f.p[0],y:f.p[1]});ctx.strokeStyle=col('--err');ctx.lineWidth=1.5;ctx.strokeRect(s.x-5,s.y-5,10,10)})}}
+  }finally{FIX_DRAW=false;ctx.restore();xLayer('0')}}
+function fixAutoSave(){const F=doc.fix;if(!F||!F.id)return;const L=getSaves();if(L.some(x=>x.fid===F.id))return;const id='s'+Date.now().toString(36);
+  L.unshift({id,fid:F.id,name:F.name||'고정 도면',at:new Date().toISOString(),summary:`고정 도면 · ${F.all?'전체':FIX_STG[F.lock]+'까지'} 잠금 · 코어 ${doc.cores.length}`,ver:FILE_VER,calc:calcState(),doc:JSON.parse(snapDoc()),thumb:thumbSVG()});
+  if(putSaves(L)){curSave=id;renderSaves();log(`'${L[0].name}'을(를) 저장 탭 맨 위에 넣었습니다 (고정 도면, D-730).`,'res')}}
+function fixSetLock(m){const F=doc.fix;if(!F){log('고정 도면이 없습니다.','err');return}const mx=Math.max(0,...(F.stages||[0]));
+  mutate(m==='all'?'고정 도면 전체 잠금':m==='off'?'고정 도면 잠금 풀기':'고정 도면 받은 단계까지 잠금',()=>{F.all=m==='all';F.lock=m==='off'?0:mx;if(m==='all')doc.cores.forEach(c=>c.pin=true);fixSeal()});
+  log(m==='off'?'고정 도면 잠금을 풀었습니다. 도면은 그대로 보이고, 엔진 변수는 다시 바꿀 수 있습니다.':m==='all'?'전체 잠금: 모든 단계 변수 · 탐색을 멈췄습니다. 산출물은 고정 도면과 지금 상태에서만 만듭니다.':`${FIX_STG[mx]}까지 잠갔습니다. 그 뒤 단계는 엔진이 계산합니다.`,'res');renderSaves()}
+function fixClear(){if(!doc.fix){log('고정 도면이 없습니다.','err');return}mutate('고정 도면 지우기',()=>{delete doc.fix});log('고정 도면을 지웠습니다 (Ctrl+Z로 되돌림). 엔진 그림으로 돌아갑니다.','res');renderSaves()}
+function fixGo(n){const F=doc.fix;if(!F){log('고정 도면이 없습니다.','err');return}const A=[...(F.errs||[]).map(e=>({...e,lv:'err'})),...(F.fixes||[]).map(e=>({...e,lv:'fix'}))],e=A[+n-1];if(!e){log('그 번호가 없습니다.','err');return}view.cx=e.p[0];view.cy=e.p[1];view.s=Math.max(view.s,0.05);draw();log(`${n}: ${e.lv==='err'?'못 읽음':'고침 (ai-draft)'} · ${e.code} · ${e.why}`,e.lv==='err'?'err':'')}
+function fixPaneHTML(){const F=doc.fix;if(!F)return '';const h=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const m=F.meas||{};
+  const A=[...(F.errs||[]).map(e=>({...e,lv:'err'})),...(F.fixes||[]).map(e=>({...e,lv:'fix'}))];
+  return `<div class="grp"><h3>고정 도면 (D-730)</h3><p class="note">${h(F.src||F.name)} · Claude가 넣음 ${F.at?new Date(F.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}<br>받은 단계: ${(F.stages||[]).map(s=>FIX_STG[s]).join(' · ')||'—'}<br>잠금: <b>${F.all?'전체 (모든 단계 · 탐색 멈춤)':F.lock?FIX_STG[F.lock]+'까지 (뒤 단계는 엔진)':'풂'}</b></p>
+  <div class="acts"><button class="btn2" data-fixl="recv">받은 단계까지</button><button class="btn2" data-fixl="all">전체 잠금</button><button class="btn2" data-fixl="off">잠금 풀기</button></div>
+  <p class="note">실수로 보고 고친 곳 ${(F.fixes||[]).length} (ai-draft, 노란 원) · 못 읽은 곳 ${(F.errs||[]).length} (빨간 네모)${m.coreSame!=null?` · 코어 엔진과 같음 ${m.coreSame} / 다름 ${m.coreDiff}`:''}${m.unitOk!=null?` · 주호 엔진에 넣음 ${m.unitOk} (손 편집 ${m.unitChg}) / 윤곽 달라 측정만 ${m.unitBad}`:''}</p>
+  ${A.slice(0,10).map((e,i)=>`<div class="meta"><button class="btn2" data-fixgo="${i+1}">${i+1}</button> ${e.lv==='err'?'✗':'△'} ${h(e.why)}</div>`).join('')}${A.length>10?`<p class="note">… ${A.length-10}개 더 (명령 fixgo 번호)</p>`:''}</div>`}
+function fixPaneBind(el){el.querySelectorAll('[data-fixl]').forEach(b=>b.onclick=()=>fixSetLock(b.dataset.fixl));el.querySelectorAll('[data-fixgo]').forEach(b=>b.onclick=()=>fixGo(b.dataset.fixgo))}
 const APP_MODES=['start','design','detail','print','pres'],APP_MODE_ID={start:'modeStart',design:'modeDesign',detail:'modeDetail',print:'modePrint',pres:'modePres'};
 let APP_MODE='design',PRINT_TAB='sheets';const MODE_MOUNT={};
 /* 코어 목록 (SPEC-MODES §2-3 getCores 모양: {id, type, w, d, fh, stairW, stairL, evW, evD, ...}) — 코어 모양 상자에서 읽기만 */
