@@ -532,6 +532,7 @@ body{display:flex;flex-direction:column;margin:0}
 <script src="unitfill.js"></script>
 <script src="roofv2core.js"></script>
 <script src="roofflat.js"></script>
+<script src="roofdetail.js"></script>
 <script src="w15facade.js"></script>
 <script src="neon/out/block-geom.js"></script>
 <script src="neon/out/w8-data.js"></script>
@@ -4551,7 +4552,11 @@ function paraDetailSVG(ck){if(typeof ROOFFLAT==='undefined')return '';const C=RO
 /* 파라펫 카탈로그 표 (금속 3종) + 고른 것 단면 */
 function paraCatHTML(ck){if(typeof ROOFFLAT==='undefined')return '';const K=ROOFFLAT.PARA_CAT,P0=(M3P||[]),cut=P0.filter(x=>x.cut).length;
   return `<table class="kv">${Object.entries(K).map(([k,c])=>`<tr><td>${k===ck?'▶ ':''}${k}</td><td>${c.name} · ${c.t}t · 판 ≤ ${c.maxL} · 줄눈 ${c.gap} (${c.join}) · 물끊기 ${c.drip.leg}+${c.drip.kick} · 모서리 판 팔 ${c.corner} · 클립 @${c.clip}</td></tr>`).join('')}
-  <tr><td>판 나누기</td><td>최상층 파사드 줄눈에서 시작 · 끝, 자투리 ≥ ${K.ZINC.minCut}${P0.length?` · 3D 판 ${P0.length} (파사드 줄눈 아닌 자리에서 자름 ${cut})`:''}</td></tr></table>${paraDetailSVG(ck)}`}
+  <tr><td>판 나누기</td><td>최상층 파사드 줄눈에서 시작 · 끝, 자투리 ≥ ${K.ZINC.minCut}${P0.length?` · 3D 판 ${P0.length} (파사드 줄눈 아닌 자리에서 자름 ${cut})`:''}</td></tr></table>${roofDetailHTML(ck)}`}
+/* D-722 지붕 마감 상세 시트 (roofdetail.js, 1:10 인쇄 SVG): 외벽 겹 = wallP (통기 · 단열), 두겁 = 카탈로그 ck, 높이 = 평지붕 엔진 */
+function roofDetailSVG(ck){if(typeof ROOFDETAIL==='undefined'||typeof ROOFFLAT==='undefined')return '';const WP=(()=>{try{return wallP()}catch(e){return null}})();return ROOFDETAIL.svg({vent:WP&&WP.vent?WP.vent:40,ins:WP&&WP.ins?WP.ins:135,asm:ROOFFLAT.P.asm,pH:ROOFFLAT.paraH(doc.P.paraMod?'module':'detail'),cat:ROOFFLAT.PARA_CAT[ck]||ROOFFLAT.PARA_CAT.ZINC})}
+function roofDetailHTML(ck){const sv=roofDetailSVG(ck);if(!sv)return '';return `<div style="background:#fff;border-radius:4px;padding:4px">${sv.replace(/width="\d+mm" height="\d+mm"/,'width="100%"')}</div><button class="btn" onclick="roofDetailSave('${ck}')">상세 D-01 SVG 내려받기 (1:10)</button>`}
+function roofDetailSave(ck){const b=new Blob([roofDetailSVG(ck)],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='D-01_parapet_roof_1-10.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function w6HTML(){const RK=w6RoofKind();if(RK==='flat'){let R=null;try{R=roofPlanNow()}catch(e){}if(!R)return '';const S=R.sum,ck=(M3P&&M3P[0]&&M3P[0].cat)||'SSL';
   return `<div class="grp" id="w6Box"><h3>지붕 · 파라펫 (평지붕, D-720 · D-721)</h3><p class="note">모든 지붕 = 평지붕 + 금속 파라펫 + 계단실 옥탑 + 옥상 테라스입니다. 천창은 없습니다 (경사지붕 전용). 경사지붕은 속성 '경사지붕 (예전)'으로 켭니다.</p>
   <table class="kv">${R.inv.map(i=>`<tr><td>${i.ok?'✓':'✗'} ${i.id}</td><td>${i.det}</td></tr>`).join('')}<tr><td>테라스</td><td>${S.terrA.toFixed(0)}㎡ · 옥탑 ${S.towerA.toFixed(0)}㎡ (${S.tScope}) · 틈 덮개 ${S.gapCover||0}</td></tr></table>${paraCatHTML(ck)}</div>`}
