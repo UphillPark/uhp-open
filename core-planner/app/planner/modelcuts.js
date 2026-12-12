@@ -5,7 +5,7 @@
 'use strict';
 const SIZES = [1, 2, 3, 5, 10];
 const STOCK = { 우드락: [900, 600], 폼보드: [900, 600], 라이싱: [545, 394], 아크릴: [400, 300], 출력A3: [420, 297], 아이소핑크: [1800, 900] };   /* 판 가로 × 세로 mm (가게마다 다름) */
-const DEF = { N: 50, X: 18400, Y: 11900, slabT: 250, st: 150, ins: 210, part: 100, colW: 500, colSp: 6000, winR: 0.3, partF: 1.5, floors: null, base: 3 };
+const DEF = { N: 50, X: 18400, Y: 11900, slabT: 250, st: 150, ins: 210, part: 100, colW: 500, colSp: 6000, winR: 0.3, partF: 1.5, roof: false, floors: null, base: 3 };
 const best = (() => { const b = { 0: { n: 0, c: [0, 0, 0, 0, 0] } }; for (let t = 1; t <= 80; t++) { let c = null; SIZES.forEach((s, k) => { if (t - s >= 0 && b[t - s]) { const q = b[t - s].c.slice(); q[k]++; const n = b[t - s].n + 1; if (!c || n < c.n || (n === c.n && q[4] + q[3] > c.c[4] + c.c[3])) c = { n, c: q }; } }); b[t] = c; } return b; })();
 const combo = c => [4, 3, 2, 1, 0].filter(k => c[k]).map(k => SIZES[k] + 'T' + (c[k] > 1 ? '×' + c[k] : '')).join(' + ');
 function compute(o) {
@@ -18,7 +18,7 @@ function compute(o) {
   add('가로 박스 앞 · 뒷면', '폼보드', T5, X, zS - T5, 2);
   add('가로 박스 양끝면 (흙 단면 출력 부착)', '폼보드', T5, Y - 2 * T5, zS - T5, 2);
   add('슬라브 2F (평면대로 오림)', '폼보드', T5, X, Y, 1, '바운딩 면적');
-  add('슬라브 3F', '폼보드', T5, X, Y, 1); add('지붕 슬라브', '폼보드', T5, X, Y, 1);
+  add('슬라브 3F', '폼보드', T5, X, Y, 1); if (o.roof) add('지붕 슬라브', '폼보드', T5, X, Y, 1);   /* 기본 = 안 만듦 (mine 2026-12-12: 3F 평면 벽을 보여 줌) */
   const nCol = 2 * (Math.floor(X / o.colSp) + 1);
   add('1F 외벽 (구조)', '우드락', o.st, Lx, f1.H - sl, 1); add('1F 기둥 (' + o.colW + ' 각)', '우드락', o.colW, o.colW, f1.H - sl, nCol, '띠로 자름');
   add('2F 외벽 (구조)', '우드락', o.st, Lx, f2.H - sl, 1); add('2F 기둥', '우드락', o.colW, o.colW, f2.H - sl, nCol);
