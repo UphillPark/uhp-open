@@ -175,7 +175,7 @@ function model(o) {
 
 /* ---------- 다섯 상세 (모델 구간) ---------- */
 function views(M) { const w = M.wins[Math.min(1, M.wins.length - 1)], f = w.f, nx = M.FL.find(x => x.no === f.no + 1), SLn = (nx ? nx.z : M.zR + M.fin) - M.fin, SL = f.z - M.fin, w0 = M.wins[0], pf = M.pub[M.pub.length - 1];
-  const x = [-1100, 1500], gl = 450;   /* D-726 창은 가운데를 잘라 냄 (머리 · 창대 각각 유리 450만) */
+  const x = [-1100, 1500], gl = 300;   /* D-726 창은 가운데를 잘라 냄 (머리 · 창대 각각 유리 450만) */
   const z3t = (w0 ? w0.s : M.SLT + 700) + 250, z3b = M.bB - 900;
   return [
     { id: 'D-01', name: '파라펫 · 평지붕', x, zones: [[M.zR - 450, M.zTop + 200]] },
@@ -186,20 +186,20 @@ function views(M) { const w = M.wins[Math.min(1, M.wins.length - 1)], f = w.f, n
   ]; }
 
 /* ---------- 그리기 ---------- */
-const PAT = `<pattern id="hC" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.2" r="0.28" fill="#999"/><circle cx="4" cy="3.6" r="0.2" fill="#999"/><path d="M2.6 0.6 l0.7 1 h-1.4z M0.8 3.6 l0.6 0.9 h-1.2z M4.6 4.9 l0.6 0.8 h-1.2z" fill="none" stroke="#999" stroke-width="0.09"/></pattern>
-<pattern id="hM" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx="0.4" cy="0.4" r="0.14" fill="#999"/><circle cx="1.2" cy="1.1" r="0.14" fill="#999"/></pattern>
-<pattern id="hX" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 2.4 L2.4 0 M0 0 L2.4 2.4" stroke="#999" stroke-width="0.1"/></pattern>
-<pattern id="hW" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0 C2.7 0,2.7 1.5,1.5 1.5 S0.3 3,3 3" fill="none" stroke="#999" stroke-width="0.09"/></pattern>
-<pattern id="hW2" width="2" height="1" patternUnits="userSpaceOnUse"><path d="M0 0.5 Q0.5 0 1 0.5 T2 0.5" fill="none" stroke="#999" stroke-width="0.1"/></pattern>
-<pattern id="hP" width="4" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 0.4 Q1 0 2 0.4 T4 0.4 M0 1.2 Q1 0.8 2 1.2 T4 1.2" fill="none" stroke="#999" stroke-width="0.08"/></pattern>
-<pattern id="hE" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0 M-1 1 L1 -1 M4 6 L6 4" stroke="#999" stroke-width="0.09"/><circle cx="1.5" cy="1.5" r="0.25" fill="#999"/></pattern>
-<pattern id="hS" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.6" fill="#ececec"/><path d="M0 1.6 L1.6 0" stroke="#999" stroke-width="0.09"/></pattern><pattern id="hF" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.5" fill="none" stroke="#999" stroke-width="0.06"/></pattern><pattern id="hE2" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#999" stroke-width="0.09"/><path d="M0 3 L3 0 M3 6 L6 3" stroke="#999" stroke-width="0.06"/></pattern><pattern id="hG" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="0.8" cy="0.8" r="0.55" fill="none" stroke="#999" stroke-width="0.1"/><circle cx="2" cy="1.9" r="0.4" fill="none" stroke="#999" stroke-width="0.1"/></pattern>`;
+const PAT = `<pattern id="hC" width="2.2" height="2.2" patternUnits="userSpaceOnUse"><path d="M0 2.2 L2.2 0 M-0.55 0.55 L0.55 -0.55 M1.65 2.75 L2.75 1.65" stroke="#4d4d4d" stroke-width="0.13"/><circle cx="0.5" cy="0.5" r="0.16" fill="#4d4d4d"/><circle cx="1.6" cy="1.5" r="0.12" fill="#4d4d4d"/></pattern>
+<pattern id="hM" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx="0.4" cy="0.4" r="0.14" fill="#4d4d4d"/><circle cx="1.2" cy="1.1" r="0.14" fill="#4d4d4d"/></pattern>
+<pattern id="hX" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 2.4 L2.4 0 M0 0 L2.4 2.4" stroke="#4d4d4d" stroke-width="0.14"/></pattern>
+<pattern id="hW" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0 C2.7 0,2.7 1.5,1.5 1.5 S0.3 3,3 3" fill="none" stroke="#4d4d4d" stroke-width="0.13"/></pattern>
+<pattern id="hW2" width="2" height="1" patternUnits="userSpaceOnUse"><path d="M0 0.5 Q0.5 0 1 0.5 T2 0.5" fill="none" stroke="#4d4d4d" stroke-width="0.14"/></pattern>
+<pattern id="hP" width="4" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 0.4 Q1 0 2 0.4 T4 0.4 M0 1.2 Q1 0.8 2 1.2 T4 1.2" fill="none" stroke="#4d4d4d" stroke-width="0.12"/></pattern>
+<pattern id="hE" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0 M-1 1 L1 -1 M4 6 L6 4" stroke="#4d4d4d" stroke-width="0.13"/><circle cx="1.5" cy="1.5" r="0.25" fill="#4d4d4d"/></pattern>
+<pattern id="hS" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.6" fill="#ececec"/><path d="M0 1.6 L1.6 0" stroke="#4d4d4d" stroke-width="0.13"/></pattern><pattern id="hF" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.5" fill="none" stroke="#4d4d4d" stroke-width="0.09"/></pattern><pattern id="hE2" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#4d4d4d" stroke-width="0.13"/><path d="M0 3 L3 0 M3 6 L6 3" stroke="#4d4d4d" stroke-width="0.09"/></pattern><pattern id="hG" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="0.8" cy="0.8" r="0.55" fill="none" stroke="#4d4d4d" stroke-width="0.14"/><circle cx="2" cy="1.9" r="0.4" fill="none" stroke="#4d4d4d" stroke-width="0.14"/></pattern>`;
 const fillOf = f => !f ? 'none' : /^h/.test(f) ? `url(#${f})` : f, swOf = s => s === 0 ? 0 : LW[s] || LW.view, f2 = p => p[0].toFixed(2) + ',' + p[1].toFixed(2);
 
 const tw = (t, sz) => { let w = 0; for (const ch of String(t)) w += /[ㄱ-힝]/.test(ch) ? 0.92 : /[ .,·()]/.test(ch) ? 0.3 : 0.56; return w * sz; };   /* 글 폭 어림 (mm) */
 /* D-725: 같은 재료 (해치 + 절단선) 조각은 한 윤곽으로 — 무리마다 굵은 선 먼저 · 흰 바탕 · 해치 → 안쪽 이음선이 덮이고 바깥선만 남음. 절단은 기호 없이 빈 틈 (≤ 10mm). 지시선 = 가장 짧게 · 끝 열린 동그라미 · 글에 닿으면 끝 */
 function drawView(M, V, cell, uid, fixS) {
-  const gapP = 12, titleH = 2, lh = FT.item * 1.3, hOf = t => FT.title + 1.4 + t.items.length * lh + 2.2;
+  const gapP = 5, titleH = 2, lh = FT.item * 1.3, hOf = t => FT.title + 1.4 + t.items.length * lh + 2.2;
   const inV = t => t.x >= V.x[0] && t.x <= V.x[1] && V.zones.some(z => t.z >= z[0] && t.z <= z[1]), colOf = side => Math.max(20, ...M.T.filter(t => t.side === side && inV(t)).map(t => Math.max(tw(t.title, FT.title), ...t.items.map(i => tw(i, FT.item))))) + 4;
   const cL = colOf('L'), cR = colOf('R'), laneW = 10, lvW = 0;
   const availW = cell.w - cL - cR - 2 * laneW - lvW, availH = cell.h - titleH - 2, mw = V.x[1] - V.x[0], mh = V.zones.reduce((a, z) => a + z[1] - z[0], 0), nG = V.zones.length - 1;
