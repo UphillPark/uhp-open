@@ -8,7 +8,7 @@
 (function (root) {
 'use strict';
 const PAPER = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], A4: [297, 210] };
-const LW = { cut: 0.5, view: 0.25, thin: 0.13, hair: 0.08, lead: 0.18, frame: 0.7 }, FT0 = { title: 2.6, item: 2.0, view: 4.0, small: 1.8 }; let FT = Object.assign({}, FT0);   /* D-725 글 크기 = FT0 × 시트 배율 (tall 1.75 · each 1.5) */
+const LW = { cut: 0.5, view: 0.25, thin: 0.13, hair: 0.08, lead: 0.18, frame: 0.7 }, FT0 = { title: 2.9, item: 1.65, view: 4.0, small: 1.8 }; let FT = Object.assign({}, FT0);   /* D-725 글 크기 = FT0 × 시트 배율 (tall 1.75 · each 1.5) */
 const SCALES = [2, 5, 10, 15, 20, 25, 50];
 const ROOF = [
   { k: 'mortar', t: 60, n: '물매 몰탈', d: '30–90 (1/50)' },
@@ -199,7 +199,7 @@ const fillOf = f => !f ? 'none' : /^h/.test(f) ? `url(#${f})` : f, swOf = s => s
 const tw = (t, sz) => { let w = 0; for (const ch of String(t)) w += /[ㄱ-힝]/.test(ch) ? 0.92 : /[ .,·()]/.test(ch) ? 0.3 : 0.56; return w * sz; };   /* 글 폭 어림 (mm) */
 /* D-725: 같은 재료 (해치 + 절단선) 조각은 한 윤곽으로 — 무리마다 굵은 선 먼저 · 흰 바탕 · 해치 → 안쪽 이음선이 덮이고 바깥선만 남음. 절단은 기호 없이 빈 틈 (≤ 10mm). 지시선 = 가장 짧게 · 끝 열린 동그라미 · 글에 닿으면 끝 */
 function drawView(M, V, cell, uid, fixS) {
-  const gapP = 5, titleH = 2, lh = FT.item * 1.3, hOf = t => FT.title + 1.4 + t.items.length * lh + 2.2;
+  const gapP = 5, titleH = 2, lh = FT.item * 1.5, i0 = FT.title * 0.22 + FT.item * 0.78 + 1.2, hOf = t => FT.title * 0.8 + i0 + Math.max(0, t.items.length - 1) * lh + 5.2;   /* D-729 제목 ↔ 구분선 ↔ 세부 글 간격 넓힘 · 제목 크게 / 세부 작게 (제목 ÷ 세부 ≈ 1.75) */
   const inV = t => t.x >= V.x[0] && t.x <= V.x[1] && V.zones.some(z => t.z >= z[0] && t.z <= z[1]), colOf = side => Math.max(20, ...M.T.filter(t => t.side === side && inV(t)).map(t => Math.max(tw(t.title, FT.title), ...t.items.map(i => tw(i, FT.item))))) + 4;
   const cL = colOf('L'), cR = colOf('R'), laneW = 10, lvW = 0;
   const availW = cell.w - cL - cR - 2 * laneW - lvW, availH = cell.h - titleH - 2, mw = V.x[1] - V.x[0], mh = V.zones.reduce((a, z) => a + z[1] - z[0], 0), nG = V.zones.length - 1;
@@ -230,9 +230,9 @@ function drawView(M, V, cell, uid, fixS) {
     { const hs = L.map(o => hOf(o.t)), cum = []; let acc = 0; hs.forEach((h, i) => { cum[i] = acc; acc += h; }); const bl = []; L.forEach((o, i) => { bl.push({ v: o.p[1] - 0.8 - cum[i], n: 1 }); while (bl.length > 1 && bl[bl.length - 2].v > bl[bl.length - 1].v) { const b = bl.pop(), a = bl.pop(); bl.push({ v: (a.v * a.n + b.v * b.n) / (a.n + b.n), n: a.n + b.n }); } });
       let i = 0; bl.forEach(b => { for (let q = 0; q < b.n; q++, i++) L[i].y = b.v + cum[i]; });
       let y = cell.y + titleH; L.forEach(o => { o.y = Math.max(y, o.y); y = o.y + hOf(o.t); }); }
-    const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const t = L[i].t, lim = i === L.length - 1 ? bot - 1.4 - t.items.length * lh : L[i + 1].y - hOf(t); if (L[i].y > lim) L[i].y = lim; }   /* 아래에서 위로 밀기: 앞 칸의 글 밑줄이 다음 칸 제목과 겹치지 않게 (D-727) */
-    L.forEach((o, n) => { const yT = o.y, yL = yT + 0.8, yA = o.p[1], xA = o.p[0], wT = tw(o.t.title, FT.title);
-      out += `<text x="${xT}" y="${yT}" font-size="${FT.title}" font-weight="700" text-anchor="${anc}">${o.t.title}</text>`; o.t.items.forEach((it, j) => { out += `<text x="${xT}" y="${yT + 1.4 + (j + 1) * lh}" font-size="${FT.item}" text-anchor="${anc}">${it}</text>`; });
+    const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const t = L[i].t, lim = i === L.length - 1 ? bot - i0 - Math.max(0, t.items.length - 1) * lh : L[i + 1].y - hOf(t); if (L[i].y > lim) L[i].y = lim; }   /* 아래에서 위로 밀기: 앞 칸의 글 밑줄이 다음 칸 제목과 겹치지 않게 (D-727) */
+    L.forEach((o, n) => { const yT = o.y, yL = yT + FT.title * 0.22 + 0.5, yA = o.p[1], xA = o.p[0], wT = tw(o.t.title, FT.title);
+      out += `<text x="${xT}" y="${yT}" font-size="${FT.title}" font-weight="700" text-anchor="${anc}">${o.t.title}</text>`; o.t.items.forEach((it, j) => { out += `<text x="${xT}" y="${yT + i0 + j * lh}" font-size="${FT.item}" text-anchor="${anc}">${it}</text>`; });
       out += `<line x1="${xT}" y1="${yL}" x2="${xT + sg * wT}" y2="${yL}" stroke="#000" stroke-width="${LW.lead}"/>`;   /* 제목 밑줄 = 지시선 시작 */
       const r = 0.9, xB = xA - sg * r; let pts; if (Math.abs(yL - yA) < 0.4) pts = [[xT, yL], [xB, yL]]; else { const xE = xT - sg * (1.5 + (n % 6) * 1.2); pts = [[xT, yL], [xE, yL], [xE, yA], [xB, yA]]; }
       out += `<polyline points="${pts.map(f2).join(' ')}" fill="none" stroke="#000" stroke-width="${LW.lead}"/><circle cx="${xA}" cy="${yA}" r="${r}" fill="#fff" stroke="#000" stroke-width="${LW.lead}"/>`; }); });
