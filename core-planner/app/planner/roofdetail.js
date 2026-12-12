@@ -1,98 +1,169 @@
-/* roofdetail.js — 파라펫 · 평지붕 마감 상세 시트 (D-722, ai-draft 치수 · 제조사 · 법규 대조 전). 위젯 · node 공용: window.ROOFDETAIL / module.exports.
-   한 장 SVG (1:10, viewBox = 실제 mm, width = mm/10 → 그대로 인쇄 · 패널에 넣음).
-   단면 (밖 → 안): 슬레이트 레인스크린 (패널 · 통기 · T 레일 · L 브라켓 + 열교 패드 · 앵커 · 미네랄울) · RC 벽 = RC 파라펫 (한 몸) · 지붕 = 외단열 보호형 (슬래브 → 물매 몰탈 → 시트방수 2겹 → XPS → 부직포 → 누름 콘크리트)
-   치켜올림 = 몰탈 캔트 45° · 시트 ≥ 300 · 누름바 + 실란트 · 금속 후레싱 · 내측 XPS 50 (열교 끊기) · 두겁 = 금속 (ROOFFLAT.PARA_CAT).
-   캡션 규칙 (한 시트 공통): 지시선 0.25mm 하나 · 끝 = 점 Ø1.2 · 어깨 수평 → 글 · 그룹 제목 (굵게 3.0mm) 아래 항목 (2.2mm) '재료 · 두께', 항목 순서 = 단면의 겹 순서 (위 → 아래 · 밖 → 안). */
+/* roofdetail.js — 외벽 상세 시트 (D-722 → D-723, ai-draft 치수 · 제조사 · 법규 대조 전). 위젯 · node 공용: window.ROOFDETAIL / module.exports.
+   한 모델 → 여러 뷰: 외벽 하나를 기초 ~ 두겁까지 실제 mm로 한 번 만들고 (model), 뷰는 그 모델을 z 구간으로 잘라 보여 줌.
+   → 전체 단면 S-01 (절단 구간 쌓기 + 절단선) · D-01 파라펫 · D-02 창 머리 · D-03 창대 · D-04 기단이 같은 수치를 씀 (수치 통일).
+   시트: 용지 A1 · A2 · A3 × 가로 · 세로, 테두리 (철 20 · 나머지 10) · 표제란 · 뷰 칸마다 축척 자동 (5 · 10 · 20 · 25 · 50 중 칸에 맞는 가장 큰 그림).
+   좌표: 모델 x = RC 바깥면 0 (밖 −, 안 +), z = 1F FL 0. 시트 = 용지 mm (선 굵기 · 글 크기 · 해치 간격은 축척과 무관하게 용지 mm로 같음).
+   캡션 (시트 공통): 왼쪽 칸 글 = 같은 x (왼쪽 맞춤), 오른쪽 칸 글 = 같은 x, 지시선 = 가로 · 세로만 (칸 끝 → 꺾는 길 → 세로 → 가로 → 점), 제목 2.6 굵게 + 밑줄 · 항목 2.0 '재료 두께' (겹 순서). */
 (function (root) {
 'use strict';
-const ROOF = [   /* 지붕 겹 (아래 → 위), 합 = ROOFFLAT.P.asm 350 (물매 몰탈은 평균) */
-  { k: 'mortar', t: 60, n: '물매 몰탈', d: '30–90 (1/50, 드레인 쪽 얇게)' },
+const PAPER = { A1: [841, 594], A2: [594, 420], A3: [420, 297] };
+const LW = { cut: 0.5, view: 0.25, thin: 0.13, lead: 0.18, frame: 0.7 }, FT = { title: 2.6, item: 2.0, view: 4.0, small: 1.8 };
+const SCALES = [5, 10, 20, 25, 50];
+const ROOF = [
+  { k: 'mortar', t: 60, n: '물매 몰탈', d: '30–90 (1/50)' },
   { k: 'membrane', t: 8, n: '개량 아스팔트 시트방수 2겹', d: '4 + 4 (프라이머 위)' },
-  { k: 'xps', t: 200, n: '압출법 보온판 XPS 1호', d: '200 (λ 0.027 → U ≈ 0.13 W/㎡K)' },
+  { k: 'xps', t: 200, n: '압출법 보온판 XPS 1호', d: '200 (U ≈ 0.13)' },
   { k: 'fabric', t: 2, n: '분리 부직포', d: '2' },
-  { k: 'conc', t: 80, n: '누름 콘크리트', d: '80 (와이어메시 #8 · 신축줄눈 @3,000)' }
+  { k: 'conc', t: 80, n: '누름 콘크리트', d: '80 (와이어메시 · 신축줄눈 @3,000)' }
 ];
-const RS = { panel: 10, gap: 8, rail: 40, brk: 600, anch: 80, pad: 5, modV: 600 };   /* 슬레이트 레인스크린 (ai-draft) */
+const FLOOR = [{ t: 30, n: '완충재 (EPS 차음)', d: '30' }, { t: 40, n: '경량 기포 콘크리트', d: '40' }, { t: 40, n: '마감 몰탈 + 바닥재', d: '40' }];
+const RS = { panel: 10, gap: 8, rail: 40, brk: 600, anch: 80, pad: 5, modV: 600 };
+const WIN = { depth: 100, xo: -110, frame: 80, glass: 44, sillOut: 40, drip: 30, slope: 5, board: 20 };
 
-function svg(o) {
-  o = Object.assign({ fin: 10, vent: 40, ins: 135, st: 200, asm: 350, pH: 1250, cat: null, slab: 200, title: 'D-01', scale: 10 }, o || {});
-  const C = o.cat || { name: '징크 두겁', t: 0.8, over: 40, drip: { leg: 50, kick: 15, off: 25 }, in: { leg: 80, kick: 10 }, slope: 0.05, gap: 10, join: '거멀접기 이음 + 받침판 150', clip: 600 };
-  const fin = RS.panel, vent = o.vent, ins = o.ins, st = o.st, xpsIn = 50, sub = 18, cop = 50;
-  /* x: RC 바깥면 0 · 밖 −, z: 슬래브 윗면 0 */
-  const xS = -(ins + vent + fin), xV = -(ins + vent), xI = -ins, xR = st, zTop = o.asm + o.pH, zRC = zTop - cop - sub, xIn = st + xpsIn, xCi = xIn + 30, zFall = zTop - Math.round((xCi - (xS - C.over)) * C.slope);
-  const VB = { x0: -1500, x1: 2350, z0: -1150, z1: zTop + 520 }, W = VB.x1 - VB.x0, H = VB.z1 - VB.z0, Y = z => -z;
-  let defs = '', g = '', cap = '';
-  const LW = { cut: 5, view: 2.5, thin: 1.5, lead: 2.5 }, F = { title: 30, item: 22, small: 18 };
-  const poly = (pts, f, s, sw, ex) => `<polygon points="${pts.map(p => p[0] + ',' + Y(p[1])).join(' ')}" fill="${f || 'none'}" stroke="${s || '#000'}" stroke-width="${sw == null ? LW.cut : sw}"${ex || ''}/>`;
-  const rect = (x0, z0, x1, z1, f, sw) => poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], f, '#000', sw);
-  const line = (pts, sw, s, ex) => `<polyline points="${pts.map(p => p[0] + ',' + Y(p[1])).join(' ')}" fill="none" stroke="${s || '#000'}" stroke-width="${sw || LW.view}"${ex || ''}/>`;
-  const txt = (x, z, t, sz, a, w) => `<text x="${x}" y="${Y(z)}" font-size="${sz}" text-anchor="${a || 'start'}"${w ? ' font-weight="700"' : ''} fill="#000">${t}</text>`;
-  /* 해치 (재료 표준 ai-draft): 콘크리트 = 점 + 작은 삼각 · 몰탈 = 고운 점 · XPS = 45° 겹 사선 · 미네랄울 = 고리 물결 · 방수 = 흑백 체스판 (얇은 직사각형 반복) · 합판 = 결 · 슬레이트 = 짙은 면 */
-  defs += `<pattern id="hC" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="8" cy="10" r="2.2"/><circle cx="38" cy="22" r="1.6"/><circle cx="22" cy="44" r="2"/><circle cx="52" cy="50" r="1.4"/><path d="M30 6 l7 10 h-14z M10 30 l6 9 h-12z M46 36 l6 8 h-12z" fill="none" stroke="#000" stroke-width="1.4"/></pattern>`
-    + `<pattern id="hM" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.1"/><circle cx="12" cy="11" r="1.1"/></pattern>`
-    + `<pattern id="hX" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24 L24 0 M-6 6 L6 -6 M18 30 L30 18 M0 0 L24 24" stroke="#000" stroke-width="1.2"/></pattern>`
-    + `<pattern id="hW" width="${ins}" height="60" patternUnits="userSpaceOnUse"><path d="M0 0 C ${ins * 0.9} 0, ${ins * 0.9} 30, ${ins / 2} 30 S ${ins * 0.1} 60, ${ins} 60" fill="none" stroke="#000" stroke-width="1.4"/></pattern>`
-    + `<pattern id="hP" width="40" height="18" patternUnits="userSpaceOnUse"><path d="M0 4 Q10 0 20 4 T40 4 M0 12 Q10 8 20 12 T40 12" fill="none" stroke="#000" stroke-width="1"/></pattern>`;
-  /* 방수 체스판: 방수선 따라 길이 24 흑백 번갈음, 두께 = 2겹 8 → 그림은 16으로 키워 읽히게 (그림 두께 표기) */
-  const memb = (pts, th) => { let s = ''; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-t[1], t[0]], m = Math.max(1, Math.round(L / 24));
-      for (let j = 0; j < m; j++) { const p0 = [a[0] + t[0] * L * j / m, a[1] + t[1] * L * j / m], p1 = [a[0] + t[0] * L * (j + 1) / m, a[1] + t[1] * L * (j + 1) / m];
-        s += poly([p0, p1, [p1[0] + n[0] * th, p1[1] + n[1] * th], [p0[0] + n[0] * th, p0[1] + n[1] * th]], j % 2 ? '#fff' : '#000', '#000', 0.8); } } return s; };
-  /* ---- 구조체 ---- */
-  g += poly([[0, -1150], [xR, -1150], [xR, -o.slab], [VB.x1 - 450, -o.slab], [VB.x1 - 450, 0], [xR, 0], [xR, zRC], [0, zRC]], 'url(#hC)');   /* RC 벽 · 슬래브 · 파라펫 한 몸 */
-  g += line([[VB.x1 - 450, -o.slab - 40], [VB.x1 - 450, 40]], LW.thin, '#000', ' stroke-dasharray="20 10"');   /* 끊음선 */
-  /* ---- 지붕 겹 ---- */
-  const x1 = VB.x1 - 450, mz = x => 90 - (x - xR) / 50;   /* 몰탈 두께: 파라펫 쪽 90 → 1/50로 얇아짐 */
-  const cant = 60; g += poly([[xR, 0], [x1, 0], [x1, mz(x1)], [xR + cant, mz(xR + cant)], [xR, mz(xR) + cant]], 'url(#hM)', '#000', LW.thin);
-  const mTop = [[xR, zTop - 40], [xR, o.asm + 300], [xR, mz(xR) + cant], [xR + cant, mz(xR + cant)], [x1, mz(x1)]].map((p, i) => i === 0 ? p : p);
-  const mLine = [[xR, o.asm + 300], [xR, mz(xR) + cant], [xR + cant, mz(xR + cant)], [x1, mz(x1)]];
-  g += memb(mLine.map(p => [p[0] + (p[0] === xR ? 0 : 0), p[1]]), 16);
-  const zM = x => mz(x) + 16, zX = x => o.asm - 82; /* XPS 윗면은 수평 (누름 콘크리트 밑) */
-  g += poly([[xR + 16 + xpsIn, zM(xR + 16 + xpsIn + 40)], [x1, zM(x1)], [x1, o.asm - 82], [xR + 16 + xpsIn, o.asm - 82]], 'url(#hX)', '#000', LW.thin);   /* XPS 200 (평균) */
-  g += line([[xR + 16 + xpsIn, o.asm - 81], [x1, o.asm - 81]], 3, '#000', ' stroke-dasharray="6 6"');   /* 부직포 */
-  g += rect(xR + 16 + xpsIn, o.asm - 80, x1, o.asm, 'url(#hC)', LW.thin);   /* 누름 콘크리트 80 */
-  g += poly([[xR + 16, o.asm - 80], [xR + 16 + xpsIn - 10, o.asm - 80], [xR + 16 + xpsIn - 10, o.asm], [xR + 16, o.asm]], '#fff', '#000', LW.thin) + line([[xR + 16 + 8, o.asm - 70], [xR + 16 + xpsIn - 18, o.asm - 10]], LW.thin);   /* 신축줄눈 (파라펫 앞) */
-  /* ---- 파라펫 안쪽: 내측 XPS 50 (마감면 위 → 두겁 밑) · 누름바 · 금속 후레싱 ---- */
-  g += rect(xR + 16, o.asm, xIn + 16, zRC, 'url(#hX)', LW.thin);
-  g += rect(xR + 16, o.asm + 270, xR + 30, o.asm + 310, '#000', 0) + txt(0, 0, '', 1);   /* 누름바 */
-  g += line([[xIn + 16 + 2, zFall - cop - sub - 10], [xIn + 16 + 2, o.asm + 220], [xIn + 16 - 30, o.asm + 180]], 4);   /* 금속 후레싱 (두겁 안쪽 다리 밑으로 겹침) */
-  /* ---- 바깥: 미네랄울 · 레일 · 브라켓 · 앵커 · 슬레이트 ---- */
-  g += rect(xI, -1150, 0, zRC, 'url(#hW)', LW.thin);
-  const brZ = []; for (let z = zRC - 250; z > -1100; z -= RS.brk) brZ.push(z);
-  brZ.forEach(z => { g += rect(-RS.pad, z - 60, 0, z + 60, '#000', 0);   /* 열교 차단 패드 5 */
-    g += line([[-RS.pad, z + 50], [xV, z + 50]], 6) + line([[-RS.pad, z + 50], [-RS.pad, z - 60]], 6);   /* L 브라켓 */
-    g += line([[-RS.pad - 20, z], [st * 0.4, z]], 7) + line([[st * 0.4 - 20, z - 9], [st * 0.4, z], [st * 0.4 - 20, z + 9]], 2);   /* 앵커 M10 · 매입 80 */ });
-  g += rect(xV, -1150, xV + 6, zRC + 10, '#555', 1);   /* T 레일 (단면 웨브) */
-  /* 슬레이트 패널: 세로 600 모듈 · 오픈 줄눈 8 · 히든 클립. 줄눈은 두겁 밑에서 아래로 셈 → 슬래브 선에 특별한 줄눈 없음 (최상층과 한 층) */
-  const zPan = zTop - cop - C.drip.leg - 5; let zj = zPan; while (zj > -1150) { const z0 = Math.max(-1150, zj - RS.modV + RS.gap); g += rect(xS, z0, xV - 1, zj, '#3a3d40', 1.2); g += line([[xV - 1, zj - 30], [xV + 6, zj - 30]], 3); zj -= RS.modV; }
-  /* ---- 두겁 ---- */
-  g += rect(xS + 8, zRC, xIn + 16, zRC + sub, 'url(#hP)', LW.thin);
-  const d = C.drip, cx0 = xS - C.over, cx1 = xIn + 16 + 30;
-  g += line([[cx0 + d.kick, zTop - cop - d.leg - d.kick], [cx0, zTop - cop - d.leg], [cx0, zTop], [cx1, zFall], [cx1, zFall - cop - C.in.leg], [cx1 - C.in.kick, zFall - cop - C.in.leg - C.in.kick]], 5);
-  g += line([[cx0 + 30, zTop - 10], [cx1 - 20, zFall - 10]], LW.thin, '#000', ' stroke-dasharray="4 8"');   /* 고정 클립 자리 */
-  /* 물 떨어짐 화살표 */
-  g += line([[cx0 - 40, zTop - cop - d.leg - 40], [cx0 - 40, zTop - cop - d.leg - 160]], LW.thin) + line([[cx0 - 52, zTop - cop - d.leg - 140], [cx0 - 40, zTop - cop - d.leg - 160], [cx0 - 28, zTop - cop - d.leg - 140]], LW.thin);
-  /* ---- 치수선 ---- */
-  const dim = (x, za, zb, t) => line([[x, za], [x, zb]], LW.thin) + [za, zb].map(z => line([[x - 15, z - 15], [x + 15, z + 15]], 3)).join('') + `<text x="${x - 14}" y="${Y((za + zb) / 2)}" font-size="${F.small}" text-anchor="middle" transform="rotate(-90 ${x - 14} ${Y((za + zb) / 2)})">${t}</text>`;
-  g += dim(x1 + 60, o.asm, zTop, zTop - o.asm + ' (난간 ≥ 1,200)') + dim(x1 + 60, 0, o.asm, o.asm) + dim(x1 + 60, -o.slab, 0, o.slab);
-  g += line([[xS - 80, 0], [x1 + 120, 0]], LW.thin, '#000', ' stroke-dasharray="40 10 6 10"') + txt(x1 + 130, -8, 'SL ±0 (슬래브 윗면)', F.small);
-  g += line([[xR, o.asm], [x1 + 120, o.asm]], LW.thin, '#000', ' stroke-dasharray="40 10 6 10"') + txt(x1 + 130, o.asm - 8, 'FL +' + o.asm + ' (옥상 테라스 마감)', F.small);
-  /* ---- 캡션 (공통 규칙) ---- */
-  const callout = (side, top, title, items, tx, tz) => { const xT = side === 'R' ? VB.x1 - 880 : VB.x0 + 60, zT = top, lh = F.item * 1.45, sh = side === 'R' ? xT - 30 : xT + 640;
-    let s = txt(xT, zT, title, F.title, 'start', 1); items.forEach((it, i) => { s += txt(xT, zT - F.title * 0.6 - lh * (i + 1), it, F.item); });
-    const zL = zT + F.title * 0.3; s += line([[side === 'R' ? xT - 6 : xT + 600, zL], [sh, zL], [tx, tz]], LW.lead) + `<circle cx="${tx}" cy="${Y(tz)}" r="6" fill="#000"/>`; return s; };
-  const R = (a, b) => ROOF.slice().reverse().map(x => x.n + ' ' + x.d);
-  cap += callout('R', zTop + 380, '① 두겁 (' + C.name.split(' ')[0] + ')', [C.name + ' ' + C.t + 't', '물끊기 다리 ' + d.leg + ' + 꺾음 ' + d.kick + ' · 외장면 띄움 ' + d.off, '윗면 물매 ' + Math.round(C.slope * 100) + '% (지붕 쪽) · 안쪽 다리 ' + C.in.leg, '방부 합판 ' + sub + ' · 고정 클립 @' + C.clip, '이음 ' + C.gap + ' · ' + C.join], (cx0 + cx1) / 2, (zTop + zFall) / 2);
-  cap += callout('R', o.asm + 520, '② 지붕 (외단열 · 보호형)', R().concat(['RC 슬래브 ' + o.slab]), 1000, o.asm - 40);
-  cap += callout('R', -o.slab - 260, '③ 방수 치켜올림', ['몰탈 면처리 캔트 ' + cant + '×' + cant + ' (45°)', '시트방수 치켜올림 ≥ 300 (마감면 위)', '알루미늄 누름바 + 실란트', '금속 후레싱 0.8t (두겁 안쪽 다리 밑 겹침)', '내측 XPS ' + xpsIn + ' (파라펫 열교 끊기)'], xR + cant / 2, mz(xR) + cant / 2 + 8);
-  cap += callout('L', zTop + 300, '④ 외벽 (슬레이트 레인스크린)', ['천연 슬레이트 패널 ' + fin + ' · 세로 모듈 ' + RS.modV + ' · 오픈 줄눈 ' + RS.gap, '스테인리스 히든 클립 (패널당 4)', '통기층 ' + vent + ' · 알루미늄 T 레일 ' + RS.rail + '×' + vent, '알루미늄 L 브라켓 @' + RS.brk + ' · 열교 차단 패드 ' + RS.pad, '스테인리스 앵커 M10 (RC 매입 ' + RS.anch + ')', '미네랄울 ' + ins + ' (고정핀) · RC 벽 · 파라펫 ' + st], xS + fin / 2, zRC - 700);
-  cap += callout('L', -150, '⑤ 슬래브 선 (한 층)', ['외장 판 · 줄눈 · 겹을 슬래브 선에서 끊지 않고', '최상층 벽에서 두겁 밑까지 그대로 올림', '가로 줄눈 = 두겁 밑에서 아래로 ' + RS.modV + ' 간격'], xS + 3, -40);
-  /* ---- 제목 · 축척 막대 ---- */
-  const zB = VB.z0 + 110; cap += line([[VB.x0 + 60, zB + 70], [VB.x1 - 60, zB + 70]], LW.cut) + txt(VB.x0 + 60, zB, o.title + '  파라펫 · 평지붕 마감 상세', 40, 'start', 1) + txt(VB.x0 + 60, zB - 45, '치수 mm · ai-draft (제조사 표준 · 에너지 기준 · 법규 원문 대조 전)', F.small);
-  const sb0 = VB.x1 - 560; [0, 100, 200, 300, 400, 500].forEach((v, i) => { if (i < 5) cap += rect(sb0 + v, zB - 10, sb0 + v + 100, zB + 10, i % 2 ? '#fff' : '#000', 1.5); cap += txt(sb0 + v, zB - 40, v, F.small, 'middle'); });
-  cap += txt(VB.x1 - 60, zB + 20, '1 : ' + o.scale, 40, 'end', 1);
-  const wmm = Math.round(W / o.scale), hmm = Math.round(H / o.scale);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB.x0} ${Y(VB.z1)} ${W} ${H}" width="${wmm}mm" height="${hmm}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${defs}<clipPath id="cD"><rect x="${VB.x0}" y="${Y(zTop + 300)}" width="${W}" height="${zTop + 300 - (VB.z0 + 230)}"/></clipPath></defs><g stroke-linejoin="round" clip-path="url(#cD)">${g}</g>${line([[xS - 120, VB.z0 + 230], [xR + 120, VB.z0 + 230]], LW.thin, '#000', ' stroke-dasharray="20 10"')}${cap}</svg>`;
+/* ---------- 모델 ---------- */
+function model(o) {
+  o = Object.assign({ vent: 40, ins: 135, st: 200, asm: 350, pH: 1250, slab: 200, floors: null, base: 3, GL: -150, head: 2200, sill: 700, cat: null }, o || {});
+  const C = o.cat || { name: '징크 (티타늄 아연) 두겁', t: 0.8, over: 40, drip: { leg: 50, kick: 15, off: 25 }, in: { leg: 80, kick: 10 }, slope: 0.05, gap: 10, join: '거멀접기 이음 + 받침판 150', clip: 600 };
+  const FL = o.floors || [{ no: 1, z: 0, H: 4000 }, { no: 2, z: 4000, H: 4000 }, { no: 3, z: 8000, H: 3000 }, { no: 4, z: 11000, H: 3000 }];
+  const fin = FLOOR.reduce((a, x) => a + x.t, 0), st = o.st, ins = o.ins, vent = o.vent, xI = -ins, xV = -(ins + vent), xS = xV - RS.panel, top = FL[FL.length - 1];
+  const zR = top.z + top.H - fin, zTop = zR + o.asm + o.pH, cop = 50, sub = 18, zRC = zTop - cop - sub, xIn = st + 16 + 50, Zmin = o.GL - 1700, X1 = 1600, GL = o.GL;
+  const P = [], T = [], LV = [];
+  const poly = (pts, f, sw, dash) => P.push({ t: 'p', pts, f, sw, dash }), rect = (x0, z0, x1, z1, f, sw) => poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], f, sw), line = (pts, sw, dash) => P.push({ t: 'l', pts, sw, dash }), memb = (pts, th) => P.push({ t: 'm', pts, th });
+  const tag = (x, z, side, title, items, id) => T.push({ x, z, side, title, items, id });
+  const wins = FL.filter(f => f.no >= o.base).map(f => ({ f, s: f.z + o.sill, h: f.z + o.head }));
+  const inWin = z => wins.some(w => z > w.s - 150 && z < w.h + 150);
+  /* RC 벽 (창 구멍 빼고) */
+  let z0 = Zmin; wins.forEach(w => { rect(0, z0, st, w.s - WIN.board, 'hC', 'cut'); z0 = w.h; }); rect(0, z0, st, zRC, 'hC', 'cut');
+  /* 슬래브 · 바닥 겹 */
+  FL.forEach(f => { const SL = f.z - fin; rect(st, SL - o.slab, X1, SL, 'hC', 'cut'); let z = SL; FLOOR.forEach((L, i) => { rect(st + 10, z, X1, z + L.t, i === 0 ? 'hW2' : 'hM', 'thin'); z += L.t; }); line([[st + 5, SL], [st + 5, SL + fin]], 'thin');
+    LV.push({ z: f.z, t: f.no + 'F FL ' + (f.z >= 0 ? '+' : '') + f.z.toLocaleString() }); });
+  LV.push({ z: zR, t: 'RF SL +' + zR.toLocaleString() }, { z: zR + o.asm, t: '옥상 FL +' + (zR + o.asm).toLocaleString() }, { z: GL, t: 'GL ' + GL });
+  rect(st, zR - o.slab, X1, zR, 'hC', 'cut');
+  /* 지붕 겹 + 치켜올림 + 내측 XPS */
+  const mz = x => 90 - (x - st) / 50, cant = 60; poly([[st, zR], [X1, zR], [X1, zR + mz(X1)], [st + cant, zR + mz(st + cant)], [st, zR + mz(st) + cant]], 'hM', 'thin');
+  memb([[st, zR + o.asm + 300], [st, zR + mz(st) + cant], [st + cant, zR + mz(st + cant)], [X1, zR + mz(X1)]], 8);
+  poly([[st + 66, zR + mz(st + 66) + 8], [X1, zR + mz(X1) + 8], [X1, zR + o.asm - 82], [st + 66, zR + o.asm - 82]], 'hX', 'thin');
+  line([[st + 66, zR + o.asm - 81], [X1, zR + o.asm - 81]], 'thin', '1 1'); rect(st + 66, zR + o.asm - 80, X1, zR + o.asm, 'hC', 'thin');
+  rect(st + 16, zR + o.asm, xIn, zRC, 'hX', 'thin'); rect(st + 8, zR + o.asm + 270, st + 22, zR + o.asm + 310, '#000', 0);
+  const zFall = zTop - Math.round((xIn + 30 - (xS - C.over)) * C.slope);
+  line([[xIn + 2, zFall - cop - sub - 10], [xIn + 2, zR + o.asm + 220], [xIn - 30, zR + o.asm + 180]], 'view');
+  /* 두겁 */
+  rect(xS + 8, zRC, xIn, zRC + sub, 'hP', 'thin'); const d = C.drip, cx0 = xS - C.over, cx1 = xIn + 30;
+  line([[cx0 + d.kick, zTop - cop - d.leg - d.kick], [cx0, zTop - cop - d.leg], [cx0, zTop], [cx1, zFall], [cx1, zFall - cop - C.in.leg], [cx1 - C.in.kick, zFall - cop - C.in.leg - C.in.kick]], 'cut');
+  /* 바깥 단열 */
+  rect(-108, Zmin, -8, GL + 600, 'hX', 'thin'); memb([[-4, Zmin], [-4, GL + 300]], 8);
+  let zi = GL + 600; wins.forEach(w => { rect(xI, zi, 0, w.s - 10, 'hW', 'thin'); rect(xI, w.h - 40, WIN.xo, w.h + 20, 'hW', 'thin'); rect(WIN.xo + WIN.depth, w.h, 0, w.h + 20, 'hW', 'thin'); zi = w.h + 20; }); rect(xI, zi, 0, zRC, 'hW', 'thin');
+  /* 레일 · 브라켓 · 앵커 */
+  for (let z = zRC - 250; z > GL + 800; z -= RS.brk) { if (inWin(z)) continue; rect(-RS.pad, z - 60, 0, z + 60, '#000', 0); line([[-RS.pad, z + 50], [xV, z + 50]], 'cut'); line([[-RS.pad, z + 50], [-RS.pad, z - 60]], 'cut'); line([[-RS.pad - 20, z], [st * 0.4, z]], 'cut'); }
+  { let z = GL + 750; const segs = []; wins.forEach(w => { segs.push([z, w.s - 60]); z = w.h + 40; }); segs.push([z, zRC + 10]); segs.forEach(([a, b]) => rect(xV, a, xV + 6, b, '#555', 'thin')); }
+  /* 슬레이트 (두겁 밑에서 아래로 600, 창 자리 비움) */
+  const zPan = zTop - cop - d.leg - 5; for (let zj = zPan; zj > GL + 750; zj -= RS.modV) { const a = Math.max(GL + 750 + RS.gap, zj - RS.modV + RS.gap), b = zj, cut = wins.find(w => b > w.s - 60 && a < w.h + 40);
+    if (cut) { if (b > cut.h + 40) rect(xS, cut.h + 40, xV - 1, b, '#3a3d40', 'thin'); if (a < cut.s - 60) rect(xS, a, xV - 1, cut.s - 60, '#3a3d40', 'thin'); } else rect(xS, a, xV - 1, b, '#3a3d40', 'thin'); }
+  /* 창 */
+  wins.forEach(w => { const x0 = WIN.xo, x1 = WIN.xo + WIN.depth, gm = (x0 + x1) / 2;
+    rect(x0, w.h - WIN.frame, x1, w.h, '#fff', 'cut'); rect(x0, w.s, x1, w.s + WIN.frame, '#fff', 'cut'); line([[x0 + 30, w.h - WIN.frame], [x0 + 30, w.h]], 'thin'); line([[x0 + 30, w.s], [x0 + 30, w.s + WIN.frame]], 'thin');
+    [-WIN.glass / 2, 0, WIN.glass / 2].forEach(dx => line([[gm + dx, w.s + WIN.frame], [gm + dx, w.h - WIN.frame]], 'view'));
+    line([[x0, w.h + 5], [xS - 20, w.h + 5], [xS - 20, w.h - 15]], 'cut');
+    const sx = xS - WIN.sillOut, sz = w.s - 10 - Math.tan(WIN.slope * Math.PI / 180) * (x0 - sx); line([[x0 + 10, w.s - 2], [x0, w.s - 10], [sx, sz], [sx, sz - WIN.drip], [sx + 10, sz - WIN.drip - 8]], 'cut');
+    rect(xI, w.s - 120, x0, w.s - 12, 'hX', 'thin');
+    rect(x1, w.s - WIN.board, st + 40, w.s, '#d9d9d9', 'thin');
+    line([[x1 + 4, w.h], [x1 + 4, w.h + 30]], 'view', '1 0.6'); line([[x1 + 4, w.s - WIN.board], [x1 + 4, w.s + 30]], 'view', '1 0.6'); });
+  /* 기단 · 배수 · 흙 */
+  rect(xS - 30, GL - 200, xV - 1, GL + 750, 'hC', 'cut'); line([[xV + 2, GL + 760], [xI - 2, GL + 760]], 'view', '0.6 0.4');
+  rect(-1600, Zmin, xS - 330, GL, 'hE', 0); rect(xS - 330, GL - 300, xS - 30, GL, 'hG', 'thin'); line([[-1600, GL], [xS - 330, GL]], 'cut'); line([[xS - 330, Zmin], [xS - 330, GL - 300], [xS - 30, GL - 300]], 'thin');
+  rect(xS - 30, Zmin, -108, GL - 200, 'hE', 0); line([[-112, Zmin], [-112, GL - 50]], 'view', '2 1');
+  /* ---- 캡션 (L = 밖, R = 안) ---- */
+  const wb = wins[0] || { s: o.sill, h: o.head };
+  tag((cx0 + cx1) / 2, (zTop + zFall) / 2, 'L', '두겁 (' + C.name.split(' ')[0] + ')', [C.name + ' ' + C.t + 't', '물끊기 ' + d.leg + ' + ' + d.kick + ' · 외장면 띄움 ' + d.off, '윗면 물매 ' + Math.round(C.slope * 100) + '% · 안쪽 다리 ' + C.in.leg, '방부 합판 ' + sub + ' · 클립 @' + C.clip, '이음 ' + C.gap + ' · ' + C.join], 'cop');
+  tag(1000, zR + o.asm - 40, 'R', '지붕 (외단열 보호형)', ROOF.slice().reverse().map(x => x.n + ' ' + x.d).concat(['RC 슬래브 ' + o.slab]), 'roof');
+  tag(st + 30, zR + mz(st) + 30, 'R', '방수 치켜올림', ['몰탈 캔트 ' + cant + '×' + cant + ' (45°)', '시트방수 ≥ 300 (마감면 위)', '누름바 + 실란트', '금속 후레싱 0.8t', '내측 XPS 50 (열교 끊기)'], 'up');
+  tag(xS + 5, zRC - 800, 'L', '외벽 (슬레이트 레인스크린)', ['천연 슬레이트 ' + RS.panel + ' · 모듈 ' + RS.modV + ' · 오픈 줄눈 ' + RS.gap, '스테인리스 히든 클립', '통기층 ' + vent + ' · Al T 레일 ' + RS.rail + '×' + vent, 'Al L 브라켓 @' + RS.brk + ' · 열교 패드 ' + RS.pad, '앵커 M10 STS (매입 ' + RS.anch + ')', '미네랄울 ' + ins + ' · RC ' + st], 'wall');
+  tag(xS - 20, wb.h - 5, 'L', '창 머리', ['금속 후레싱 0.8t · 물끊기 15', '미네랄울 프레임 앞 겹침 40', '슬레이트 끝 + 방충망 (통기)'], 'head');
+  tag(WIN.xo + WIN.depth / 2, (wb.s + wb.h) / 2, 'R', '창호', ['Al 단열 프레임 깊이 ' + WIN.depth + ' (단열 면 설치)', '3중 유리 ' + WIN.glass + ' (4-16-4-16-4)', '실내 기밀 · 실외 투습 방수 테이프', '설치 앵글 브라켓 @600'], 'win');
+  tag(xS - WIN.sillOut + 5, wb.s - 20, 'L', '창대 (밖)', ['Al 창대 2.0t · 물매 ' + WIN.slope + '°', '내밂 ' + WIN.sillOut + ' · 물끊기 ' + WIN.drip, '창대 밑 XPS 받침 · 끝막이 캡'], 'sill');
+  tag(st + 20, wb.s - 10, 'R', '창대판 (안)', ['인조대리석 ' + WIN.board, 'RC 창대 위 몰탈 고정'], 'board');
+  wins.forEach(w => tag(800, w.f.z - fin + 60, 'R', '바닥 (주거층)', FLOOR.slice().reverse().map(x => x.n + ' ' + x.d).concat(['RC 슬래브 ' + o.slab, '측면 완충재 10']), 'floor'));
+  tag(xS - 15, GL + 400, 'L', '기단', ['프리캐스트 콘크리트 패널 60', '(GL − 200 ~ +750)', '통기 하부 방충망 · 물빠짐', 'XPS 100 (GL + 600까지)'], 'plinth');
+  tag(xS - 180, GL - 150, 'L', '배수 · 지하 외벽', ['자갈 배수 띠 300 · 입경 20–40', '딤플 배수판 + 보호 부직포', '시트방수 (GL + 300까지) · XPS 100', '되메우기 흙'], 'below');
+  return { P, T, LV, o, C, FL, zR, zTop, zRC, wins, GL, Zmin, xS, X1, fin };
 }
-const api = { svg, ROOF, RS, version: 'D1' };
+
+/* ---------- 뷰 정의 (모델 구간) ---------- */
+function views(M) { const f = M.wins[0] ? M.wins[0].f : M.FL[M.FL.length - 1], w = M.wins[0] || { s: f.z + 700, h: f.z + 2200 }, nx = M.FL.find(x => x.no === f.no + 1), SLn = (nx ? nx.z : M.zR + M.fin) - M.fin, SL = f.z - M.fin;
+  return [
+    { id: 'S-01', name: '외벽 전체 단면', x: [-1000, 1400], zones: [[M.zR - 400, M.zTop + 200], [SL - 350, SLn + 60], [M.GL - 1200, M.GL + 1250]] },
+    { id: 'D-01', name: '파라펫 · 평지붕', x: [-520, 1000], zones: [[M.zR - 350, M.zTop + 150]] },
+    { id: 'D-02', name: '창 머리', x: [-520, 900], zones: [[w.h - 300, SLn + 60]] },
+    { id: 'D-03', name: '창대 · 바닥', x: [-560, 900], zones: [[SL - 300, w.s + 350]] },
+    { id: 'D-04', name: '기단 · 배수', x: [-700, 820], zones: [[M.GL - 1000, M.GL + 1000]] }
+  ]; }
+
+/* ---------- 그리기 ---------- */
+const PAT = `<pattern id="hC" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.2" r="0.28"/><circle cx="4" cy="3.6" r="0.2"/><path d="M2.6 0.6 l0.7 1 h-1.4z M0.8 3.6 l0.6 0.9 h-1.2z M4.6 4.9 l0.6 0.8 h-1.2z" fill="none" stroke="#000" stroke-width="0.12"/></pattern>
+<pattern id="hM" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx="0.4" cy="0.4" r="0.14"/><circle cx="1.2" cy="1.1" r="0.14"/></pattern>
+<pattern id="hX" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 2.4 L2.4 0 M0 0 L2.4 2.4" stroke="#000" stroke-width="0.1"/></pattern>
+<pattern id="hW" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0 C2.7 0,2.7 1.5,1.5 1.5 S0.3 3,3 3" fill="none" stroke="#000" stroke-width="0.12"/></pattern>
+<pattern id="hW2" width="2" height="1" patternUnits="userSpaceOnUse"><path d="M0 0.5 Q0.5 0 1 0.5 T2 0.5" fill="none" stroke="#000" stroke-width="0.1"/></pattern>
+<pattern id="hP" width="4" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 0.4 Q1 0 2 0.4 T4 0.4 M0 1.2 Q1 0.8 2 1.2 T4 1.2" fill="none" stroke="#000" stroke-width="0.08"/></pattern>
+<pattern id="hE" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0 M-1 1 L1 -1 M4 6 L6 4" stroke="#000" stroke-width="0.12"/><circle cx="1.5" cy="1.5" r="0.25"/></pattern>
+<pattern id="hG" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="0.8" cy="0.8" r="0.55" fill="none" stroke="#000" stroke-width="0.1"/><circle cx="2" cy="1.9" r="0.4" fill="none" stroke="#000" stroke-width="0.1"/></pattern>`;
+const fillOf = f => !f ? 'none' : /^h/.test(f) ? `url(#${f})` : f, swOf = s => s === 0 ? 0 : LW[s] || LW.view, f2 = p => p[0].toFixed(2) + ',' + p[1].toFixed(2);
+
+function drawView(M, V, cell, uid, colW) {
+  const gapP = 7, titleH = 10, availW = cell.w - 2 * colW - 4, availH = cell.h - titleH - 4, mw = V.x[1] - V.x[0], mh = V.zones.reduce((a, z) => a + z[1] - z[0], 0), nG = V.zones.length - 1;
+  const s = SCALES.find(k => mw / k <= availW && mh / k + nG * gapP <= availH) || SCALES[SCALES.length - 1];
+  const dw = mw / s, dh = mh / s + nG * gapP, ox = cell.x + colW + 2 + (availW - dw) / 2, oy = cell.y + titleH + (availH - dh) / 2;
+  const zs = V.zones.slice().sort((a, b) => b[1] - a[1]); let cy = oy; const Z = zs.map(z => { const r = { a: z[0], b: z[1], y: cy }; cy += (z[1] - z[0]) / s + gapP; return r; });
+  const X = x => ox + (x - V.x[0]) / s, toP = (x, z) => { const k = Z.find(q => z >= q.a - 1e-6 && z <= q.b + 1e-6); return k ? [X(x), k.y + (k.b - z) / s] : null; };
+  let out = '', defs = '';
+  Z.forEach((k, i) => { const cid = uid + 'z' + i; defs += `<clipPath id="${cid}"><rect x="${ox}" y="${k.y}" width="${dw}" height="${(k.b - k.a) / s}"/></clipPath>`; let g = '';
+    const pp = (x, z) => [X(x), k.y + (k.b - z) / s];
+    M.P.forEach(e => { const pts = e.pts.map(p => f2(pp(p[0], p[1]))).join(' ');
+      if (e.t === 'p') g += `<polygon points="${pts}" fill="${fillOf(e.f)}" stroke="#000" stroke-width="${swOf(e.sw)}"/>`;
+      else if (e.t === 'l') g += `<polyline points="${pts}" fill="none" stroke="#000" stroke-width="${swOf(e.sw)}"${e.dash ? ` stroke-dasharray="${e.dash}"` : ''}/>`;
+      else if (e.t === 'm') { const w = Math.max(0.7, e.th / s); g += `<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${w}"/><polyline points="${pts}" fill="none" stroke="#000" stroke-width="${w}" stroke-dasharray="${(w * 1.4).toFixed(2)} ${(w * 1.4).toFixed(2)}"/>`; } });
+    out += `<g clip-path="url(#${cid})">${g}</g>`;
+    /* 절단선 (잡지 상세 방식): 잘린 쪽마다 가로선 + 가운데 Z 꺾임, 그림 폭보다 2mm 넘게 */
+    const brk = y => { const xa = ox - 2, xb = ox + dw + 2, xm = (xa + xb) / 2; return `<polyline points="${xa},${y} ${xm - 1.2},${y} ${xm - 0.4},${y - 1.6} ${xm + 0.4},${y + 1.6} ${xm + 1.2},${y} ${xb},${y}" fill="none" stroke="#000" stroke-width="${LW.view}"/>`; };
+    if (i > 0) out += brk(k.y); if (i < Z.length - 1) out += brk(k.y + (k.b - k.a) / s); });
+  M.LV.forEach(l => { const p = toP(V.x[1], l.z); if (!p) return; out += `<polyline points="${p[0] - 6},${p[1]} ${p[0] + 1},${p[1]}" stroke="#000" stroke-width="${LW.thin}" fill="none"/><polygon points="${p[0] + 1},${p[1]} ${p[0] + 2.2},${p[1] - 1.4} ${p[0] - 0.2},${p[1] - 1.4}" fill="#000"/><text x="${p[0] + 3}" y="${p[1] - 0.5}" font-size="${FT.small}">${l.t}</text>`; });
+  /* 캡션 */
+  const seen = new Set(), tg = M.T.map(t => ({ t, p: toP(t.x, t.z) })).filter(o => o.p && o.p[0] >= ox - 0.5 && o.p[0] <= ox + dw + 0.5).filter(o => !seen.has(o.t.id) && seen.add(o.t.id));   /* 같은 태그 (층마다 바닥)는 뷰마다 한 번 */
+  ['L', 'R'].forEach(side => { const L = tg.filter(o => o.t.side === side).sort((a, b) => a.p[1] - b.p[1]); if (!L.length) return;
+    const xT = side === 'L' ? cell.x + 1 : cell.x + cell.w - colW + 3, edge = side === 'L' ? cell.x + colW - 1 : cell.x + cell.w - colW + 1, lh = FT.item * 1.35;
+    const hOf = o => FT.title + 1.2 + o.t.items.length * lh + 2.5; let y = cell.y + titleH + FT.title; L.forEach(o => { o.y = Math.max(y, o.p[1]); y = o.y + hOf(o); });
+    const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const lim = i === L.length - 1 ? bot : L[i + 1].y; if (L[i].y + hOf(L[i]) - FT.title > lim) L[i].y = Math.max(cell.y + titleH + FT.title, lim - hOf(L[i]) + FT.title); }
+    let lane = 0; L.forEach(o => { const yT = o.y, yA = o.p[1], xA = o.p[0], yL = yT + 0.8;
+      out += `<text x="${xT}" y="${yT}" font-size="${FT.title}" font-weight="700">${o.t.title}</text>`; o.t.items.forEach((it, j) => { out += `<text x="${xT}" y="${yT + 1.2 + (j + 1) * lh}" font-size="${FT.item}">${it}</text>`; });
+      out += `<line x1="${side === 'L' ? xT : edge}" y1="${yL}" x2="${side === 'L' ? edge : xT + colW - 6}" y2="${yL}" stroke="#000" stroke-width="${LW.lead}"/>`;
+      const sg = side === 'L' ? 1 : -1; let pts;
+      if (Math.abs(yL - yA) < 0.4) pts = [[edge, yL], [xA, yL]]; else { const xE = edge + sg * (2 + 1.2 * lane++); pts = [[edge, yL], [xE, yL], [xE, yA], [xA, yA]]; }
+      out += `<polyline points="${pts.map(f2).join(' ')}" fill="none" stroke="#000" stroke-width="${LW.lead}"/><circle cx="${xA}" cy="${yA}" r="0.6"/>`; }); });
+  out += `<circle cx="${cell.x + colW + 5}" cy="${cell.y + 4.5}" r="3.6" fill="none" stroke="#000" stroke-width="${LW.view}"/><text x="${cell.x + colW + 5}" y="${cell.y + 5.6}" font-size="2.4" text-anchor="middle" font-weight="700">${V.id.split('-')[1]}</text>`
+    + `<text x="${cell.x + colW + 10.5}" y="${cell.y + 5.6}" font-size="${FT.view}" font-weight="700">${V.id}  ${V.name}</text><text x="${cell.x + colW + 10.5}" y="${cell.y + 9}" font-size="${FT.small}">1 : ${s}</text>`;
+  return { svg: out, defs, s };
+}
+
+function sheet(o) {
+  o = Object.assign({ paper: 'A1', orient: 'L', title: '외벽 상세 — 파라펫 · 창 · 기단', no: 'A-501', proj: '26-2 설계스튜디오 8 · 후평동 904 주거동', date: '' }, o || {});
+  const M = model(o), VS = views(M); let [W, H] = PAPER[o.paper] || PAPER.A1; if (o.orient === 'P') [W, H] = [H, W];
+  const mL = 20, m = 10, ix = mL, iy = m, iw = W - mL - m, ih = H - 2 * m, tbH = 26, colW = { A1: 46, A2: 38, A3: 32 }[o.paper] || 46;
+  const secW = Math.round(iw * (o.orient === 'P' ? 0.42 : 0.36)), gw = iw - secW, gh = ih - tbH, cells = [{ x: ix, y: iy, w: secW, h: gh }];
+  if (o.orient === 'P') for (let r = 0; r < 4; r++) cells.push({ x: ix + secW, y: iy + r * gh / 4, w: gw, h: gh / 4 });   /* 세로 용지: 상세 4개를 오른쪽에 한 줄씩 */
+  else for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) cells.push({ x: ix + secW + c * gw / 2, y: iy + r * gh / 2, w: gw / 2, h: gh / 2 });
+  let body = '', defs = PAT; const sc = [];
+  VS.forEach((V, i) => { const c = cells[i]; if (!c) return; const r = drawView(M, V, { x: c.x + 3, y: c.y + 3, w: c.w - 6, h: c.h - 6 }, 'v' + i, colW); body += r.svg; defs += r.defs; sc.push(V.id + ' 1:' + r.s);
+    body += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="none" stroke="#000" stroke-width="${LW.thin}"/>`; });
+  const ty = iy + ih - tbH; body += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="none" stroke="#000" stroke-width="${LW.frame}"/>`;
+  const col = [0, 0.42, 0.64, 0.82].map(t => ix + iw * t); col.slice(1).forEach(x => { body += `<line x1="${x}" y1="${ty}" x2="${x}" y2="${iy + ih}" stroke="#000" stroke-width="${LW.thin}"/>`; });
+  const lab = (x, l, v, sz) => `<text x="${x + 2}" y="${ty + 4.5}" font-size="${FT.small}">${l}</text><text x="${x + 2}" y="${ty + 13}" font-size="${sz}" font-weight="700">${v}</text>`;
+  body += lab(col[0], '도면명', o.title, 5) + `<text x="${col[0] + 2}" y="${ty + 21}" font-size="${FT.small}">${o.proj}</text>`;
+  body += lab(col[1], '축척', sc.slice(0, 3).join('   '), 2.2) + `<text x="${col[1] + 2}" y="${ty + 18}" font-size="2.2" font-weight="700">${sc.slice(3).join('   ')}</text>`;
+  body += lab(col[2], '용지', o.paper + (o.orient === 'P' ? ' 세로 ' : ' 가로 ') + W + ' × ' + H, 3) + `<text x="${col[2] + 2}" y="${ty + 21}" font-size="${FT.small}">치수 mm · ai-draft (제조사 · 에너지 · 법규 대조 전)</text>`;
+  body += lab(col[3], '도면 번호', o.no, 6) + `<text x="${col[3] + 2}" y="${ty + 21}" font-size="${FT.small}">${o.date}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${defs}</defs><rect width="${W}" height="${H}" fill="#fff"/><line x1="${ix}" y1="${ty}" x2="${ix + iw}" y2="${ty}" stroke="#000" stroke-width="${LW.view}"/>${body}</svg>`;
+}
+function svg(o) { return sheet(o); }
+const api = { sheet, svg, model, views, PAPER, ROOF, FLOOR, RS, WIN, version: 'D2' };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ROOFDETAIL = api;
 })(typeof self !== 'undefined' ? self : this);
