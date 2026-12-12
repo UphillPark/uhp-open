@@ -11,6 +11,8 @@
    chart data: {title, steps:[step], example?: fn(ctx) -> svg string (drawn in a left column on page 1)}
      step = ["s"|"p"|"d"|"h", text, branchLabel?, branchText?]  or  ["par", [text, text, ...]]
    table data: {title, cols:[[label, frac]], rows:[[cell,...] | {h:"group header"}]}
+   custom data: {title, render(W,H,M,P,ctx) -> {pages:[svgBody], f: smallest font mm, info, titles?}}
+   cfg.onRender(cur, stageEl, {W,H,M,k}) — optional, called after each render (k = screen px per mm). Lets a page add editing on top.
 */
 var MMSHEET_F=function (root) {
 "use strict";
@@ -385,6 +387,7 @@ function mount(cfg){
     $("mm-print").innerHTML=svgs.slice(from-1,to).map(function(s){return '<div class="pp">'+s+'</div>';}).join("");
     var small=r.f/PT<num("mm-minpt",6);
     $("mm-stat").innerHTML="<b>"+W+" × "+H+" mm</b> · 여백 "+M+" mm"+(n>1?" · 출력 "+from+"–"+to+"장":"")+"<br>"+r.info+(small?'<br><span class="warn">최소 글자 '+num("mm-minpt",6)+' pt보다 작음: 크기를 키우거나 여러 장으로 나누세요</span>':"");
+    if(cfg.onRender) try{ cfg.onRender(cur,stage,{W:W,H:H,M:M,k:k}); }catch(e){ console.error(e); }   // 편집 보드 등: 그린 뒤 DOM에 손잡이 달기
   }
   function later(){clearTimeout(timer);timer=setTimeout(go,160);}
   document.querySelector("aside").addEventListener("input",function(e){if(e.target.tagName==="INPUT")later();});
