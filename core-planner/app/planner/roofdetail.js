@@ -212,13 +212,13 @@ function drawView(M, V, cell, uid, fixS) {
       else if (e.t === 'm') { const w = Math.max(0.7, e.th / s); g += `<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${w}"/><polyline points="${pts}" fill="none" stroke="#000" stroke-width="${w}" stroke-dasharray="${(w * 1.4).toFixed(2)} ${(w * 1.4).toFixed(2)}"/>`; } });
     out += `<g clip-path="url(#${cid})">${g}</g>`; });
   /* 레벨: 그림 안쪽 끝, 글은 선 위 (오른쪽 캡션과 안 겹침) */
-  M.LV.forEach(l => { const p = toP(V.x[1], l.z); if (!p) return; const x1 = p[0] - 1; out += `<polygon points="${x1},${p[1]} ${x1 - 1.3},${p[1] - 1.6} ${x1 + 1.3},${p[1] - 1.6}" fill="#000"/><text x="${x1 - 2}" y="${p[1] - 0.6}" font-size="${FT.small}" text-anchor="end">${l.t}</text>`; });
+  let lvPrev = null; M.LV.slice().sort((a, b) => b.z - a.z).forEach(l => { const p = toP(V.x[1], l.z); if (!p) return; const x1 = p[0] - 1, near = lvPrev !== null && p[1] - lvPrev < FT.small * 1.3, ty = near ? p[1] + FT.small * 0.95 : p[1] - 0.6; lvPrev = near ? ty : p[1] - FT.small * 0.6 + 0.6 + FT.small * 0.6; out += `<polygon points="${x1},${p[1]} ${x1 - 1.3},${p[1] - 1.6} ${x1 + 1.3},${p[1] - 1.6}" fill="#000"/><text x="${x1 - 2}" y="${ty}" font-size="${FT.small}" text-anchor="end" stroke="#fff" stroke-width="0.7" paint-order="stroke" stroke-linejoin="round">${l.t}</text>`; });   /* 가까운 레벨은 글을 선 아래로 · 흰 테두리로 선 위에서도 읽힘 (D-727) */
   /* 캡션: 왼쪽 = 글 오른쪽 끝을 그림 왼쪽에 맞춤 · 오른쪽 = 글 왼쪽 끝을 그림 오른쪽에 맞춤 */
   const seen = new Set(), tg = M.T.map(t => ({ t, p: toP(t.x, t.z) })).filter(o => o.p && o.p[0] >= ox - 0.5 && o.p[0] <= ox + dw + 0.5).filter(o => !seen.has(o.t.id) && seen.add(o.t.id));
   ['L', 'R'].forEach(side => { const L = tg.filter(o => o.t.side === side).sort((a, b) => a.p[1] - b.p[1]); if (!L.length) return;
     const xT = side === 'L' ? ox - laneW : ox + dw + laneW, anc = side === 'L' ? 'end' : 'start', sg = side === 'L' ? -1 : 1;
     let y = cell.y + titleH; L.forEach(o => { o.y = Math.max(y, o.p[1] - 0.8); y = o.y + hOf(o.t); });
-    const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const lim = i === L.length - 1 ? bot : L[i + 1].y; if (L[i].y + hOf(L[i].t) - FT.title > lim) L[i].y = Math.max(cell.y + titleH, lim - hOf(L[i].t) + FT.title); }
+    const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const t = L[i].t, lim = i === L.length - 1 ? bot - 1.4 - t.items.length * lh : L[i + 1].y - hOf(t); if (L[i].y > lim) L[i].y = lim; }   /* 아래에서 위로 밀기: 앞 칸의 글 밑줄이 다음 칸 제목과 겹치지 않게 (D-727) */
     L.forEach((o, n) => { const yT = o.y, yL = yT + 0.8, yA = o.p[1], xA = o.p[0], wT = tw(o.t.title, FT.title);
       out += `<text x="${xT}" y="${yT}" font-size="${FT.title}" font-weight="700" text-anchor="${anc}">${o.t.title}</text>`; o.t.items.forEach((it, j) => { out += `<text x="${xT}" y="${yT + 1.4 + (j + 1) * lh}" font-size="${FT.item}" text-anchor="${anc}">${it}</text>`; });
       out += `<line x1="${xT}" y1="${yL}" x2="${xT + sg * wT}" y2="${yL}" stroke="#000" stroke-width="${LW.lead}"/>`;   /* 제목 밑줄 = 지시선 시작 */
@@ -238,13 +238,13 @@ function headSVG(M, VS, V, x0, y0, o, S) {
   M.FL.forEach(f => { b += `<line x1="${kx0}" y1="${ky(f.z)}" x2="${kx0 + 16}" y2="${ky(f.z)}" stroke="#000" stroke-width="${LW.hair}"/>`; });
   const cur = new Set(V.zones.map(z => z.join(',')));
   VS.forEach((v, i) => { v.zones.forEach(z => { const on = cur.has(z.join(',')), ya = ky(z[1]), yb = ky(z[0]); b += `<rect x="${kx0 - 2.5}" y="${ya}" width="5" height="${Math.max(0.6, yb - ya)}" fill="${on ? '#000' : 'none'}" fill-opacity="${on ? 0.25 : 0}" stroke="#000" stroke-width="${on ? LW.view : LW.hair}"/>`; });
-    b += `<text x="${kx0 - 3.5}" y="${ky(v.zones[0][1]) + 1}" font-size="1.6" text-anchor="end">${v.id.split('-')[1]}</text>`; });
-  b += `<text x="${x0}" y="${y0 + kh + 3}" font-size="1.4">KEY SECTION</text>`;
+    b += `<text x="${kx0 - 3.5}" y="${ky(v.zones[0][1]) + 1}" font-size="2" text-anchor="end">${v.id.split('-')[1]}</text>`; });
+  b += `<text x="${x0}" y="${y0 + kh + 3.6}" font-size="2">KEY SECTION</text>`;
   /* 타이틀 · 스케일 바 */
   const tx = x0 + kw + 6, [L, T] = sbOf(S), Wsb = L / S, yB = y0 + 9, hB = 1.6;
   b += `<text x="${tx}" y="${y0 + 3.6}" font-size="3.4" font-weight="700">${o.no}  ${o.title}  1:${S}</text>`;
-  T.forEach((v, j) => { const u = tx + v / L * Wsb; b += `<text x="${u}" y="${yB - 0.8}" font-size="1.6" text-anchor="middle">${j === T.length - 1 ? v / 1000 + ' m' : v / 1000}</text>`; if (j < T.length - 1) { const u1 = tx + T[j + 1] / L * Wsb; b += `<rect x="${u}" y="${yB}" width="${u1 - u}" height="${hB}" fill="${j % 2 ? '#fff' : '#000'}" stroke="#000" stroke-width="${LW.thin}"/>`; } });
-  b += `<text x="${tx}" y="${yB + hB + 3.4}" font-size="1.6">26-2 DESIGN STUDIO 8 · 후평동 904 주거동 · ${o.paper} ${o.orient === 'P' ? '세로' : '가로'} · ${o.date || ''}</text><text x="${tx}" y="${yB + hB + 6}" font-size="1.4">치수 mm · ai-draft (제조사 · 구조 · 법규 대조 전)</text>`;
+  T.forEach((v, j) => { const u = tx + v / L * Wsb; b += `<text x="${u}" y="${yB - 0.8}" font-size="2" text-anchor="middle">${j === T.length - 1 ? v / 1000 + ' m' : v / 1000}</text>`; if (j < T.length - 1) { const u1 = tx + T[j + 1] / L * Wsb; b += `<rect x="${u}" y="${yB}" width="${u1 - u}" height="${hB}" fill="${j % 2 ? '#fff' : '#000'}" stroke="#000" stroke-width="${LW.thin}"/>`; } });
+  b += `<text x="${tx}" y="${yB + hB + 4}" font-size="2">26-2 DESIGN STUDIO 8 · 후평동 904 주거동 · ${o.paper} ${o.orient === 'P' ? '세로' : '가로'} · ${o.date || ''}</text><text x="${tx}" y="${yB + hB + 7}" font-size="2">치수 mm · ai-draft (제조사 · 구조 · 법규 대조 전)</text>`;
   return b;
 }
 /* 출력 (D-724 → D-726): o.mode 'each' (상세 하나 o.view) · 'tall' (다섯 구간 세로). o.paper A1–A4 · o.orient 'P' | 'L' | 없음 (자동) · o.scale 숫자 | 없음 (자동 = 용지에 꽉 차는 가장 큰 표준 축척) */
