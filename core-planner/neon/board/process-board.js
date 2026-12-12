@@ -125,7 +125,7 @@ function f2(v) { return (+v).toFixed(2); }
 function tw(s, fs) { var w = 0; s = String(s); for (var i = 0; i < s.length; i++) w += MM.charW(s[i]); return w * fs; }
 function txt(x, y, s, fs, o) {
   o = o || {};
-  return "<text x='" + f2(x) + "' y='" + f2(y) + "' font-size='" + f2(fs) + "'" + (o.a ? " text-anchor='" + o.a + "'" : '') + (o.w ? " font-weight='" + o.w + "'" : '') + " fill='" + (o.c || '#111') + "'>" + esc(s) + '</text>';
+  return "<text x='" + f2(x) + "' y='" + f2(y) + "' font-size='" + f2(fs) + "'" + (o.a ? " text-anchor='" + o.a + "'" : '') + (o.w ? " font-weight='" + o.w + "'" : '') + (o.h ? " paint-order='stroke' stroke='#fff' stroke-width='" + o.h + "' stroke-linejoin='round'" : '') + " fill='" + (o.c || '#111') + "'>" + esc(s) + '</text>';
 }
 function ico(id, x, y, sz, col) {
   var d = S.ICONS[id] || S.ICONS.help;
@@ -554,13 +554,56 @@ function gRelax(iter, pin, rnd) {
     var pad = 9;
     ids.forEach(function (id) { P[id].x = GB.x0 + pad + (P[id].x - mx) / ((Mx - mx) || 1) * (GB.x1 - GB.x0 - 2 * pad - 20); P[id].y = GB.y0 + pad + (P[id].y - my) / ((My - my) || 1) * (GB.y1 - GB.y0 - 2 * pad); });
   }
+  if (iter > 0) gSeparate(GG, iter > 50 ? 400 : 12, pin);
+}
+/* 글자 + 도형 테두리 상자 (점 기준 상대 mm). 상자끼리 GGAP 이상 띄움 (mine 2026-12-12) */
+var GGAP = 2;
+function gBox(I) {
+  var r = gR(I), lab = GOPT.labels, w;
+  if (I.chip) { var sz = 5.2 * GK * 0.8, rr = sz * 0.62; w = lab ? tw(I.chip[1], FS * 1.7) : 0; return { l: -rr, r: lab ? sz * 0.7 + w : rr, t: -rr, b: rr }; }
+  var n = I.n, k = n.kind;
+  if (k === 'fx') { w = tw(n.title, 4.2) / 2; return { l: -Math.max(r, w), r: Math.max(r, w), t: -r, b: r + 5.8 }; }
+  if (k === 'merge') { w = tw(n.sub, GFS) / 2; return { l: -Math.max(r, w), r: Math.max(r, w), t: -r, b: r + 4.6 }; }
+  if (k === 'term') return { l: -r * 1.5, r: r * 1.5, t: -r * 0.75, b: r * 0.75 };
+  if (k === 'pill') { w = lab ? tw(fit(n.text, 46, GFS), GFS) : 0; return { l: -2.2, r: lab ? 2.8 + w : 2.2, t: -2.8, b: 2 }; }
+  var h = r * 1.5; w = lab ? tw(fit(n.label + (k === 's' || k === 'v' ? ' = ' + (k === 's' ? Number(n.v).toLocaleString('en-US') : n.v) : ''), 40, GFS), GFS) : 0;
+  return { l: -h / 2, r: lab ? h / 2 + 1 + w : h / 2, t: -Math.max(h / 2, 2.6), b: Math.max(h / 2, 1.6) };
+}
+function gSeparate(GG, iter, pin) {
+  var ids = GG.ids, P = ST.GP, B = {};
+  ids.forEach(function (id) { B[id] = gBox(GG.info[id]); });
+  function clamp(id) { var b = B[id], p = P[id]; p.x = Math.max(GB.x0 - b.l, Math.min(GB.x1 - b.r, p.x)); p.y = Math.max(GB.y0 - b.t, Math.min(GB.y1 - b.b, p.y)); }
+  ids.forEach(clamp);
+  for (var it = 0; it < iter; it++) {
+    var moved = 0;
+    for (var a = 0; a < ids.length; a++) for (var c = a + 1; c < ids.length; c++) {
+      var ia = ids[a], ic = ids[c], pa = P[ia], pc = P[ic], ba = B[ia], bc = B[ic];
+      var ox = Math.min(pa.x + ba.r, pc.x + bc.r) - Math.max(pa.x + ba.l, pc.x + bc.l) + GGAP, oy = Math.min(pa.y + ba.b, pc.y + bc.b) - Math.max(pa.y + ba.t, pc.y + bc.t) + GGAP;
+      if (ox <= 0 || oy <= 0) continue;
+      moved++;
+      var wa = ia === pin ? 0 : ic === pin ? 1 : 0.5, wc = 1 - wa;
+      if (ox < oy * 1.6) { var sx = (pa.x + (ba.l + ba.r) / 2) < (pc.x + (bc.l + bc.r) / 2) ? -1 : 1, mx = Math.min(ox, 3) * 0.55; pa.x += sx * mx * wa; pc.x -= sx * mx * wc; }
+      else { var sy = (pa.y + (ba.t + ba.b) / 2) < (pc.y + (bc.t + bc.b) / 2) ? -1 : 1, my = Math.min(oy, 3) * 0.55; pa.y += sy * my * wa; pc.y -= sy * my * wc; }
+      clamp(ia); clamp(ic);
+    }
+    if (!moved) break;
+  }
+}
+function gOverlaps(GG) {
+  var ids = GG.ids, P = ST.GP, n = 0, B = {};
+  ids.forEach(function (id) { B[id] = gBox(GG.info[id]); });
+  for (var a = 0; a < ids.length; a++) for (var c = a + 1; c < ids.length; c++) {
+    var pa = P[ids[a]], pc = P[ids[c]], ba = B[ids[a]], bc = B[ids[c]];
+    if (Math.min(pa.x + ba.r, pc.x + bc.r) > Math.max(pa.x + ba.l, pc.x + bc.l) && Math.min(pa.y + ba.b, pc.y + bc.b) > Math.max(pa.y + ba.t, pc.y + bc.t)) n++;
+  }
+  return n;
 }
 function gShape(I, p, sel) {
   var o = '', r = gR(I), c = gc(I.chip ? I.g : I.n.g), sw = sel ? 0.9 : 0.4;
   if (I.chip) {
     var sz = 5.2 * GK * 0.8;
     o += "<circle cx='" + f2(p.x) + "' cy='" + f2(p.y) + "' r='" + f2(sz * 0.62) + "' fill='#fff' stroke='" + tint(c, sel ? 1 : 0.35) + "' stroke-width='0.25'/>" + ico(I.chip[0], p.x - sz / 2, p.y - sz / 2, sz, c);
-    if (GOPT.labels) o += txt(p.x + sz * 0.7, p.y + 1.1, I.chip[1], FS * 1.7);
+    if (GOPT.labels) o += txt(p.x + sz * 0.7, p.y + 1.1, I.chip[1], FS * 1.7, { h: 1 });
     return o;
   }
   var n = I.n, k = n.kind;
@@ -568,19 +611,19 @@ function gShape(I, p, sel) {
     o += "<circle cx='" + f2(p.x) + "' cy='" + f2(p.y) + "' r='" + f2(r) + "' fill='" + tint(c, 0.18) + "' stroke='" + c + "' stroke-width='" + (sel ? 1 : 0.55) + "'/>";
     var isz = r * 0.62;
     o += ico(n.icon, p.x - isz / 2, p.y - r * 0.72, isz, c) + txt(p.x, p.y + r * 0.62, n.num, r * 0.72, { a: 'middle', w: 700, c: c });
-    o += txt(p.x, p.y + r + 4.6, n.title, 4.2, { a: 'middle', w: 700 });
+    o += txt(p.x, p.y + r + 4.6, n.title, 4.2, { a: 'middle', w: 700, h: 1.2 });
   } else if (k === 'merge') {
     o += "<path d='M" + f2(p.x) + ' ' + f2(p.y - r) + ' L' + f2(p.x + r) + ' ' + f2(p.y) + ' L' + f2(p.x) + ' ' + f2(p.y + r) + ' L' + f2(p.x - r) + ' ' + f2(p.y) + " Z' fill='#fff' stroke='#111' stroke-width='" + (sel ? 1 : 0.6) + "'/>" + txt(p.x, p.y + 1.9, n.label, 5.2, { a: 'middle', w: 700 });
-    o += txt(p.x, p.y + r + 3.6, n.sub, GFS, { a: 'middle', c: '#555' });
+    o += txt(p.x, p.y + r + 3.6, n.sub, GFS, { a: 'middle', c: '#555', h: 0.9 });
   } else if (k === 'term') {
     o += "<rect x='" + f2(p.x - r * 1.5) + "' y='" + f2(p.y - r * 0.75) + "' width='" + f2(r * 3) + "' height='" + f2(r * 1.5) + "' rx='" + f2(r * 0.6) + "' fill='#fff' stroke='#111' stroke-width='" + (sel ? 1 : 0.6) + "'/>" + txt(p.x, p.y + 1.4, n.label, 3.8, { a: 'middle', w: 700 });
   } else if (k === 'pill') {
     o += txt(p.x, p.y + 1.45, '@', 4.4, { a: 'middle', w: 700, c: c });
-    if (GOPT.labels) o += txt(p.x + 2.8, p.y + 1, fit(n.text, 46, GFS), GFS, { c: '#444' });
+    if (GOPT.labels) o += txt(p.x + 2.8, p.y + 1, fit(n.text, 46, GFS), GFS, { c: '#444', h: 0.9 });
   } else {
     var h = r * 1.5;
     o += "<rect x='" + f2(p.x - h / 2) + "' y='" + f2(p.y - h / 2) + "' width='" + f2(h) + "' height='" + f2(h) + "' fill='#fff' stroke='" + c + "' stroke-width='" + sw + "'/>";
-    if (GOPT.labels) o += txt(p.x + h / 2 + 1, p.y + 1, fit(n.label + (k === 's' || k === 'v' ? ' = ' + (k === 's' ? Number(n.v).toLocaleString('en-US') : n.v) : ''), 40, GFS), GFS, { c: '#666' });
+    if (GOPT.labels) o += txt(p.x + h / 2 + 1, p.y + 1, fit(n.label + (k === 's' || k === 'v' ? ' = ' + (k === 's' ? Number(n.v).toLocaleString('en-US') : n.v) : ''), 40, GFS), GFS, { c: '#666', h: 0.9 });
   }
   return o;
 }
@@ -600,7 +643,7 @@ function renderGraph(W, H, M) {
   });
   o += txt(14, 293, '관계 그래프 · ○ 단계 (번호 · 아이콘, 연결 수만큼 큼) · ◇ 2D / 3D · 아이콘 = 단계 버튼 · @ = 레퍼런스 · 이론 · 법규 · 계산 · □ = 설정값 · 선 글자 = 자원 · 마우스 = 이웃만 진하게', FS, { c: '#555' });
   o += '</g>';
-  return { pages: [o], f: FS * s, info: '그래프 점 ' + GG.ids.length + ' · 선 ' + GG.E.length + ' · 끌면 주변이 따라 풀림 · 위치는 보드와 따로 저장' };
+  return { pages: [o], f: FS * s, info: '그래프 점 ' + GG.ids.length + ' · 선 ' + GG.E.length + ' · 글자 상자 겹침 ' + gOverlaps(GG) + ' · 끌면 주변이 따라 풀림 · 위치는 보드와 따로 저장' };
 }
 
 /* ---------------- 편집 (mm-sheet onRender) ---------------- */
