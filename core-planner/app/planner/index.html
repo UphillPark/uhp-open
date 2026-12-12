@@ -531,6 +531,7 @@ body{display:flex;flex-direction:column;margin:0}
 <script src="../juho-unit-plan/engine.js"></script>
 <script src="unitfill.js"></script>
 <script src="roofv2core.js"></script>
+<script src="roofflat.js"></script>
 <script src="w15facade.js"></script>
 <script src="neon/out/block-geom.js"></script>
 <script src="neon/out/w8-data.js"></script>
@@ -3396,6 +3397,12 @@ function roof3Model(){if(!G||!G.closed||G.errors.length||!UNITS||!doc.cores.leng
   towers.forEach(t=>{const P=t.P,sg=polyArea(P)>0?1:-1;for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length];if(dist(a,b)<1)continue;const tt=unit(sub(b,a));
       walls.push({P:[{x:a.x,y:a.y,z:t.zR[j]},{x:b.x,y:b.y,z:t.zR[(j+1)%P.length]},{x:b.x,y:b.y,z:t.zTop},{x:a.x,y:a.y,z:t.zTop}],st:'tower',n:{x:tt.y*sg,y:-tt.x*sg},own:'t'+t.core})}
     faces.push({P:P.map(p=>({x:p.x,y:p.y,z:t.zTop})),st:'tower',top:1,own:'t'+t.core})});
+  /* D-720 파라펫 (평지붕): 바깥이 낮은 지붕 변 · 재료 = 그 자리 최상층 외벽 띠 (r3Bands 맨 위) · 두겁 = 윗면 */
+  (g.paras||[]).forEach(pp=>{const a=V(pp.a),b=V(pp.b),L=dist(a,b);if(L<1)return;const t=mul(sub(b,a),1/L),n={x:pp.n[0],y:pp.n[1]},sx=solids.find(x=>x.key===pp.own||(pp.core!=null&&x.key==='c'+pp.core));
+    const zt=sx?sx.zt:pp.zRoof,bands=r3Bands(add(a,mul(t,L/2)),0,baseZ,zt,sx?sx.th:'T1')   /* 맨 위 띠 = 최상층 슬래브 아래 띠 */,bt=bands.filter(x=>x[0]<pp.zRoof-ROOFFLAT.P.asm-1).pop(),st=bt?'w:'+bt[2]:'tower',T=(ROOFFLAT.P.para.t),m=Math.max(1,Math.ceil(L/1200));
+    for(let i=0;i<m;i++){const p0=add(a,mul(t,L*i/m)),p1=add(a,mul(t,L*(i+1)/m));walls.push({P:[{x:p0.x,y:p0.y,z:pp.zRoof-ROOFFLAT.P.asm},{x:p1.x,y:p1.y,z:pp.zRoof-ROOFFLAT.P.asm},{x:p1.x,y:p1.y,z:pp.zTop},{x:p0.x,y:p0.y,z:pp.zTop}],st,n,own:pp.own||('c'+pp.core),para:1,a:p0,b:p1,ve:[i===0,i===m-1],fl:[pp.zRoof,pp.zTop]})}
+    const ia=sub(a,mul(n,T)),ib=sub(b,mul(n,T));faces.push({P:[{x:a.x,y:a.y,z:pp.zTop},{x:b.x,y:b.y,z:pp.zTop},{x:ib.x,y:ib.y,z:pp.zTop},{x:ia.x,y:ia.y,z:pp.zTop}],st:'tower',top:1,own:'para'});
+    walls.push({P:[{x:ib.x,y:ib.y,z:pp.zRoof},{x:ia.x,y:ia.y,z:pp.zRoof},{x:ia.x,y:ia.y,z:pp.zTop},{x:ib.x,y:ib.y,z:pp.zTop}],st,n:mul(n,-1),own:'para',para:1})});
   /* 파사드 창 (D-595: 몸통 = b.units, 최상층 = b.top.units · 고측창) */
   const glass=[];let F=null;try{F=facadeSubModGen()}catch(e){F=null}const W6=W6_DEF;
   if(F)F.bays.forEach(b=>{const h=MR.h[b.key];if(!h)return;const t=unit(sub(b.q,b.p)),o=mul(b.nOut,40);for(let f=FL.base;f<=h;f++){const T=b.top&&f===b.top.h,US=T?b.top.units:b.units,z=fz(f);let x=0;
@@ -4350,7 +4357,7 @@ function bindS9d(el){el.querySelectorAll('[data-s9d]').forEach(inp=>inp.onchange
 /* ---------- D-553 W6 (SPEC-REV3 §W6 · §REF Layer C · D · §AUDIT #5 · CHECK-NEON-W B · C1 · C2 · C4 · E2, 3차 자동 진행): ① roofPlanNow 지붕 (R3 D-575: v2 대각 접힘 = roofv2core.js `ROOFV2`, 옛 ASYM 경사천장 · skylightGen 폐기 D-561)
    ② facadeSubModGen 파사드 v2 (T1–T4 Layer D, 2·2·2·1) · 서브-모듈 8종 · U_ORIEL 각도 양자화 {15, 30, 45} × {L, R} · 채광 1/10 하드 ③ 선 굵기 SSOT (neon/out/lineweights.json, mine 2026-12-07) → LTAB lw.
    원본 데이터 = neon/out N3 block-geom.js (BLOCK_GEOM, script로 읽음) · N4 roof-cat.json · facade-v2.json (S11B_CAT.themes[].layerD). 수치 = SPEC (mine). 방 이름 → 종류 · 슬롯 프리셋 6종 · 유리 높이 · 오리엘 고르기는 ai-draft ---------- */
-const ROOF_CAT={pitched:{kind:'ROOF_PITCHED',asm:450,eave:0,shape:'FOLD',v:2},ph:0,   /* R3 D-575: 형상 = 칸마다 대각 접힘 (D-557), ASYM r 0.30 · H_ridge 3,900 · H_eave 2,400 폐기 (D-561) */
+const ROOF_CAT={pitched:{kind:'ROOF_PITCHED',asm:450,eave:0,shape:'FOLD',v:2},flat:{kind:'ROOF_FLAT_TERRACE',asm:350,shape:'FLAT',v:1},ph:0,   /* R3 D-575: 형상 = 칸마다 대각 접힘 (D-557), ASYM r 0.30 · H_ridge 3,900 · H_eave 2,400 폐기 (D-561) */
   asm:{pitched:[['내부마감',20],['구조',200],['방습',5],['외단열',150],['방수투습시트',0],['통기중공 · 각재',45],['외피',30]]},hatch:600};
 const W6_DEF={mod:600,head:2200,sill:700,glassH:1500,fullH:2100,lightR:0.10,courtDW:600,orielMinGlass:900,orielMaxOut:300,clear:300,absorb:300,asm:450,clere:900};   /* R4 D-565: clear = 머리 위 여유 · absorb = 자투리 흡수 한계 · asm = 지붕 두께 (roofv2core P.asm) · clere = U_SLOPE_WALL 고측창 최소 띠 높이 (D-586, 자리표시 ai-draft) */
 function w6RoomKind(name){name=String(name||'');return /거실|LDK|리빙/.test(name)?'liv':/안방|침실/.test(name)?'bed':/주방|부엌|키친/.test(name)?'kit':/욕실|화장실|샤워/.test(name)?'bath':null}
@@ -4359,7 +4366,8 @@ function w6Lines(){if(!G||!G.closed||!UNITS||!doc.cores.length)return null;const
   const H=L.map(l=>R.coreH[l.i]!=null?R.coreH[l.i]:FL.n),maxF=Math.max(...H);
   return {FL,R,maxF,lines:L.map((l,k)=>({...l,k,h:H[k],top:H[k]===maxF,sSouth:dot(l.nOut,S)>0}))}}
 /* 지붕 판정은 여기 하나 (D-560 · D-572 R2): 모든 지붕층 = 경사지붕. 공용 옥상 테라스 · 옥탑 없음 (ROOF_ACCESS_RULE · TERRACE 분기 삭제, D-561). 형상은 roofPlanNow v2 (R3) */
-function w6RoofKind(Ls,k){return 'pitched'}
+/* D-720 (mine 2026-12-12): 기본 = 평지붕 + 파라펫 + 계단실 옥탑 (roofflat.js). 경사지붕 (roofv2core) 엔진은 남김: doc.P.roofPitched = 1 */
+function w6RoofKind(Ls,k){return doc.P.roofPitched?'pitched':'flat'}
 /* 일조 높이 상한 (인동 H ≤ 4 × 거리, floorMaxBySun와 같은 식) − 정상층 바닥 = 지붕 높이 상한 sunH (roofv2core capOK) */
 function w6SunHmax(l,FL){const c=doc.cores[l.i],k=segAt(ringN(c.s)).g.i,{E,D0}=w2bSegSite(k),face=D0-doc.P.d/2-faceOut(),ref=face+(W2B_LAW.across.includes(ctxUse(E.i))?Math.min(E.D,150000)/2:0),Hmax=ref*W2B_LAW.ratio,f=FL.list.find(x=>x.no===l.h);return f?Hmax-f.z:Infinity}
 /* R3 (D-575): 지붕 v2 엔진 입력 X = 최상층 자료 (링 변 · 꼭짓점 · 라인 높이 · 주호 조각 · 현관 · 발코니 (C_IN 다각형, D-585) · 코어 윤곽 · ⑦b 습식 방). test/roofv2-dump.js가 이것을 저장 → test/roofv2-in.json */
@@ -4379,11 +4387,11 @@ let W6R=null,W6R_K=null,W6R_R=null,W6R_ERR=null;
 /* W14-8 (D-651, ai-draft): 지붕 열쇠의 발코니 몫 = roofV2In이 실제로 읽는 것 (주호 · 종류 · 층 · C_IN 도형)만. 예전 doc.P.balcU 통째 → 일반 로지아를 면 따라 옮기기만 해도 지붕을 다시 풀었음 (예시 ≈ 0.7 s) */
 function roofBalcSig(){let B=null;try{B=balcNow()}catch(e){}if(!B)return null;return B.balcs.filter(x=>x.kind!=='NONE').map(x=>[x.key,x.kind,x.floorMask||null,x.kind==='C_IN'&&x.poly?x.poly.map(p=>[Math.round(p.x),Math.round(p.y)]):null])}
 function roofPlanNow(){if(!G||!G.closed||!UNITS||typeof ROOFV2==='undefined')return null;const R0=(typeof ROOMS!=='undefined'&&ROOMS&&ROOMS_K===UNITS)?ROOMS:null,
-    k=JSON.stringify([geomKey(),doc.cores.map(coreKeyOf),floorList(doc.P).key,doc.mass||null,doc.P.roofFix==null?null:doc.P.roofFix,doc.P.balcCorner||'C_IN',roofBalcSig(),doc.P.balcAuto===false,doc.P.setback,UNITS.units.length]);if(W6R_K===k&&W6R_R===R0&&(W6R||W6R_ERR))return W6R;   /* dagDrop('N6a')가 W6R만 비우면 다시 풂 */
-  W6R_K=k;W6R_R=R0;W6R=null;W6R_ERR=null;const X=roofV2In();if(!X)return null;const t0=performance.now();let S;try{S=ROOFV2.solve(X,'',{fixShare:doc.P.roofFix})}catch(e){console.error(e);W6R_ERR=e.message;return null}
+    k=JSON.stringify([geomKey(),doc.cores.map(coreKeyOf),floorList(doc.P).key,doc.mass||null,doc.P.roofFix==null?null:doc.P.roofFix,w6RoofKind(),doc.P.paraMod?1:0,doc.P.balcCorner||'C_IN',roofBalcSig(),doc.P.balcAuto===false,doc.P.setback,UNITS.units.length]);if(W6R_K===k&&W6R_R===R0&&(W6R||W6R_ERR))return W6R;   /* dagDrop('N6a')가 W6R만 비우면 다시 풂 */
+  W6R_K=k;W6R_R=R0;W6R=null;W6R_ERR=null;const X=roofV2In();if(!X)return null;const t0=performance.now();let S;try{S=w6RoofKind()==='flat'&&typeof ROOFFLAT!=='undefined'?ROOFFLAT.solve(X,'',{paraMode:doc.P.paraMod?'module':'detail',bldA:(()=>{try{return bandArea()}catch(e){return null}})()}):ROOFV2.solve(X,'',{fixShare:doc.P.roofFix})}catch(e){console.error(e);W6R_ERR=e.message;return null}
   const Ls=w6Lines(),uCore=new Map(UNITS.units.map(u=>[u.key,u.core])),gb=S.geo,rows=[];
-  Ls.lines.forEach((l,k)=>{if(w6RoofKind(Ls,k)!=='pitched')return;const bays=gb.bays.filter(b=>uCore.get(b.own)===l.i),us=[...new Set(bays.map(b=>b.own))];if(!bays.length)return;
-    rows.push({key:l.key,i:l.i,k,h:l.h,top:l.top,use:l.use,kind:ROOF_CAT.pitched.kind,roof:'pitched',asm:ROOF_CAT.pitched.asm,ph:0,bays:bays.map(b=>b.id),units:us,
+  const RK=w6RoofKind(Ls,0),RC=ROOF_CAT[RK]||ROOF_CAT.pitched;Ls.lines.forEach((l,k)=>{const bays=gb.bays.filter(b=>uCore.get(b.own)===l.i),us=[...new Set(bays.map(b=>b.own))];if(!bays.length)return;
+    rows.push({key:l.key,i:l.i,k,h:l.h,top:l.top,use:l.use,kind:RC.kind,roof:RK,asm:RC.asm,ph:0,bays:bays.map(b=>b.id),units:us,
       M:us.filter(u=>gb.bays.find(b=>b.own===u).type==='M').length,S:us.filter(u=>gb.bays.find(b=>b.own===u).type==='S').length,folded:bays.filter(b=>!b.planar).length,seams:bays.filter(b=>b.seam).map(b=>b.seam),
       sky:gb.sky.filter(s=>uCore.get(s.u)===l.i).flatMap(s=>s.R.map(R=>({key:s.u,P:R.map(p=>({x:p[0],y:p[1]}))}))),short:gb.sky.filter(s=>uCore.get(s.u)===l.i&&s.got<s.need),
       voids:gb.voids.filter(v=>uCore.get(v.u)===l.i),stairs:gb.stairs.filter(s=>uCore.get(s.u)===l.i),core:gb.cores.find(c=>c.i===l.i)||null,
@@ -4400,11 +4408,12 @@ function roofPlanFor(f){const R=roofPlanNow(),o={f,above:[],below:[],coreA:[],co
       voids:gb.voids.filter(v=>v.bay===b.id).map(v=>({P:v.R.map(V),cin:v.cin}))};
     if(f===b.h)o.above.push(it);else if(f>b.h)o.below.push(it)});
   gb.cores.forEach(c=>{const it={i:c.i,P:c.P.map(V),zU:c.zU-c.z0,tw:(c.towers||[]).length?c.towers.map(t=>t.P.map(V)):null};if(f===c.h)o.coreA.push(it);else if(f>c.h)o.coreB.push(it)});
+  if(gb.kind==='flat'){o.paras=(gb.paras||[]).filter(p=>f>=((gb.bays.find(b=>b.own===p.own)||gb.cores.find(c=>c.i===p.core)||{h:0}).h));o.drains=(gb.drains||[]).filter(d=>f>=d.h);o.towers=(gb.towers||[]).filter(t=>f>=((gb.cores.find(c=>c.i===t.core)||{h:0}).h));o.pH=ROOFFLAT.P.para?ROOFFLAT.paraH(doc.P.paraMod?'module':'detail'):0}
   gb.stairs.forEach(s=>{if(s.miss)return;const b=gb.bays[s.bay];if(f===b.h-1)o.stairs.push({u:s.u,P:s.R.map(V),up:true,nIn:{x:b.nIn[0],y:b.nIn[1]}});else if(f===b.h)o.stairs.push({u:s.u,P:s.R.map(V),up:false,nIn:{x:b.nIn[0],y:b.nIn[1]}})});return o}
-function drawW6Roof(f){if(!vis('roof6'))return;const o=roofPlanFor(f);if(!o.above.length&&!o.below.length&&!o.stairs.length&&!o.coreB.length)return;const ink=col('--ink'),mu=col('--muted');ctx.save();ctx.strokeStyle=ink;
+function drawW6Roof(f){if(!vis('roof6'))return;const o=roofPlanFor(f),V2=p=>({x:p[0],y:p[1]});if(!o.above.length&&!o.below.length&&!o.stairs.length&&!o.coreB.length&&!(o.towers&&o.towers.length))return;const ink=col('--ink'),mu=col('--muted');ctx.save();ctx.strokeStyle=ink;
   const arrow=(c,dn,L)=>{const a=add(c,mul(dn,-L/2)),b=add(c,mul(dn,L/2)),w=mul({x:-dn.y,y:dn.x},L*0.18);path([a,b]);ctx.stroke();path([add(b,add(mul(dn,-L*0.3),w)),b,add(b,add(mul(dn,-L*0.3),mul(w,-1)))]);ctx.stroke()};
   o.below.forEach(b=>{xLayer('A-ROOF');b.faces.forEach(F=>{try{w4Hatch([F.P],ROOF_CAT.hatch,Math.atan2(F.dn.x,-F.dn.y)*180/Math.PI,rgbaOf(ink,.30))}catch(e){}path(F.P,true);ctx.lineWidth=0.9;ctx.setLineDash([]);ctx.stroke();
-      if(view.s>0.003){const c=centroid(F.P);ctx.lineWidth=0.8;arrow(c,F.dn,1400);if(view.s>0.006)txt('DN '+F.pit+'°',add(c,mul(F.dn,900)),{size:7,c:mu,bg:col('--canvas')})}});
+      if(view.s>0.003&&F.pit>0.05){const c=centroid(F.P);ctx.lineWidth=0.8;arrow(c,F.dn,1400);if(view.s>0.006)txt('DN '+F.pit+'°',add(c,mul(F.dn,900)),{size:7,c:mu,bg:col('--canvas')})}});
     if(b.fold){path(b.fold);ctx.lineWidth=0.5;ctx.stroke()}
     xLayer('A-ROOF-TER');b.voids.forEach(v=>{path(v.P,true);ctx.lineWidth=1.3;ctx.stroke();if(view.s>0.004)txt(v.cin?'테라스 (C_IN 위, D-585)':'테라스 (보이드)',centroid(v.P),{size:8,c:ink,bg:col('--canvas')})});
     xLayer('A-ROOF-SKY');b.sky.forEach(P=>{path(P,true);ctx.lineWidth=0.8;ctx.stroke();[[P[0],P[2]],[P[1],P[3]]].forEach(([p,q])=>{path([p,q]);ctx.lineWidth=0.4;ctx.stroke()})})});
@@ -4413,6 +4422,10 @@ function drawW6Roof(f){if(!vis('roof6'))return;const o=roofPlanFor(f);if(!o.abov
     if(a.fold){ctx.setLineDash([12,3,2,3]);path(a.fold);ctx.lineWidth=0.9;ctx.stroke()}
     xLayer('A-ROOF-TER');ctx.setLineDash([4,3]);a.voids.forEach(v=>{path(v.P,true);ctx.lineWidth=1;ctx.stroke();if(view.s>0.004)txt('OPEN TO SKY',centroid(v.P),{size:7,c:mu})});
     xLayer('A-ROOF-SKY');a.sky.forEach(P=>{path(P,true);ctx.lineWidth=0.7;ctx.stroke()});ctx.setLineDash([]);if(view.s>0.005)a.sky.forEach(P=>txt('SKYLIGHT ABOVE',centroid(P),{size:7,c:mu}))});
+  if(o.paras&&o.paras.length){xLayer('A-ROOF-PARA');const T=ROOFFLAT.P.para.t;o.paras.forEach(pp=>{const a=V2(pp.a),b=V2(pp.b),n={x:pp.n[0],y:pp.n[1]};path([a,b]);ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.stroke();path([sub(a,mul(n,T)),sub(b,mul(n,T))]);ctx.lineWidth=0.6;ctx.stroke()});
+    xLayer('A-ROOF');o.drains.forEach(d=>{ctx.beginPath();ctx.arc(d.P[0],d.P[1],150,0,7);ctx.lineWidth=0.8;ctx.stroke();if(view.s>0.006)txt('RD',{x:d.P[0],y:d.P[1]+400},{size:6,c:mu})});
+    o.towers.forEach(t=>{const P=t.P.map(V2);path(P,true);ctx.lineWidth=1.4;ctx.stroke();if(view.s>0.004)txt(t.k==='ev'?'EV 오버헤드':'계단실 옥탑 (옥상 출입)',centroid(P),{size:7,c:ink,bg:col('--canvas')})});
+    if(view.s>0.004&&o.above.length===0&&o.below.length)txt('옥상 테라스 (파라펫 '+o.pH+')',centroid(o.below[0].faces[0].P),{size:8,c:ink,bg:col('--canvas')})}
   xLayer('A-STAIR-UNIT');o.stairs.forEach(s=>{path(s.P,true);ctx.lineWidth=0.9;ctx.setLineDash(s.up?[]:[4,3]);ctx.stroke();ctx.setLineDash([]);const c=centroid(s.P);ctx.lineWidth=0.6;arrow(c,mul(s.nIn,-1),2400);if(view.s>0.004)txt(s.up?'세대내계단 UP':'계단 구멍',c,{size:7,c:ink,bg:col('--canvas')})});
   ctx.restore()}
 /* ---- W6-2 facadeSubModGen ---- */
@@ -6527,6 +6540,8 @@ const PDEF=[
   {k:'ceilGap',cat:'mass',l:'천장 속 깊이',h:'윗층 슬래브 밑에서 반자까지 설비 공간입니다 (관행값 ai-draft). 반자 높이 = 층고 − 슬래브 − 바닥 마감 − 천장 속, 2.2m 이상 (주택건설기준 규칙 3조, L6).',min:0,max:500,step:10,u:'mm',dv:150},
   {k:'coreGrow',cat:'core',l:'코어 키움 (샤프트)',h:'직선 코어의 중정 면을 코어 폭 전체로 더 내밀어 계단 옆 칸에 TPS · EPS · PS 한 줄을 넣습니다. 주호 · 현관 · 홀은 그대로입니다 (0 끔, 기본 = 샤프트 줄이 들어가는 최소, D-303).',min:0,max:1500,step:100,u:'mm',dv:900},
   {k:'coGapRet',cat:'core',l:'코어 돌출 중정 12m 물러남',h:'켜면 코어 오프셋이 중정 12m를 깨는 자리에서 물러납니다. 기본 끔: 물러나지 않고 8m · 12m · 1.0H를 측정만 합니다 (D-303 ④).',min:0,max:1,step:1,u:'',bool:true,dv:0},
+  {k:'roofPitched',cat:'mass',l:'경사지붕 (예전)',h:'기본 끔 = 모든 지붕 평지붕 + 파라펫 + 계단실 옥탑 + 옥상 테라스 (D-720). 켜면 예전 대각 접힘 경사지붕 (R3–R5)입니다.',min:0,max:1,step:1,u:'',bool:true,dv:0},
+  {k:'paraMod',cat:'mass',l:'파라펫 모듈 줄눈 맞춤',h:'끔 = 전용 디테일 높이 (난간 1.2m + 두겁). 켜면 슬래브 위 높이를 파사드 모듈 600 줄눈에 올려 최상층 모듈 자투리 판으로 이어 갑니다.',min:0,max:1,step:1,u:'',bool:true,dv:0},
   {k:'coreOff',cat:'core',l:'코어 중정 오프셋',h:'직선 코어를 중정 쪽으로 내미는 거리입니다 (0 · 1.2–3.6m, D-205).',min:0,max:3600,step:600,u:'mm'},
   {k:'uoRole',cat:'core',l:'주호 중정 오프셋 역할별',h:'켜면 모듈 역할별 값을 씁니다: a3 양옆 주호 = 아래 날개 값, 그 밖 0 (스케치 D-224, D-291). 끄면 아래 전역 값을 모든 주호에 씁니다.',min:0,max:1,step:1,u:'',bool:true,dv:1},
   {k:'uoA3',cat:'core',l:'a3 날개 중정 오프셋',h:'치우친 EV형(a3) 양옆 L자 주호를 중정 쪽으로 내미는 거리입니다 (스케치 약 3.6m, D-224 ③).',min:0,max:3600,step:600,u:'mm',dv:3600},
