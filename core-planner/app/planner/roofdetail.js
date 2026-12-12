@@ -161,7 +161,16 @@ function model(o) {
   tag(-BF.toe - 210, matTop - 120, 'L', '유공관 배수', ['유공관 Ø150 · 자갈 · 부직포 감쌈', '집수정으로 (물매 1/100)'], 'drain');
   tag(1100, (matTop + matBot) / 2, 'R', '매트기초 · B1 바닥', ['무근 콘크리트 ' + BF.topping + ' (물매 · 트렌치) + 에폭시', 'RC 매트기초 ' + BF.mat + ' (옹벽 밖 턱 ' + BF.toe + ')', '보호 몰탈 ' + BF.prot, '시트방수 (개량 아스팔트 2겹)'], 'mat'); tag(1300, matBot - BF.prot - BF.lean / 2, 'R', '기초 바닥', ['버림 콘크리트 ' + BF.lean, '잡석다짐 ' + BF.gravel + ' (입경 40 · 롤러 다짐)', 'PE 필름 0.1 · 원지반 다짐'], 'lean');
   function sxOf() { return xS - W.sillOut + 5; }
-  return { P, T, LV, o, C, FL, zR, zTop, zRC, wins, GL, Zmin, xS, X1, fin, bB, SLT, pub, matTop, matBot, B1FL };
+  /* D-727 층별 구성표 (레퍼런스 방식: 위 → 아래 · 두께 mm · Total). 두께는 그림을 그린 상수 그대로 — 따로 적은 숫자 없음 */
+  const rv = ROOF.slice().reverse(), mor = ROOF.find(x => x.k === 'mortar'), memT = ROOF.find(x => x.k === 'membrane').t;
+  const cons = [
+    { title: '외벽 (주거층)', rows: [['화강석 판석', RS.panel], ['통기층 (Al T 레일 40)', vent], ['PF 보드 단열', ins], ['RC 벽', st], ['본드 공간', IN.bond], ['석고보드 GL', IN.gb]] },
+    { title: '바닥 (주거층)', rows: FLOOR.slice().reverse().map(x => [x.n, x.t]).concat([['RC 슬래브', o.slab]]) },
+    { title: '지붕 (외단열 보호형)', rows: rv.map(x => [x.k === 'mortar' ? x.n : x.n, x.t, x.k === 'mortar' ? '30–90' : null]).concat([['RC 슬래브', o.slab]]), range: [-30, +30] },
+    { title: '매트기초 · B1 바닥', rows: [['무근 콘크리트', BF.topping], ['RC 매트기초', BF.mat], ['보호 몰탈', BF.prot], ['시트방수 (2겹)', memT], ['버림 콘크리트', BF.lean], ['잡석다짐', BF.gravel]] }
+  ];
+  cons.forEach(c => { c.total = c.rows.reduce((a, r) => a + r[1], 0); });
+  return { P, T, LV, o, C, FL, zR, zTop, zRC, wins, GL, Zmin, xS, X1, fin, bB, SLT, pub, matTop, matBot, B1FL, cons };
 }
 
 /* ---------- 다섯 상세 (모델 구간) ---------- */
@@ -245,6 +254,17 @@ function headSVG(M, VS, V, x0, y0, o, S) {
   b += `<text x="${tx}" y="${y0 + 3.6}" font-size="3.4" font-weight="700">${o.no}  ${o.title}  1:${S}</text>`;
   T.forEach((v, j) => { const u = tx + v / L * Wsb; b += `<text x="${u}" y="${yB - 0.8}" font-size="2" text-anchor="middle">${j === T.length - 1 ? v / 1000 + ' m' : v / 1000}</text>`; if (j < T.length - 1) { const u1 = tx + T[j + 1] / L * Wsb; b += `<rect x="${u}" y="${yB}" width="${u1 - u}" height="${hB}" fill="${j % 2 ? '#fff' : '#000'}" stroke="#000" stroke-width="${LW.thin}"/>`; } });
   b += `<text x="${tx}" y="${yB + hB + 4}" font-size="2">26-2 DESIGN STUDIO 8 · 후평동 904 주거동 · ${o.paper} ${o.orient === 'P' ? '세로' : '가로'} · ${o.date || ''}</text><text x="${tx}" y="${yB + hB + 7}" font-size="2">치수 mm · ai-draft (제조사 · 구조 · 법규 대조 전)</text>`;
+  b += consSVG(M, x0, y0, tx + tw(o.no + '  ' + o.title + '  1:' + S, 3.4) + 10, o);
+  return b;
+}
+/* 층별 구성표: 제목 아래 가로 한 줄 (레퍼런스 `Wall construction … Total`). 칸이 모자라면 생략 */
+function consSVG(M, x0, y0, xs, o) {
+  if (!M.cons || !o.consW) return ''; const xe = o.consW, n = M.cons.length, gap = 4, bw = (xe - xs - gap * (n - 1)) / n; if (bw < 50) return '';
+  const fmt = v => (Math.round(v * 10) / 10).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','), pitch = 3.1; let b = '';
+  M.cons.forEach((c, i) => { const bx = xs + i * (bw + gap), by = y0 + 3; b += `<text x="${bx}" y="${by}" font-size="2.4" font-weight="700">${c.title}</text><line x1="${bx}" y1="${by + 1}" x2="${bx + bw}" y2="${by + 1}" stroke="#000" stroke-width="${LW.lead}"/>`;
+    c.rows.forEach((r, j) => { const y = by + 4.6 + j * pitch; b += `<text x="${bx}" y="${y}" font-size="2">- ${r[0]}</text><text x="${bx + bw}" y="${y}" font-size="2" text-anchor="end">${r[2] || fmt(r[1])} mm</text>`; });
+    const yT = by + 4.6 + c.rows.length * pitch + 0.6, tot = c.range ? fmt(c.total + c.range[0]) + '–' + fmt(c.total + c.range[1]) : fmt(c.total);
+    b += `<line x1="${bx}" y1="${yT - 2.3}" x2="${bx + bw}" y2="${yT - 2.3}" stroke="#000" stroke-width="${LW.hair}"/><text x="${bx}" y="${yT}" font-size="2" font-style="italic" font-weight="700">Total</text><text x="${bx + bw}" y="${yT}" font-size="2" font-style="italic" font-weight="700" text-anchor="end">${tot} mm</text>`; });
   return b;
 }
 /* 출력 (D-724 → D-726): o.mode 'each' (상세 하나 o.view) · 'tall' (다섯 구간 세로). o.paper A1–A4 · o.orient 'P' | 'L' | 없음 (자동) · o.scale 숫자 | 없음 (자동 = 용지에 꽉 차는 가장 큰 표준 축척) */
@@ -260,7 +280,7 @@ function sheet(o) {
     return { W, H, ix, iy, iw, ih, r, orient }; };
   let B; if (o.orient === 'P' || o.orient === 'L') B = build(o.orient); else { const p = build('P'), l = build('L'); B = l.r.s < p.r.s ? l : p; }
   o.orient = B.orient;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B.W} ${B.H}" width="${B.W}mm" height="${B.H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${B.r.defs}</defs><rect width="${B.W}" height="${B.H}" fill="#fff"/>${B.r.svg}<rect x="${B.ix}" y="${B.iy}" width="${B.iw}" height="${B.ih}" fill="none" stroke="#000" stroke-width="0.35"/>${headSVG(M, VS, V, B.ix + 5, B.iy + 4, o, B.r.s)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B.W} ${B.H}" width="${B.W}mm" height="${B.H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${B.r.defs}</defs><rect width="${B.W}" height="${B.H}" fill="#fff"/>${B.r.svg}<rect x="${B.ix}" y="${B.iy}" width="${B.iw}" height="${B.ih}" fill="none" stroke="#000" stroke-width="0.35"/>${headSVG(M, VS, V, B.ix + 5, B.iy + 4, Object.assign({}, o, { consW: o.mode === 'tall' ? B.ix + B.iw - 4 : 0 }), B.r.s)}</svg>`;
 }
 /* 다섯 장 모두 (each) */
 function sheets(o) { return views(model(o)).map((v, i) => ({ id: v.id, name: v.name, svg: sheet(Object.assign({}, o, { mode: 'each', view: i })) })); }
