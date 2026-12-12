@@ -535,6 +535,7 @@ body{display:flex;flex-direction:column;margin:0}
 <script src="roofv2core.js"></script>
 <script src="roofflat.js"></script>
 <script src="roofdetail.js"></script>
+<script src="modelcuts.js"></script>
 <script src="w15facade.js"></script>
 <script src="neon/out/block-geom.js"></script>
 <script src="neon/out/w8-data.js"></script>
@@ -4589,6 +4590,24 @@ function detPvBind(el){const pv=el.querySelector('.detpv');if(!pv)return;detPvAp
 function roofDetailPop(re){if(re&&document.getElementById('modePrintDet')&&!document.getElementById('modePrintDet').hidden)roofDetailPrint();let el=document.getElementById('detPop');if(re&&!el)return;if(!el){el=document.createElement('div');el.id='detPop';el.style.cssText='position:fixed;inset:4vh 4vw;z-index:9999;background:var(--bg,#1b1d20);color:var(--ink,#ddd);border:1px solid #666;border-radius:6px;overflow:auto;padding:10px';document.body.appendChild(el)}
   const ck=(typeof M3P!=='undefined'&&M3P&&M3P[0]&&M3P[0].cat)||'SSL';el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>외벽 상세 시트 (D-724–D-726)</b><button class="btn" onclick="document.getElementById('detPop').remove()">닫기 ✕</button></div>`+roofDetailHTML(ck);detPvBind(el)}   /* D-727: 6단계 · 지붕 칸에서 엶 */
 function roofDetailPrint(){const el=document.getElementById('modePrintDet');if(!el)return;const ck=(typeof M3P!=='undefined'&&M3P&&M3P[0]&&M3P[0].cat)||'SSL';let h='';try{h=roofDetailHTML(ck)}catch(e){h='<p class="note">상세 시트 오류: '+e.message+'</p>'}el.innerHTML='<b>외벽 상세 시트 (D-724–D-726)</b> · 파라펫 · 기준층 창 · 전이층 · 기단 · 기초'+(h||'<p class="note">지붕 계산 뒤에 나옵니다 (설계 탭에서 ① 계산).</p>');detPvBind(el)}   /* D-731: ④ 출력 › 외벽 상세 시트 */
+
+/* D-730 모형 재단 목록: 평면 엔진이 읽은 라인 치수 (A-70x 시트 상자) + 층 목록 → 부재별 모형 치수 · 두께 조합 · 판재 장수 (꽉 채움 + 여유 1장). 계산 = modelcuts.js */
+let MCS={line:0,N:50,X:'',Y:'',winR:30,colSp:6000,slab:250};
+function mcSource(line){const r={X:null,Y:null,floors:null,base:3,st:150,ins:210,part:100,src:''};
+  try{const fl=floorList(doc.P);r.floors=fl.list.filter(f=>f.no>=1).map(f=>({no:f.no,z:f.z,H:f.H}));r.base=fl.base||3}catch(e){}
+  try{const w=wallP();r.st=w.st||150;r.ins=w.ins||210;r.part=w.nonlb||100}catch(e){}
+  try{const sh=w10Sheets().find(s=>s.code==='A-'+(701+line)),M=sh&&w10Model(sh),b=M&&M.box;if(b){const w=b.w!=null?b.w:b.x1-b.x0,hh=b.h!=null?b.h:b.y1-b.y0;r.X=Math.round(Math.max(w,hh));r.Y=Math.round(Math.min(w,hh));r.src='A-'+(701+line)+' 시트 상자'}}catch(e){}
+  return r}
+function mcMount(){const sec=document.getElementById('modePrintModel');if(!sec)return;let el=document.getElementById('mcBox');if(!el){el=document.createElement('div');el.id='mcBox';el.style.cssText='margin:14px 0;padding:10px;border-top:2px solid #666';sec.appendChild(el)}mcRender(el)}
+function mcRender(el){if(typeof MODELCUTS==='undefined'){el.innerHTML='';return}
+  const nL=(doc.cores||[]).length,S=mcSource(Math.min(MCS.line,Math.max(0,nL-1))),X=+MCS.X||S.X,Y=+MCS.Y||S.Y,set=(k,v)=>`MCS.${k}=${v};mcMount()`,num=(k,w)=>`<input type="number" value="${MCS[k]}" style="width:${w||70}px" onchange="${set(k,'+this.value')}">`;
+  let h=`<b>모형 재단 목록 (1:${MCS.N} 주호 모형)</b> <span class="note">라인 치수를 평면 엔진에서 읽어 계산 · ai-draft</span><div style="margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center">라인 <select onchange="${set('line','+this.value')};MCS.X='';MCS.Y='';mcMount()">${Array.from({length:Math.max(1,nL)},(_,i)=>`<option value="${i}"${i===MCS.line?' selected':''}>${nL?'라인 '+(i+1):'(코어 없음)'}</option>`).join('')}</select> 축척 <select onchange="${set('N','+this.value')}">${[20,50,100].map(n=>`<option${n===MCS.N?' selected':''} value="${n}">1:${n}</option>`).join('')}</select> 가로 X(mm) <input type="number" value="${X||''}" style="width:80px" onchange="MCS.X=this.value;mcMount()"> 세로 Y(mm) <input type="number" value="${Y||''}" style="width:80px" onchange="MCS.Y=this.value;mcMount()"> 창 비율(%) ${num('winR',50)} 기둥 간격(mm) ${num('colSp',70)} 슬라브 모형 두께 5T 고정</div><div class="note">${S.src?'치수 출처: '+S.src+' (코어 포함 범위, 직접 고쳐도 됨)':'치수를 못 읽음 — 직접 입력'}${S.floors?' · 층: '+S.floors.map(f=>f.no+'F '+f.H).join(' · '):''}</div>`;
+  if(!(X>0&&Y>0)){el.innerHTML=h+'<p class="note">가로 · 세로를 입력하세요.</p>';return}
+  const R=MODELCUTS.compute({N:MCS.N,X,Y,floors:S.floors,base:S.base,st:S.st,ins:S.ins,part:S.part,winR:MCS.winR/100,colSp:MCS.colSp});MCS._R=R;
+  h+=`<table class="w10t" style="margin-top:6px;border-collapse:collapse;font-size:12px"><tr><th>부재</th><th>재료</th><th>실제 두께</th><th>모형 두께 → 조합</th><th>모형 가로×세로 (mm)</th><th>개수</th><th>비고</th></tr>`+R.pieces.map(p=>`<tr><td>${p.name}</td><td>${p.mat}</td><td>${p.thkReal==null?'':p.thkReal}</td><td>${p.thk==null?p.combo:p.thk+' → '+p.combo+(Math.abs(p.err)>0.05?' (오차 '+(p.err>0?'+':'')+p.err.toFixed(1)+')':'')}</td><td>${p.w.toFixed(1)} × ${p.d.toFixed(1)}</td><td>${p.qty}</td><td>${p.note}</td></tr>`).join('')+`</table>`;
+  h+=`<table class="w10t" style="margin-top:8px;border-collapse:collapse;font-size:12px"><tr><th>품목</th><th>필요 면적 cm²</th><th>판 1장 cm²</th><th>최소 장수 (꽉 채움)</th><th>구매 장수 (+여유 1장)</th></tr>`+R.stock.map(s=>`<tr><td>${s.item}</td><td>${s.area.toFixed(0)}</td><td>${s.sheet.toFixed(0)}</td><td>${s.min}</td><td><b>${s.buy}</b></td></tr>`).join('')+`</table><div style="margin-top:6px"><button class="btn" onclick="mcCsv()">CSV 내려받기</button></div>`;
+  el.innerHTML=h}
+function mcCsv(){if(!MCS._R)return;const b=new Blob([MODELCUTS.csv(MCS._R)],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='model-cutlist-1_'+MCS.N+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function detBar(){const el=document.getElementById('modeDetail');if(!el||el.querySelector('#detBar'))return;const d=document.createElement('div');d.id='detBar';d.style.cssText='padding:6px 10px;border-bottom:1px solid #555;display:flex;gap:8px;align-items:center';d.innerHTML='<b>외벽 상세 시트</b> (A-510 전체 단면 · A-511–515 상세 다섯) <button class="btn" onclick="setAppMode(\'print\');printTab(\'det\')">보기 · 출력 →</button>';el.prepend(d)}
 function roofDetailSave(ck){const dl=(t,n)=>{const b=new Blob([t],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};if(doc.P.detMode==='each'){ROOFDETAIL.sheets(Object.assign(roofDetailOpt(ck),roofDetailUser())).forEach((x,i)=>setTimeout(()=>dl(x.svg,'A-51'+(i+1)+'_'+x.id+'.svg'),i*300))}else dl(roofDetailSVG(ck),'A-510_wall_section.svg')}
 function w6HTML(){const RK=w6RoofKind();if(RK==='flat'){let R=null;try{R=roofPlanNow()}catch(e){}if(!R)return '';const S=R.sum,ck=(M3P&&M3P[0]&&M3P[0].cat)||'SSL';
@@ -9574,7 +9593,7 @@ function pfMount(id,mod){const el=document.getElementById(id);if(!el)return;cons
   try{el.innerHTML='';M.mount(el,getPortfolioApi());MODE_MOUNT[id]=k}catch(e){console.error(mod,e);el.innerHTML=`<div class="soon">${mod}.mount 오류: ${String(e&&e.message).replace(/</g,'&lt;')}</div>`;MODE_MOUNT[id]=null}}
 function printTab(t){PRINT_TAB=t==='model'||t==='appx'||t==='det'?t:'sheets';$('#modePrintDet').hidden=PRINT_TAB!=='det';if(PRINT_TAB==='det')roofDetailPrint();document.querySelectorAll('#printTabs [data-ptab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ptab===PRINT_TAB)));
   $('#modePrintSheets').hidden=PRINT_TAB!=='sheets';$('#modePrintModel').hidden=PRINT_TAB!=='model';$('#modePrintAppx').hidden=PRINT_TAB!=='appx';
-  if(PRINT_TAB==='model')pfMount('modePrintModel','UHP_MODEL_KIT');else if(PRINT_TAB==='appx')pfMount('modePrintAppxBody',APPX_CUR);else printSheetsRender()}
+  if(PRINT_TAB==='model'){pfMount('modePrintModel','UHP_MODEL_KIT');mcMount()}else if(PRINT_TAB==='appx')pfMount('modePrintAppxBody',APPX_CUR);else printSheetsRender()}
 /* T-B2 · B3 · B4: 부록 시트 = neon/out 모듈 (ALGO_DIAGRAM · VARIANT_MATRIX · REF_RULES_SHEET) 위 mount 어댑터. 모듈 원본은 고치지 않음 — 자료 JSON은 옵션으로 넘김 (없으면 fetch) */
 let APPX_CUR='UHP_ALGO_DIAGRAM';const APPX_JSON={};
 function appxJson(f){if(APPX_JSON[f])return Promise.resolve(APPX_JSON[f]);const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()});return get('neon/out/'+f).catch(()=>get('../neon/out/'+f)).then(j=>APPX_JSON[f]=j)}
