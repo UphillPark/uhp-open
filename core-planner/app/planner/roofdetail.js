@@ -8,8 +8,8 @@
 (function (root) {
 'use strict';
 const PAPER = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
-const LW = { cut: 0.5, view: 0.25, thin: 0.13, hair: 0.08, lead: 0.18, frame: 0.7 }, FT = { title: 2.6, item: 2.0, view: 4.0, small: 1.8 };
-const SCALES = [5, 10, 20, 25, 50];
+const LW = { cut: 0.5, view: 0.25, thin: 0.13, hair: 0.08, lead: 0.18, frame: 0.7 }, FT0 = { title: 2.6, item: 2.0, view: 4.0, small: 1.8 }; let FT = Object.assign({}, FT0);   /* D-725 글 크기 = FT0 × 시트 배율 (tall 1.75 · each 1.5) */
+const SCALES = [2, 5, 10, 15, 20, 25, 50];
 const ROOF = [
   { k: 'mortar', t: 60, n: '물매 몰탈', d: '30–90 (1/50)' },
   { k: 'membrane', t: 8, n: '개량 아스팔트 시트방수 2겹', d: '4 + 4 (프라이머 위)' },
@@ -18,15 +18,15 @@ const ROOF = [
   { k: 'conc', t: 80, n: '누름 콘크리트', d: '80 (와이어메시 · 신축줄눈 @3,000)' }
 ];
 const FLOOR = [{ t: 30, n: '완충재 (EPS 차음)', d: '30' }, { t: 40, n: '경량 기포 콘크리트', d: '40' }, { t: 40, n: '마감 몰탈 + 바닥재', d: '40' }];
-const RS = { panel: 10, gap: 8, rail: 40, brk: 600, anch: 80, pad: 5, modV: 600 };
+const RS = { panel: 30, gap: 8, rail: 40, brk: 600, anch: 80, pad: 5, modV: 600 };   /* D-725 석재 판석 30 (화강석) · 오픈 줄눈 8 · 통기 60 = 레일 40 + 20 (D-677 표 ①) */
 /* 창 (모든 파사드 창 공용): 프레임 75 · 단열바 24 × 2 · 3중 유리 44 (4 + 16Ar + 4 + 16Ar + 4) · 웜엣지 간봉 · 1차 부틸 · 2차 실리콘 · EPDM 개스킷 · 비드 · 세팅 블록 · 앵글 브라켓 · PU 폼 · 안 기밀 · 밖 투습 테이프 · 외부 블라인드 박스 */
-const WIN = { xf: -80, D: 75, fh: 60, sash: 75, igu: [4, 16, 4, 16, 4], edge: 18, spacer: 8, sec: 6, setting: 5, box: { w: 85, h: 200 }, slat: 'Z-90', stack: 160, sillOut: 40, drip: 30, slope: 5, board: 20, brk: 'L-75×50×5 @600' };
+const WIN = { xf: -80, D: 75, fh: 60, sash: 75, igu: [4, 16, 4, 16, 4], edge: 18, spacer: 8, sec: 6, setting: 5, box: { w: 0, h: 30 }, roll: { w: 120, h: 120, d: 45 }, sillOut: 40, drip: 30, slope: 5, board: 20, brk: 'L-75×50×5 @600' };
 const IN = { bond: 10, gb: 12.5, ceil: 2300, ceilB: 19 };   /* 내부 마감: 석고보드 12.5 GL 본드 (공간 10) · 반자 석고보드 9.5 × 2 · 반자 높이 2,300 */
 const TR = { beam: 1500, bw: 700, col: 800, slabP: 250, edge: 600 };   /* 전이보 (2F 천장) · 기둥 · 공공층 슬래브 · 테두리보 */
-const BF = { wall: 400, mat: 1000, topping: 150, prot: 50, lean: 60, gravel: 200, toe: 800, B1: -4000 };   /* 지하 외벽 · 매트기초 */
+const BF = { wall: 400, mat: 800, topping: 100, prot: 50, lean: 100, gravel: 200, toe: 300, B1: -4000 };   /* D-540 매트 800 · 옹벽 400 밖 기초 턱 300 · D-609 버림 100 + 잡석다짐 200 */   /* 지하 외벽 · 매트기초 */
 
 function model(o) {
-  o = Object.assign({ vent: 40, ins: 135, st: 200, asm: 350, pH: 1250, slab: 200, floors: null, base: 3, GL: -150, head: 2200, sill: 700, cat: null }, o || {});
+  o = Object.assign({ vent: 60, ins: 210, st: 150, asm: 350, pH: 1250, slab: 210, floors: null, base: 3, GL: -150, head: 2200, sill: 700, cat: null }, o || {});
   const C = o.cat || { name: '징크 (티타늄 아연) 두겁', t: 0.8, over: 40, drip: { leg: 50, kick: 15, off: 25 }, in: { leg: 80, kick: 10 }, slope: 0.05, gap: 10, join: '거멀접기 이음 + 받침판 150', clip: 600 };
   const FL = (o.floors || [{ no: 1, z: 0, H: 4000 }, { no: 2, z: 4000, H: 4000 }, { no: 3, z: 8000, H: 3000 }, { no: 4, z: 11000, H: 3000 }, { no: 5, z: 14000, H: 3000 }]).slice().sort((a, b) => a.z - b.z);
   const fin = FLOOR.reduce((a, x) => a + x.t, 0), st = o.st, ins = o.ins, vent = o.vent, xI = -ins, xV = -(ins + vent), xS = xV - RS.panel, top = FL[FL.length - 1], GL = o.GL;
@@ -56,11 +56,18 @@ function model(o) {
     glass(zG, dir);
     rect(xb + 2, Math.min(a, a - dir * 0) - 0, xb + 2, Math.max(a, a), '#000', 0);
   };
-  const win = (zS, zH, kind) => {
-    /* 머리: 블라인드 박스 (슬레이트 뒤) · 슬랫 적층 · 내림 위치 점선 · 박스 밑 솔 · 앵글 브라켓 · PU 폼 · 테이프 */
-    const bx0 = xV + 4, bx1 = xf - 4, bz0 = zH, bz1 = zH + W.box.h;
-    rect(bx0, bz0, bx1, bz1, '#fff', 'cut'); for (let z = bz0 + 25; z < bz0 + 25 + W.stack * 0.6; z += 6) line([[bx0 + 12, z], [bx1 - 12, z + 4]], 'hair');
-    line([[(bx0 + bx1) / 2, bz0], [(bx0 + bx1) / 2, zS + 60]], 'thin', '6 3');   /* 슬랫 내림 위치 */
+  const svc = (x0, x1, zc, zs, big) => {   /* 천장 속 설비 견본 (D-725): 덕트 (공공층) · 배관 Ø50 · 스프링클러 Ø25 · 매입 다운라이트 · 펜던트 조명 */
+    const h = zs - zc; if (h < 120) return; const m = zc + h / 2;
+    if (big && h > 420) { rect(x0 + 120, zc + 80, x0 + 520, zc + 80 + Math.min(300, h - 140), '#fff', 'thin'); line([[x0 + 120, zc + 80], [x0 + 520, zc + 80 + Math.min(300, h - 140)]], 'hair'); line([[x0 + 320, zc + 80 + Math.min(300, h - 140)], [x0 + 320, zs]], 'hair'); }
+    const xp = big ? x0 + 640 : x0 + 160; dot(xp, m, 25); dot(xp, m, 20); dot(xp + 110, zc + 60, 12.5); line([[xp, m + 25], [xp, zs]], 'hair'); line([[xp + 110, zc + 48], [xp + 110, zc]], 'thin');   /* 배관 · 스프링클러 헤드 */
+    const xd = Math.min(x1 - 120, xp + 300); rect(xd - 50, zc + IN.ceilB, xd + 50, zc + IN.ceilB + 90, '#fff', 'thin'); rect(xd - 60, zc - 4, xd + 60, zc, '#000', 0);   /* 매입 다운라이트 */
+    const xl = Math.min(x1 - 60, xd + 330); line([[xl, zc], [xl, zc - 450]], 'hair'); poly([[xl - 20, zc - 450], [xl + 20, zc - 450], [xl + 90, zc - 560], [xl - 90, zc - 560]], '#fff', 'thin');   /* 펜던트 (매달림 450) */
+  };
+  const win = (zS, zH, kind, zc) => {
+    /* 머리: 외장 · 단열이 틀 위까지 덮음 (머리 후레싱) · 실내 롤 블라인드 (반자 포켓, D-725) · 앵글 브라켓 · PU 폼 · 테이프 */
+    line([[xS - 10, zH + W.box.h + 2], [xS - 10, zH + 2], [xf + 6, zH + 2], [xf + 6, zH + 20]], 'view');   /* 머리 후레싱 Al 1.5t */
+    rect(xf, zH, xf + 1, zH + W.box.h, '#000', 0);
+    if (zc != null) { const bx0 = st + IN.bond + IN.gb + 40, bx1 = bx0 + W.roll.w; rect(bx0, zc, bx1, zc + W.roll.h, '#fff', 'thin'); dot(bx0 + 55, zc + 60, W.roll.d / 2); dot(bx0 + 55, zc + 60, 6); line([[bx0 + 55 - W.roll.d / 2, zc + 60], [bx0 + 55 - W.roll.d / 2, zS + 60]], 'thin', '6 3'); }   /* 롤 Ø45 · 원단 내림 위치 점선 */
     frame(zH, -1);
     rect(xb + 2, zH, st, zH + 6, '#000', 0);   /* 앵글 브라켓 (단면) */ line([[xb + 2, zH + 6], [xb + 2, zH + 60]], 'cut');
     rect(xb + 2, zH - 20, 0, zH, 'hF', 'hair'); rect(xb + 2, zS, 0, zS + 20, 'hF', 'hair');   /* PU 폼 */
@@ -72,7 +79,7 @@ function model(o) {
     rect(xI, zS - 140, xf, zS - 34, 'hX', 'thin');
     rect(xb + 2, zS - W.board - 2, st + IN.bond + IN.gb + 40, zS - 2, '#d9d9d9', 'thin');
     line([[xb + 6, zS - W.board - 2], [xb + 6, zS + 40]], 'view', '1 0.6');
-    /* 실란트 + 백업재 (외장 ↔ 창대 · 박스) */ dot(xS + 4, bz0 - 2, 3); dot(xS - 6, sz + 4, 3);
+    /* 실란트 + 백업재 (외장 ↔ 창대 · 머리) */ dot(xS + 4, zH - 2, 3); dot(xS - 6, sz + 4, 3);
   };
   /* ---- 레벨 ---- */
   FL.forEach(f => LV.push({ z: f.z, t: f.no + 'F FL ' + (f.z >= 0 ? '+' : '') + f.z.toLocaleString() }));
@@ -82,7 +89,7 @@ function model(o) {
   let z0 = SLT; wins.forEach(w => { rect(0, z0, st, w.s - W.board - 2, 'hC', 'cut'); z0 = w.h + 6; }); rect(0, z0, st, zRC, 'hC', 'cut');
   res.forEach((f, i) => { const SL = f.z - fin; if (i > 0) rect(st, SL - o.slab, X1, SL, 'hC', 'cut'); let z = SL; FLOOR.forEach((L, k) => { rect(st + IN.bond + IN.gb, z, X1, z + L.t, k === 0 ? 'hW2' : 'hM', 'thin'); z += L.t; });
     const zc = f.z + IN.ceil, nx = FL.find(x => x.no === f.no + 1), SLn = (nx ? nx.z : zR + fin) - fin;
-    rect(st + IN.bond + IN.gb, zc, X1, zc + IN.ceilB, '#efefef', 'thin'); line([[st + 300, zc + IN.ceilB], [st + 300, SLn - o.slab]], 'hair'); line([[st + 900, zc + IN.ceilB], [st + 900, SLn - o.slab]], 'hair');   /* 반자 · 행거 */
+    rect(st + IN.bond + IN.gb + 40 + W.roll.w, zc, X1, zc + IN.ceilB, '#efefef', 'thin'); line([[st + 600, zc + IN.ceilB], [st + 600, SLn - o.slab]], 'hair'); line([[st + 1200, zc + IN.ceilB], [st + 1200, SLn - o.slab]], 'hair');   /* 반자 · 행거 */ svc(st + 200, X1, zc, SLn - o.slab, false);
     const w = wins.find(q => q.f === f); rect(st + IN.bond, f.z - 0, st + IN.bond + IN.gb, w.s - W.board - 2, '#f4f4f4', 'thin'); rect(st + IN.bond, w.h + 6, st + IN.bond + IN.gb, zc, '#f4f4f4', 'thin');   /* 석고보드 (GL 본드) */
     for (let z = SL + fin + 150; z < w.s - 60; z += 300) dot(st + IN.bond / 2, z, 4); for (let z = w.h + 150; z < zc; z += 300) dot(st + IN.bond / 2, z, 4); });
   /* 지붕 슬래브 · 지붕 겹 · 치켜올림 · 두겁 */
@@ -101,22 +108,24 @@ function model(o) {
   { let z = SLT; FLOOR.forEach((L, k) => { rect(st + IN.bond + IN.gb, z, X1, z + L.t, k === 0 ? 'hW2' : 'hM', 'thin'); z += L.t; }); }
   /* 공공층 (1F · 2F): 테두리보 · 슬래브 250 · 상가 창 (같은 창) · 기둥 (단면 뒤, 가는 선) · 천장 */
   const pubBot = f => f.z - fin, pubTopUnder = f => { const nx = FL.find(x => x.no === f.no + 1); return nx && nx.no === fT.no ? bB : (nx ? nx.z - fin - TR.edge : bB); };
-  pub.forEach(f => { const SL = pubBot(f), uz = pubTopUnder(f), zS = f.z + 150, zH = uz - W.box.h - 20;
+  pub.forEach(f => { const SL = pubBot(f), uz = pubTopUnder(f), zS = f.z + 150, zH = uz - W.box.h - 60, zcP = Math.min(f.z + 3000, uz - 60), nxS = (FL.find(x => x.no === f.no + 1) || { z: zR + fin }).z - fin - (f.no + 1 === fT.no ? 0 : TR.slabP);
     if (f.no > 1) { rect(0, SL - TR.edge, 400, SL, 'hC', 'cut'); rect(400, SL - TR.slabP, X1, SL, 'hC', 'cut'); }
     let z = SL; FLOOR.forEach((L, k) => { rect(260, z, X1, z + L.t, k === 0 ? 'hW2' : 'hM', 'thin'); z += L.t; });
     rect(0, SL, 250, zS - 2, 'hC', 'cut');   /* 창 밑 RC 턱 */
-    win(zS, zH, 'shop'); rect(xI, zH + W.box.h, 0, uz, 'hW', 'thin'); rect(xS, zH + W.box.h + RS.gap, xV - 1, uz + 400, '#3a3d40', 'thin');
+    win(zS, zH, 'shop', zcP); rect(xI, zH + W.box.h, 0, uz, 'hW', 'thin'); rect(xS, zH + W.box.h + RS.gap, xV - 1, uz + 400, 'hS', 'thin');
     rect(300, SL + fin, 300 + TR.col, uz, 'none', 'thin', '3 2');   /* 기둥 800 (단면 뒤) */
-    rect(900, f.z + 3000, X1, f.z + 3000 + IN.ceilB, '#efefef', 'thin'); });
+    const cx0 = st + IN.bond + IN.gb + 40 + W.roll.w; rect(cx0, zcP, X1, zcP + IN.ceilB, '#efefef', 'thin');   /* 공공층 천장 (전이보 밑까지 같은 높이, D-725) */
+    if (uz === bB) { line([[TR.bw + 20, zcP + IN.ceilB], [TR.bw + 20, SLT - o.slab]], 'hair'); line([[TR.bw + 600, zcP + IN.ceilB], [TR.bw + 600, SLT - o.slab]], 'hair'); svc(TR.bw + 40, X1, zcP, SLT - o.slab, true); }
+    else { line([[cx0 + 300, zcP + IN.ceilB], [cx0 + 300, nxS]], 'hair'); svc(cx0 + 400, X1, zcP, nxS, true); } });
   /* ---- 바깥 단열 · 레일 · 브라켓 · 슬레이트 (주거층 · 전이보 앞) ---- */
   rect(xI, bB - 400, 0, wins[0] ? wins[0].s - 30 : zRC, 'hW', 'thin');
   wins.forEach((w, i) => { const nxt = wins[i + 1]; rect(xI, w.h + W.box.h, 0, nxt ? nxt.s - 30 : zRC, 'hW', 'thin'); });
   const isOpen = z => wins.some(w => z > w.s - 160 && z < w.h + W.box.h + 60) || pub.some(f => z > f.z && z < pubTopUnder(f) + 100);
   for (let z = zRC - 250; z > bB - 300; z -= RS.brk) { if (isOpen(z)) continue; rect(-RS.pad, z - 60, 0, z + 60, '#000', 0); line([[-RS.pad, z + 50], [xV, z + 50]], 'cut'); line([[-RS.pad, z + 50], [-RS.pad, z - 60]], 'cut'); line([[-RS.pad - 20, z], [st * 0.4, z]], 'cut'); }
   const zPan = zTop - cop - d.leg - 5, zLow = bB - 400; for (let zj = zPan; zj > zLow; zj -= RS.modV) { const a = Math.max(zLow, zj - RS.modV + RS.gap), b = zj, cut = wins.find(w => b > w.s - 60 && a < w.h + W.box.h);
-    if (cut) { if (b > cut.h + W.box.h) rect(xS, cut.h + W.box.h + RS.gap, xV - 1, b, '#3a3d40', 'thin'); if (a < cut.s - 60) rect(xS, a, xV - 1, cut.s - 60, '#3a3d40', 'thin'); } else rect(xS, a, xV - 1, b, '#3a3d40', 'thin'); }
+    if (cut) { if (b > cut.h + W.box.h) rect(xS, cut.h + W.box.h + RS.gap, xV - 1, b, 'hS', 'thin'); if (a < cut.s - 60) rect(xS, a, xV - 1, cut.s - 60, 'hS', 'thin'); } else rect(xS, a, xV - 1, b, 'hS', 'thin'); }
   rect(xV, zLow, xV + 6, zRC + 10, '#555', 'thin');
-  wins.forEach(w => win(w.s, w.h, 'res'));
+  wins.forEach(w => win(w.s, w.h, 'res', w.f.z + IN.ceil));
   /* ---- 기단 (1F): RC 턱 · 콘크리트 기단 패널 (GL − 200 ~ 1F 창대) · 자갈 배수 띠 ---- */
   rect(xS - 30, GL - 200, xV - 1, 150 - 34, 'hC', 'cut'); rect(-108, GL - 1200, -8, 150 - 34, 'hX', 'thin');
   rect(xS - 330, GL - 300, xS - 30, GL, 'hG', 'thin'); line([[xS - 330, GL - 300], [xS - 30, GL - 300]], 'thin');
@@ -135,22 +144,22 @@ function model(o) {
   tag((cx0 + cx1) / 2, (zTop + zFall) / 2, 'L', '두겁 (' + C.name.split(' ')[0] + ')', [C.name + ' ' + C.t + 't', '물끊기 ' + d.leg + ' + ' + d.kick + ' · 외장면 띄움 ' + d.off, '윗면 물매 ' + Math.round(C.slope * 100) + '% · 안쪽 다리 ' + C.in.leg, '방부 합판 ' + sub + ' · 클립 @' + C.clip, '이음 ' + C.gap + ' · ' + C.join], 'cop');
   tag(1000, zR + o.asm - 40, 'R', '지붕 (외단열 보호형)', ROOF.slice().reverse().map(x => x.n + ' ' + x.d).concat(['RC 슬래브 ' + o.slab]), 'roof');
   tag(st + 30, zR + mz(st) + 30, 'R', '방수 치켜올림', ['몰탈 캔트 ' + cant + '×' + cant + ' (45°)', '시트방수 ≥ 300 (마감면 위)', '누름바 + 실란트 · 금속 후레싱 0.8t', '내측 XPS 50 (열교 끊기)'], 'up');
-  tag(xS + 5, zRC - 700, 'L', '외벽 (슬레이트 레인스크린)', ['천연 슬레이트 ' + RS.panel + ' · 모듈 ' + RS.modV + ' · 오픈 줄눈 ' + RS.gap, '스테인리스 히든 클립', '통기층 ' + vent + ' · Al T 레일 ' + RS.rail + '×' + vent, 'Al L 브라켓 @' + RS.brk + ' · 열교 패드 ' + RS.pad, '앵커 M10 STS (매입 ' + RS.anch + ')', '미네랄울 ' + ins + ' · RC ' + st], 'wall');
-  tag(xV + 30, wb.h + W.box.h / 2, 'L', '외부 블라인드', ['전동 ' + W.slat + ' 슬랫 · 적층 ≈ ' + W.stack, 'Al 박스 ' + W.box.w + '×' + W.box.h + ' (슬레이트 뒤)', '가이드 레일 (옆) · 내림 위치 점선', '박스 밑 솔 · 실란트 + 백업재'], 'blind');
+  tag(xS + 5, zRC - 700, 'L', '외벽 (석재 판석 레인스크린)', ['화강석 판석 ' + RS.panel + ' · 모듈 ' + RS.modV + ' · 오픈 줄눈 ' + RS.gap, 'STS 앵커 핀 · 판석 홈 (위 · 아래)', '통기층 ' + vent + ' · Al T 레일 ' + RS.rail + '×' + vent, 'Al L 브라켓 @' + RS.brk + ' · 열교 패드 ' + RS.pad, '앵커 M10 STS (매입 ' + RS.anch + ')', 'PF 보드 ' + ins + ' (층마다 미네랄울 띠 400) · RC ' + st, '석고보드 12.5 GL 본드 · 도장'], 'wall');
+  tag(st + IN.bond + IN.gb + 100, wb.f.z + IN.ceil + 60, 'R', '실내 롤 블라인드', ['반자 포켓 ' + W.roll.w + '×' + W.roll.h + ' · 롤 Ø' + W.roll.d, '암막 / 차광 원단 · 내림 위치 점선', '(대안: 3중 유리 중공층 블라인드)'], 'blind'); tag(xS - 10, wb.h + 15, 'L', '창 머리', ['Al 머리 후레싱 1.5t', '판석 · 단열이 틀 위까지 덮음 ' + W.box.h, '실란트 + 백업재'], 'head');
   tag(gm, wb.h - 130, 'R', '창호 (모든 파사드 창 공용)', ['단열 Al 75 계열 (예: Schüco AWS 75.SI+ 류)', '폴리아미드 단열바 24 × 2 (틀 · 문짝)', '3중 유리 ' + gT + ' = 4 Low-E + 16 Ar + 4 + 16 Ar + 4 Low-E', '웜엣지 간봉 ' + W.igu[1] + ' · 흡습제 · 1차 부틸', '2차 실리콘 ' + W.sec + ' · 유리 홈 ' + W.edge, 'EPDM 개스킷 밖 · 안 · 글레이징 비드'], 'win');
   tag(xb + 20, wb.h + 3, 'R', '창 설치 · 접합부', ['강재 앵글 브라켓 ' + W.brk, 'PU 폼 충전 (틀 ↔ RC)', '안 기밀 테이프 (RC · 석고보드에 붙임)', '밖 투습 방수 테이프 (단열 면)'], 'inst');
   tag(sxOf(), wb.s - 40, 'L', '창대 (밖)', ['Al 창대 2.0t · 물매 ' + W.slope + '° · 끝막이 캡', '내밂 ' + W.sillOut + ' · 물끊기 ' + W.drip, '하부 프로파일 30 · XPS 받침', '세팅 블록 ' + W.setting + ' (유리 밑)'], 'sill');
   tag(xb + 60, wb.s - 10, 'R', '창대판 · 실내 벽', ['인조대리석 창대판 ' + W.board, '석고보드 ' + IN.gb + ' GL 본드 붙임 (공간 ' + IN.bond + ')', '퍼티 · 수성 도장'], 'board');
-  tag(1200, wb.f.z + IN.ceil + 10, 'R', '반자', ['석고보드 9.5 × 2 · 경량 반자틀', '반자 높이 ' + IN.ceil.toLocaleString(), '행거 @900 (슬래브 매입 앵커)'], 'ceil');
+  tag(1200, wb.f.z + IN.ceil + 10, 'R', '반자 · 천장 속', ['석고보드 9.5 × 2 · 경량 반자틀 · 행거 @600', '반자 높이 ' + IN.ceil.toLocaleString(), '배관 Ø50 · 스프링클러 Ø25 (견본)', '매입 다운라이트 · 펜던트 (견본)'], 'ceil');
   tag(800, wb.f.z - fin + 60, 'R', '바닥 (주거층)', FLOOR.slice().reverse().map(x => x.n + ' ' + x.d).concat(['RC 슬래브 ' + o.slab, '측면 완충재 10']), 'floor');
-  tag(TR.bw / 2, bB + 300, 'R', '전이보 (2F 천장)', ['RC 전이보 ' + TR.bw + ' × ' + TR.beam + ' (위 벽식 내력벽 받음)', '기둥 ' + TR.col + ' × ' + TR.col + ' (단면 뒤, 아래 공공층)', '주근 · 스터럽은 구조 계산 뒤 (자리표시)', '외부: 미네랄울 · 슬레이트로 전이보 덮음'], 'tr');
-  if (pf) tag(xS + 5, pubTopUnder(pf) + 200, 'L', '전이보 앞 외장', ['슬레이트 · 레일이 주거층에서 그대로 내려옴', '2F 상가 창 머리 = 블라인드 박스'], 'trf');
-  if (pf) tag(gm, pf.z + 800, 'R', '상가 창 (1F · 2F)', ['주거 창과 같은 프레임 · 유리 · 블라인드', 'RC 턱 150 위 · 테두리보 / 전이보 밑', '기둥 800 뒤로 물림 (단면 뒤)'], 'shop');
+  tag(TR.bw / 2, bB + 300, 'R', '전이보 (2F 천장)', ['RC 전이보 ' + TR.bw + ' × ' + TR.beam + ' (위 벽식 내력벽 받음)', '기둥 ' + TR.col + ' × ' + TR.col + ' (단면 뒤, 아래 공공층)', '주근 · 스터럽은 구조 계산 뒤 (자리표시)', '외부: 단열 · 석재 판석으로 전이보 덮음', '안: 천장이 전이보 밑까지 · 덕트 견본'], 'tr');
+  if (pf) tag(xS + 5, pubTopUnder(pf) + 200, 'L', '전이보 앞 외장', ['판석 · 레일이 주거층에서 그대로 내려옴', '2F 상가 창 머리 후레싱'], 'trf');
+  if (pf) tag(gm, pf.z + 800, 'R', '상가 창 (1F · 2F)', ['주거 창과 같은 프레임 · 유리 · 실내 블라인드', 'RC 턱 150 위 · 테두리보 / 전이보 밑', '기둥 800 뒤로 물림 (단면 뒤)'], 'shop');
   tag(xS - 15, GL + 100, 'L', '기단', ['프리캐스트 콘크리트 패널 60', '(GL − 200 ~ 1F 창대)', 'XPS 100 (GL − 1,200 ~ 창대)'], 'plinth');
   tag(xS - 180, GL - 150, 'L', '배수 띠', ['자갈 300 · 입경 20–40', '되메우기 흙'], 'strip');
   tag(-40, (matTop + GL) / 2, 'L', '지하 외벽', ['RC ' + BF.wall + ' (수밀 콘크리트)', '시트방수 (기초 옆 · 바닥까지 이어짐)', '보호판 XPS 50 · 딤플 배수판'], 'bw');
   tag(-BF.toe - 210, matTop - 120, 'L', '유공관 배수', ['유공관 Ø150 · 자갈 · 부직포 감쌈', '집수정으로 (물매 1/100)'], 'drain');
-  tag(1100, (matTop + matBot) / 2, 'R', '매트기초 · B1 바닥', ['무근 콘크리트 ' + BF.topping + ' (물매 · 트렌치) + 에폭시', 'RC 매트기초 ' + BF.mat, '보호 몰탈 ' + BF.prot + ' · 시트방수', '버림 콘크리트 ' + BF.lean + ' · 잡석 ' + BF.gravel, '원지반 다짐'], 'mat');
+  tag(1100, (matTop + matBot) / 2, 'R', '매트기초 · B1 바닥', ['무근 콘크리트 ' + BF.topping + ' (물매 · 트렌치) + 에폭시', 'RC 매트기초 ' + BF.mat + ' (옹벽 밖 턱 ' + BF.toe + ')', '보호 몰탈 ' + BF.prot, '시트방수 (개량 아스팔트 2겹)'], 'mat'); tag(1300, matBot - BF.prot - BF.lean / 2, 'R', '기초 바닥', ['버림 콘크리트 ' + BF.lean, '잡석다짐 ' + BF.gravel + ' (입경 40 · 롤러 다짐)', 'PE 필름 0.1 · 원지반 다짐'], 'lean');
   function sxOf() { return xS - W.sillOut + 5; }
   return { P, T, LV, o, C, FL, zR, zTop, zRC, wins, GL, Zmin, xS, X1, fin, bB, SLT, pub, matTop, matBot, B1FL };
 }
@@ -174,42 +183,48 @@ const PAT = `<pattern id="hC" width="6" height="6" patternUnits="userSpaceOnUse"
 <pattern id="hW2" width="2" height="1" patternUnits="userSpaceOnUse"><path d="M0 0.5 Q0.5 0 1 0.5 T2 0.5" fill="none" stroke="#000" stroke-width="0.1"/></pattern>
 <pattern id="hP" width="4" height="1.6" patternUnits="userSpaceOnUse"><path d="M0 0.4 Q1 0 2 0.4 T4 0.4 M0 1.2 Q1 0.8 2 1.2 T4 1.2" fill="none" stroke="#000" stroke-width="0.08"/></pattern>
 <pattern id="hE" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0 M-1 1 L1 -1 M4 6 L6 4" stroke="#000" stroke-width="0.12"/><circle cx="1.5" cy="1.5" r="0.25"/></pattern>
-<pattern id="hF" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.5" fill="none" stroke="#000" stroke-width="0.06"/></pattern><pattern id="hE2" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#000" stroke-width="0.12"/><path d="M0 3 L3 0 M3 6 L6 3" stroke="#000" stroke-width="0.06"/></pattern><pattern id="hG" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="0.8" cy="0.8" r="0.55" fill="none" stroke="#000" stroke-width="0.1"/><circle cx="2" cy="1.9" r="0.4" fill="none" stroke="#000" stroke-width="0.1"/></pattern>`;
+<pattern id="hS" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.6" fill="#cfcfcf"/><path d="M0 1.6 L1.6 0" stroke="#000" stroke-width="0.12"/></pattern><pattern id="hF" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.5" fill="none" stroke="#000" stroke-width="0.06"/></pattern><pattern id="hE2" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#000" stroke-width="0.12"/><path d="M0 3 L3 0 M3 6 L6 3" stroke="#000" stroke-width="0.06"/></pattern><pattern id="hG" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="0.8" cy="0.8" r="0.55" fill="none" stroke="#000" stroke-width="0.1"/><circle cx="2" cy="1.9" r="0.4" fill="none" stroke="#000" stroke-width="0.1"/></pattern>`;
 const fillOf = f => !f ? 'none' : /^h/.test(f) ? `url(#${f})` : f, swOf = s => s === 0 ? 0 : LW[s] || LW.view, f2 = p => p[0].toFixed(2) + ',' + p[1].toFixed(2);
 
-function drawView(M, V, cell, uid, colW, fixS) {
-  const gapP = 7, titleH = 10, availW = cell.w - 2 * colW - 4, availH = cell.h - titleH - 4, mw = V.x[1] - V.x[0], mh = V.zones.reduce((a, z) => a + z[1] - z[0], 0), nG = V.zones.length - 1;
+const tw = (t, sz) => { let w = 0; for (const ch of String(t)) w += /[ㄱ-힝]/.test(ch) ? 0.92 : /[ .,·()]/.test(ch) ? 0.3 : 0.56; return w * sz; };   /* 글 폭 어림 (mm) */
+/* D-725: 같은 재료 (해치 + 절단선) 조각은 한 윤곽으로 — 무리마다 굵은 선 먼저 · 흰 바탕 · 해치 → 안쪽 이음선이 덮이고 바깥선만 남음. 절단은 기호 없이 빈 틈 (≤ 10mm). 지시선 = 가장 짧게 · 끝 열린 동그라미 · 글에 닿으면 끝 */
+function drawView(M, V, cell, uid, fixS) {
+  const gapP = 6, titleH = FT.view + 8, lh = FT.item * 1.3, hOf = t => FT.title + 1.4 + t.items.length * lh + 2.2;
+  const inV = t => t.x >= V.x[0] && t.x <= V.x[1] && V.zones.some(z => t.z >= z[0] && t.z <= z[1]), colOf = side => Math.max(20, ...M.T.filter(t => t.side === side && inV(t)).map(t => Math.max(tw(t.title, FT.title), ...t.items.map(i => tw(i, FT.item))))) + 4;
+  const cL = colOf('L'), cR = colOf('R'), laneW = 10, lvW = 0;
+  const availW = cell.w - cL - cR - 2 * laneW - lvW, availH = cell.h - titleH - 2, mw = V.x[1] - V.x[0], mh = V.zones.reduce((a, z) => a + z[1] - z[0], 0), nG = V.zones.length - 1;
   const s = fixS || SCALES.find(k => mw / k <= availW && mh / k + nG * gapP <= availH) || SCALES[SCALES.length - 1];
-  const dw = mw / s, dh = mh / s + nG * gapP, ox = cell.x + colW + 2 + (availW - dw) / 2, oy = cell.y + titleH + (availH - dh) / 2;
+  const dw = mw / s, dh = mh / s + nG * gapP, ox = cell.x + cL + laneW + (availW - dw) / 2, oy = cell.y + titleH + (availH - dh) / 2;
   const zs = V.zones.slice().sort((a, b) => b[1] - a[1]); let cy = oy; const Z = zs.map(z => { const r = { a: z[0], b: z[1], y: cy }; cy += (z[1] - z[0]) / s + gapP; return r; });
   const X = x => ox + (x - V.x[0]) / s, toP = (x, z) => { const k = Z.find(q => z >= q.a - 1e-6 && z <= q.b + 1e-6); return k ? [X(x), k.y + (k.b - z) / s] : null; };
+  const mergeOK = e => e.t === 'p' && /^h/.test(e.f || '') && e.sw === 'cut', groups = [];
+  M.P.forEach(e => { if (mergeOK(e) && !groups.includes(e.f)) groups.push(e.f); });
   let out = '', defs = '';
   Z.forEach((k, i) => { const cid = uid + 'z' + i; defs += `<clipPath id="${cid}"><rect x="${ox}" y="${k.y}" width="${dw}" height="${(k.b - k.a) / s}"/></clipPath>`; let g = '';
-    const pp = (x, z) => [X(x), k.y + (k.b - z) / s];
-    M.P.forEach(e => { const pts = (e.pts || []).map(p => f2(pp(p[0], p[1]))).join(' ');
-      if (e.t === 'p') g += `<polygon points="${pts}" fill="${fillOf(e.f)}" stroke="#000" stroke-width="${swOf(e.sw)}"/>`;
+    const pp = (x, z) => [X(x), k.y + (k.b - z) / s], ptsOf = e => (e.pts || []).map(p => f2(pp(p[0], p[1]))).join(' ');
+    groups.forEach(f => { const L = M.P.filter(e => mergeOK(e) && e.f === f).map(ptsOf);
+      g += L.map(p => `<polygon points="${p}" fill="none" stroke="#000" stroke-width="${LW.cut * 2}" stroke-linejoin="miter"/>`).join('') + L.map(p => `<polygon points="${p}" fill="#fff"/>`).join('') + L.map(p => `<polygon points="${p}" fill="${fillOf(f)}"/>`).join(''); });
+    M.P.forEach(e => { if (mergeOK(e)) return; const pts = ptsOf(e);
+      if (e.t === 'p') g += `<polygon points="${pts}" fill="${fillOf(e.f)}" stroke="#000" stroke-width="${swOf(e.sw)}"${e.dash ? ` stroke-dasharray="${e.dash}"` : ''}/>`;
       else if (e.t === 'l') g += `<polyline points="${pts}" fill="none" stroke="#000" stroke-width="${swOf(e.sw)}"${e.dash ? ` stroke-dasharray="${e.dash}"` : ''}/>`;
-      else if (e.t === 'c') { const c = pp(e.x, e.z); g += `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}" r="${Math.max(0.15, e.r / s).toFixed(2)}" fill="${e.r > 20 ? 'none' : '#000'}" stroke="#000" stroke-width="${LW.hair}"/>`; }
+      else if (e.t === 'c') { const c = pp(e.x, e.z); g += `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}" r="${Math.max(0.15, e.r / s).toFixed(2)}" fill="${e.r > 20 ? 'none' : '#000'}" stroke="#000" stroke-width="${LW.thin}"/>`; }
       else if (e.t === 'm') { const w = Math.max(0.7, e.th / s); g += `<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${w}"/><polyline points="${pts}" fill="none" stroke="#000" stroke-width="${w}" stroke-dasharray="${(w * 1.4).toFixed(2)} ${(w * 1.4).toFixed(2)}"/>`; } });
-    out += `<g clip-path="url(#${cid})">${g}</g>`;
-    /* 절단선 (잡지 상세 방식): 잘린 쪽마다 가로선 + 가운데 Z 꺾임, 그림 폭보다 2mm 넘게 */
-    const brk = y => { const xa = ox - 2, xb = ox + dw + 2, xm = (xa + xb) / 2; return `<polyline points="${xa},${y} ${xm - 1.2},${y} ${xm - 0.4},${y - 1.6} ${xm + 0.4},${y + 1.6} ${xm + 1.2},${y} ${xb},${y}" fill="none" stroke="#000" stroke-width="${LW.view}"/>`; };
-    if (i > 0) out += brk(k.y); if (i < Z.length - 1) out += brk(k.y + (k.b - k.a) / s); });
-  M.LV.forEach(l => { const p = toP(V.x[1], l.z); if (!p) return; out += `<polyline points="${p[0] - 6},${p[1]} ${p[0] + 1},${p[1]}" stroke="#000" stroke-width="${LW.thin}" fill="none"/><polygon points="${p[0] + 1},${p[1]} ${p[0] + 2.2},${p[1] - 1.4} ${p[0] - 0.2},${p[1] - 1.4}" fill="#000"/><text x="${p[0] + 3}" y="${p[1] - 0.5}" font-size="${FT.small}">${l.t}</text>`; });
-  /* 캡션 */
-  const seen = new Set(), tg = M.T.map(t => ({ t, p: toP(t.x, t.z) })).filter(o => o.p && o.p[0] >= ox - 0.5 && o.p[0] <= ox + dw + 0.5).filter(o => !seen.has(o.t.id) && seen.add(o.t.id));   /* 같은 태그 (층마다 바닥)는 뷰마다 한 번 */
+    out += `<g clip-path="url(#${cid})">${g}</g>`; });
+  /* 레벨: 그림 안쪽 끝, 글은 선 위 (오른쪽 캡션과 안 겹침) */
+  M.LV.forEach(l => { const p = toP(V.x[1], l.z); if (!p) return; const x1 = p[0] - 1; out += `<polygon points="${x1},${p[1]} ${x1 - 1.3},${p[1] - 1.6} ${x1 + 1.3},${p[1] - 1.6}" fill="#000"/><text x="${x1 - 2}" y="${p[1] - 0.6}" font-size="${FT.small}" text-anchor="end">${l.t}</text>`; });
+  /* 캡션: 왼쪽 = 글 오른쪽 끝을 그림 왼쪽에 맞춤 · 오른쪽 = 글 왼쪽 끝을 그림 오른쪽에 맞춤 */
+  const seen = new Set(), tg = M.T.map(t => ({ t, p: toP(t.x, t.z) })).filter(o => o.p && o.p[0] >= ox - 0.5 && o.p[0] <= ox + dw + 0.5).filter(o => !seen.has(o.t.id) && seen.add(o.t.id));
   ['L', 'R'].forEach(side => { const L = tg.filter(o => o.t.side === side).sort((a, b) => a.p[1] - b.p[1]); if (!L.length) return;
-    const xT = side === 'L' ? cell.x + 1 : cell.x + cell.w - colW + 3, edge = side === 'L' ? cell.x + colW - 1 : cell.x + cell.w - colW + 1, lh = FT.item * 1.35;
-    const hOf = o => FT.title + 1.2 + o.t.items.length * lh + 2.5; let y = cell.y + titleH + FT.title; L.forEach(o => { o.y = Math.max(y, o.p[1]); y = o.y + hOf(o); });
-    const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const lim = i === L.length - 1 ? bot : L[i + 1].y; if (L[i].y + hOf(L[i]) - FT.title > lim) L[i].y = Math.max(cell.y + titleH + FT.title, lim - hOf(L[i]) + FT.title); }
-    let lane = 0; L.forEach(o => { const yT = o.y, yA = o.p[1], xA = o.p[0], yL = yT + 0.8;
-      out += `<text x="${xT}" y="${yT}" font-size="${FT.title}" font-weight="700">${o.t.title}</text>`; o.t.items.forEach((it, j) => { out += `<text x="${xT}" y="${yT + 1.2 + (j + 1) * lh}" font-size="${FT.item}">${it}</text>`; });
-      out += `<line x1="${side === 'L' ? xT : edge}" y1="${yL}" x2="${side === 'L' ? edge : xT + colW - 6}" y2="${yL}" stroke="#000" stroke-width="${LW.lead}"/>`;
-      const sg = side === 'L' ? 1 : -1; let pts;
-      if (Math.abs(yL - yA) < 0.4) pts = [[edge, yL], [xA, yL]]; else { const xE = edge + sg * (2 + 1.2 * lane++); pts = [[edge, yL], [xE, yL], [xE, yA], [xA, yA]]; }
-      out += `<polyline points="${pts.map(f2).join(' ')}" fill="none" stroke="#000" stroke-width="${LW.lead}"/><circle cx="${xA}" cy="${yA}" r="0.6"/>`; }); });
-  out += `<circle cx="${cell.x + colW + 5}" cy="${cell.y + 4.5}" r="3.6" fill="none" stroke="#000" stroke-width="${LW.view}"/><text x="${cell.x + colW + 5}" y="${cell.y + 5.6}" font-size="2.4" text-anchor="middle" font-weight="700">${V.id.split('-')[1]}</text>`
-    + `<text x="${cell.x + colW + 10.5}" y="${cell.y + 5.6}" font-size="${FT.view}" font-weight="700">${V.id}  ${V.name}</text><text x="${cell.x + colW + 10.5}" y="${cell.y + 9}" font-size="${FT.small}">1 : ${s}</text>`;
+    const xT = side === 'L' ? ox - laneW : ox + dw + laneW, anc = side === 'L' ? 'end' : 'start', sg = side === 'L' ? -1 : 1;
+    let y = cell.y + titleH; L.forEach(o => { o.y = Math.max(y, o.p[1] - 0.8); y = o.y + hOf(o.t); });
+    const bot = cell.y + cell.h; for (let i = L.length - 1; i >= 0; i--) { const lim = i === L.length - 1 ? bot : L[i + 1].y; if (L[i].y + hOf(L[i].t) - FT.title > lim) L[i].y = Math.max(cell.y + titleH, lim - hOf(L[i].t) + FT.title); }
+    L.forEach((o, n) => { const yT = o.y, yL = yT + 0.8, yA = o.p[1], xA = o.p[0], wT = tw(o.t.title, FT.title);
+      out += `<text x="${xT}" y="${yT}" font-size="${FT.title}" font-weight="700" text-anchor="${anc}">${o.t.title}</text>`; o.t.items.forEach((it, j) => { out += `<text x="${xT}" y="${yT + 1.4 + (j + 1) * lh}" font-size="${FT.item}" text-anchor="${anc}">${it}</text>`; });
+      out += `<line x1="${xT}" y1="${yL}" x2="${xT + sg * wT}" y2="${yL}" stroke="#000" stroke-width="${LW.lead}"/>`;   /* 제목 밑줄 = 지시선 시작 */
+      const r = 0.9, xB = xA - sg * r; let pts; if (Math.abs(yL - yA) < 0.4) pts = [[xT, yL], [xB, yL]]; else { const xE = xT - sg * (1.5 + (n % 6) * 1.2); pts = [[xT, yL], [xE, yL], [xE, yA], [xB, yA]]; }
+      out += `<polyline points="${pts.map(f2).join(' ')}" fill="none" stroke="#000" stroke-width="${LW.lead}"/><circle cx="${xA}" cy="${yA}" r="${r}" fill="#fff" stroke="#000" stroke-width="${LW.lead}"/>`; }); });
+  const tx = ox; out += `<circle cx="${tx + 4}" cy="${cell.y + FT.view * 0.8}" r="${FT.view * 0.8}" fill="none" stroke="#000" stroke-width="${LW.view}"/><text x="${tx + 4}" y="${cell.y + FT.view * 1.05}" font-size="${FT.view * 0.55}" text-anchor="middle" font-weight="700">${V.id.split('-')[1]}</text>`
+    + `<text x="${tx + 4 + FT.view * 1.2}" y="${cell.y + FT.view * 1.05}" font-size="${FT.view}" font-weight="700">${V.id}  ${V.name}</text><text x="${tx + 4 + FT.view * 1.2}" y="${cell.y + FT.view * 1.05 + FT.small * 1.4}" font-size="${FT.small}">1 : ${s}</text>`;
   return { svg: out, defs, s };
 }
 
@@ -226,17 +241,21 @@ function frameSVG(W, H, ix, iy, iw, ih, tbH, o, scTxt) {
 /* 출력 (D-724): o.mode 'each' = 상세 하나 (o.view 0–4)를 한 장 · 'tall' = 다섯 구간을 세로로 쌓은 전체 단면 한 장. 축척 o.scale (기본 20). 용지 기본: each = A3 세로 · tall = A1 세로 (o.paper · o.orient로 바꿈) */
 function sheet(o) {
   o = Object.assign({ mode: 'tall', view: 0, scale: 20, title: null, no: null, proj: '26-2 설계스튜디오 8 · 후평동 904 주거동', date: '' }, o || {});
-  if (!o.paper) o.paper = o.mode === 'each' ? 'A3' : 'A1'; if (!o.orient) o.orient = 'P';
-  const M = model(o), VS = views(M); let [W, H] = PAPER[o.paper] || PAPER.A1; if (o.orient === 'P') [W, H] = [H, W];
-  const ix = 20, iy = 10, iw = W - 30, ih = H - 20, tbH = 22, colW = 58;
+  if (!o.paper) o.paper = o.mode === 'each' ? 'A3' : 'A1';
+  const M = model(o), VS = views(M);
   let V; if (o.mode === 'each') { V = VS[Math.max(0, Math.min(VS.length - 1, o.view | 0))]; o.title = o.title || V.id + '  ' + V.name; o.no = o.no || 'A-51' + ((o.view | 0) + 1); }
   else { V = { id: 'S-01', name: '외벽 전체 단면 (파라펫 → 기준층 창 → 전이층 → 기단 → 기초)', x: VS[0].x, zones: VS.map(v => v.zones[0]) }; o.title = o.title || '외벽 전체 단면'; o.no = o.no || 'A-510'; }
-  const r = drawView(M, V, { x: ix + 3, y: iy + 3, w: iw - 6, h: ih - tbH - 6 }, 'v', colW, o.scale);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${r.defs}</defs><rect width="${W}" height="${H}" fill="#fff"/>${r.svg}${frameSVG(W, H, ix, iy, iw, ih, tbH, o, '1 : ' + r.s)}</svg>`;
+  const k = o.mode === 'each' ? 1.5 : 1.75, fit = o.mode === 'each' && o.fit !== false;
+  const build = orient => { let [W, H] = PAPER[o.paper] || PAPER.A1; if (orient === 'P') [W, H] = [H, W]; const ix = 20, iy = 10, iw = W - 30, ih = H - 20, tbH = 22;
+    FT = {}; Object.keys(FT0).forEach(q => FT[q] = FT0[q] * k); const r = drawView(M, V, { x: ix + 3, y: iy + 3, w: iw - 6, h: ih - tbH - 6 }, 'v', fit ? null : o.scale); FT = Object.assign({}, FT0);
+    return { W, H, ix, iy, iw, ih, tbH, r, orient }; };
+  let B; if (o.orient) B = build(o.orient); else if (o.mode === 'each') { const p = build('P'), l = build('L'); B = l.r.s < p.r.s ? l : p; } else B = build('P');   /* 상세 따로 = 세로 · 가로 중 더 크게 들어가는 쪽 (D-725) */
+  o.orient = B.orient;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B.W} ${B.H}" width="${B.W}mm" height="${B.H}mm" font-family="Pretendard, 'Noto Sans KR', sans-serif" style="background:#fff"><defs>${PAT}${B.r.defs}</defs><rect width="${B.W}" height="${B.H}" fill="#fff"/>${B.r.svg}${frameSVG(B.W, B.H, B.ix, B.iy, B.iw, B.ih, B.tbH, o, '1 : ' + B.r.s)}</svg>`;
 }
 /* 다섯 장 모두 (each) */
 function sheets(o) { return views(model(o)).map((v, i) => ({ id: v.id, name: v.name, svg: sheet(Object.assign({}, o, { mode: 'each', view: i })) })); }
 function svg(o) { return sheet(o); }
-const api = { sheet, sheets, svg, model, views, PAPER, ROOF, FLOOR, RS, WIN, IN, TR, BF, version: 'D3' };
+const api = { sheet, sheets, svg, model, views, PAPER, ROOF, FLOOR, RS, WIN, IN, TR, BF, version: 'D4' };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ROOFDETAIL = api;
 })(typeof self !== 'undefined' ? self : this);
