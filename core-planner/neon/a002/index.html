@@ -16,9 +16,6 @@
   --line2:#e5e7eb;
   --bg:#f3f4f6;
   --panel:#ffffff;
-  --accent:#0f172a;
-  --warn:#b45309;
-  --warn-bg:#fef3c7;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -27,7 +24,7 @@ body{
   color:var(--ink);
   background:var(--bg);
   display:grid;
-  grid-template-columns:304px 1fr;
+  grid-template-columns:308px 1fr;
   overflow:hidden;
 }
 aside{
@@ -39,107 +36,42 @@ aside{
   flex-direction:column;
   gap:12px;
 }
-.brand{
-  border-bottom:1px solid var(--ink);
-  padding-bottom:10px;
-}
+.brand{border-bottom:1px solid var(--ink);padding-bottom:10px}
 .brand .kicker{
   font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;
-  letter-spacing:.08em;
-  color:var(--mid);
-  text-transform:uppercase;
+  letter-spacing:.08em;color:var(--mid);text-transform:uppercase;
 }
-.brand h1{
-  font-size:15px;
-  font-weight:700;
-  margin:4px 0 2px;
-  letter-spacing:-.02em;
-}
-.brand .sub{
-  font-size:11px;
-  color:var(--mid);
-}
-.sec{
-  border-bottom:1px solid var(--line2);
-  padding-bottom:11px;
-}
+.brand h1{font-size:15px;font-weight:700;margin:4px 0 2px;letter-spacing:-.02em}
+.brand .sub{font-size:11px;color:var(--mid)}
+.sec{border-bottom:1px solid var(--line2);padding-bottom:11px}
 .sec:last-of-type{border-bottom:none}
 .sec-h{
-  font-size:10.5px;
-  font-weight:700;
-  letter-spacing:.06em;
-  text-transform:uppercase;
-  color:var(--mid);
-  margin:0 0 7px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
+  font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--mid);margin:0 0 7px;display:flex;justify-content:space-between;align-items:center;
 }
-label.fld{
-  display:block;
-  font-size:11px;
-  color:var(--ink2);
-  margin:7px 0 3px;
-}
+label.fld{display:block;font-size:11px;color:var(--ink2);margin:7px 0 3px}
 label.chk{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  font-size:12px;
-  color:var(--ink);
-  margin:4px 0;
-  cursor:pointer;
-  user-select:none;
+  display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);
+  margin:4px 0;cursor:pointer;user-select:none;
 }
 label.chk input{width:auto;margin:0;accent-color:var(--ink)}
-label.chk .tag{
-  margin-left:auto;
-  font:10px ui-monospace,Menlo,monospace;
-  color:var(--mid);
-}
+label.chk .tag{margin-left:auto;font:10px ui-monospace,Menlo,monospace;color:var(--mid)}
 select,input[type="text"],input[type="number"]{
-  width:100%;
-  font:inherit;
-  font-size:12px;
-  padding:5px 7px;
-  border:1px solid var(--ink);
-  background:#fff;
-  color:var(--ink);
-  border-radius:0;
+  width:100%;font:inherit;font-size:12px;padding:5px 7px;
+  border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;
 }
 input::placeholder{color:#94a3b8}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.seg{
-  display:flex;
-  border:1px solid var(--ink);
-  margin-top:4px;
-}
+.seg{display:flex;border:1px solid var(--ink);margin-top:4px}
 .seg button{
-  flex:1;
-  border:none;
-  border-right:1px solid var(--ink);
-  background:#fff;
-  color:var(--ink);
-  font:500 11px/1.2 inherit;
-  padding:5px 4px;
-  cursor:pointer;
+  flex:1;border:none;border-right:1px solid var(--ink);background:#fff;color:var(--ink);
+  font:500 11px/1.2 inherit;padding:5px 4px;cursor:pointer;
 }
 .seg button:last-child{border-right:none}
-.seg button[aria-pressed="true"]{
-  background:var(--ink);
-  color:#fff;
-}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
 .btn{
-  width:100%;
-  font:600 12px/1.2 inherit;
-  border:1px solid var(--ink);
-  background:#fff;
-  color:var(--ink);
-  padding:8px 10px;
-  cursor:pointer;
-  border-radius:0;
-  margin-top:6px;
-  text-align:center;
+  width:100%;font:600 12px/1.2 inherit;border:1px solid var(--ink);background:#fff;color:var(--ink);
+  padding:8px 10px;cursor:pointer;border-radius:0;margin-top:6px;text-align:center;
 }
 .btn:hover{background:var(--ink);color:#fff}
 .btn.pri{background:var(--ink);color:#fff}
@@ -148,131 +80,55 @@ input::placeholder{color:#94a3b8}
 .btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .btn-grid .btn{margin-top:0}
 .file-drop{
-  border:1px dashed var(--ink);
-  padding:7px 8px;
-  font-size:11px;
-  color:var(--ink2);
-  background:#fafafa;
-  cursor:pointer;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:6px;
+  border:1px dashed var(--ink);padding:7px 8px;font-size:11px;color:var(--ink2);
+  background:#fafafa;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;
 }
 .file-drop:hover{background:#f1f5f9}
 .file-drop input{display:none}
 .pill{
-  display:inline-block;
-  font:600 10px ui-monospace,Menlo,monospace;
-  padding:1px 5px;
-  border:1px solid var(--line);
-  color:var(--ink2);
-  background:#f8fafc;
+  display:inline-block;font:600 10px ui-monospace,Menlo,monospace;
+  padding:1px 5px;border:1px solid var(--line);color:var(--ink2);background:#f8fafc;
 }
 .pill.tbd{border-color:#d97706;color:#92400e;background:#fffbeb}
 .pill.ok{border-color:#0f172a;color:#0f172a;background:#f1f5f9}
-details.fold summary{
-  cursor:pointer;
-  font-size:11px;
-  font-weight:600;
-  color:var(--ink);
-  padding:4px 0;
-  user-select:none;
-}
-table.ctb{
-  width:100%;
-  border-collapse:collapse;
-  font-size:10.5px;
-  margin-top:6px;
-}
-table.ctb th,table.ctb td{
-  border-bottom:1px solid var(--line2);
-  padding:3px 4px;
-  text-align:left;
-}
+details.fold summary{cursor:pointer;font-size:11px;font-weight:600;color:var(--ink);padding:4px 0;user-select:none}
+table.ctb{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:6px}
+table.ctb th,table.ctb td{border-bottom:1px solid var(--line2);padding:3px 4px;text-align:left}
 table.ctb th{color:var(--mid);font-weight:600}
-.sw{
-  display:inline-block;
-  width:11px;
-  height:11px;
-  border:1px solid #94a3b8;
-  vertical-align:middle;
-}
-.lw-line{
-  display:inline-block;
-  width:20px;
-  height:0;
-  vertical-align:middle;
-}
+.sw{display:inline-block;width:11px;height:11px;border:1px solid #94a3b8;vertical-align:middle}
+.lw-line{display:inline-block;width:20px;height:0;vertical-align:middle}
 .stat{
   font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
-  color:var(--ink2);
-  background:#f8fafc;
-  border:1px solid var(--line);
-  padding:8px;
+  color:var(--ink2);background:#f8fafc;border:1px solid var(--line);padding:8px;
 }
-.note{
-  font-size:11px;
-  color:var(--mid);
-  line-height:1.5;
-}
-main{
-  display:flex;
-  flex-direction:column;
-  height:100vh;
-  overflow:hidden;
-  position:relative;
-}
+.note{font-size:11px;color:var(--mid);line-height:1.5}
+main{display:flex;flex-direction:column;height:100vh;overflow:hidden;position:relative}
 .topbar{
-  height:36px;
-  background:#fff;
-  border-bottom:1px solid var(--line);
-  padding:0 14px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  font-size:11.5px;
-  color:var(--ink2);
-  flex:0 0 auto;
+  height:36px;background:#fff;border-bottom:1px solid var(--line);padding:0 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font-size:11.5px;color:var(--ink2);flex:0 0 auto;
 }
 .topbar .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
 .stage{
-  flex:1;
-  position:relative;
-  overflow:hidden;
-  cursor:grab;
+  flex:1;position:relative;overflow:hidden;cursor:grab;
   background-color:#e8eaee;
   background-image:radial-gradient(#cbd5e1 1px,transparent 1px);
   background-size:16px 16px;
 }
 .stage.drag{cursor:grabbing}
 .pv-wrap{
-  position:absolute;
-  left:0;
-  top:0;
-  transform-origin:0 0;
+  position:absolute;left:0;top:0;transform-origin:0 0;
   box-shadow:0 8px 28px rgba(15,23,42,.16),0 1px 3px rgba(15,23,42,.1);
   background:#fff;
 }
 .pv-wrap svg{display:block;max-width:none}
 .pv-bar{
-  position:absolute;
-  top:12px;
-  right:14px;
-  z-index:10;
-  display:flex;
-  border:1px solid var(--ink);
-  background:#fff;
+  position:absolute;top:12px;right:14px;z-index:10;
+  display:flex;border:1px solid var(--ink);background:#fff;
 }
 .pv-bar button{
-  border:none;
-  border-right:1px solid var(--ink);
-  background:#fff;
-  color:var(--ink);
-  font:600 12px/1 inherit;
-  padding:6px 10px;
-  cursor:pointer;
+  border:none;border-right:1px solid var(--ink);background:#fff;color:var(--ink);
+  font:600 12px/1 inherit;padding:6px 10px;cursor:pointer;
 }
 .pv-bar button:last-child{border-right:none}
 .pv-bar button:hover{background:var(--ink);color:#fff}
@@ -335,17 +191,17 @@ main{
     </div>
     <div class="row2" style="margin-top:6px">
       <div>
-        <label class="fld">표제 위치</label>
-        <div class="seg" id="seg-tb">
-          <button data-v="L" aria-pressed="true">좌하단</button>
-          <button data-v="R" aria-pressed="false">우하단</button>
-        </div>
-      </div>
-      <div>
         <label class="fld">블록 위치도</label>
         <div class="seg" id="seg-kp">
           <button data-v="on" aria-pressed="true">표시</button>
           <button data-v="off" aria-pressed="false">숨김</button>
+        </div>
+      </div>
+      <div>
+        <label class="fld">위치도 배경</label>
+        <div class="seg" id="seg-kpbg">
+          <button data-v="transparent" aria-pressed="true">투명</button>
+          <button data-v="white" aria-pressed="false">흰색</button>
         </div>
       </div>
     </div>
@@ -354,12 +210,13 @@ main{
   <div class="sec">
     <div class="sec-h"><span>도면 레이어</span></div>
     <label class="chk"><input type="checkbox" id="ly-zones" checked> 용도지역 해치 · 라벨 <span class="tag">0.05</span></label>
-    <label class="chk"><input type="checkbox" id="ly-site" checked> 대상지 경계 (1획지) <span class="tag">0.35</span></label>
+    <label class="chk"><input type="checkbox" id="ly-site" checked> 대상지 경계 (적색 2점쇄선) <span class="tag">0.50</span></label>
+    <label class="chk"><input type="checkbox" id="ly-bldgline" checked> 건축선 (대상지+주변) <span class="tag">0.18</span></label>
+    <label class="chk"><input type="checkbox" id="ly-limitline" checked> 건축한계선 (대상지+주변) <span class="tag">0.18</span></label>
     <label class="chk"><input type="checkbox" id="ly-active" checked> 가로활성화 구간 (e0·e1) <span class="tag">0.35</span></label>
-    <label class="chk"><input type="checkbox" id="ly-bldgline" checked> 건축선 (주변 블록 원본) <span class="tag">0.18</span></label>
-    <label class="chk"><input type="checkbox" id="ly-limitline" checked> 한계선 (주변 블록 원본) <span class="tag">0.18</span></label>
+    <label class="chk"><input type="checkbox" id="ly-ped-arrow" checked> 보행 주출입구 (적색 화살표) <span class="tag">0.25</span></label>
+    <label class="chk"><input type="checkbox" id="ly-car-arrow" checked> 지하주차장 입구 (청색 화살표) <span class="tag">0.25</span></label>
     <label class="chk"><input type="checkbox" id="ly-nocar" checked> 차량출입불허 (DXF 원본) <span class="tag">0.25</span></label>
-    <label class="chk"><input type="checkbox" id="ly-ped" checked> 보행 주출입구 (△) <span class="tag">0.18</span></label>
     <label class="chk"><input type="checkbox" id="ly-road" checked> 도로 · 보도 · 교통 <span class="tag">0.09</span></label>
     <label class="chk"><input type="checkbox" id="ly-planbldg"> 단지내 계획 건물 (약하게) <span class="tag">0.05</span></label>
     <label class="chk"><input type="checkbox" id="ly-existbldg"> 기존 시가지 건물 <span class="tag">0.05</span></label>
@@ -368,33 +225,72 @@ main{
 
   <div class="sec">
     <div class="sec-h"><span>대상지 지침</span><span class="pill ok">확정</span></div>
-    <label class="fld">최고층수</label>
-    <input type="text" id="g-maxf" value="최고 7층">
-    <label class="fld">용도 · 획지</label>
-    <input type="text" id="g-lot" value="준주거지역 · 1획지">
-    <label class="fld">1–2층 지정·권장용도</label>
-    <input type="text" id="g-use1" value="1–2층 제1·2종 근린생활시설">
-    <label class="fld">3층 이상 용도</label>
-    <input type="text" id="g-use2" value="3층 이상 공동주택">
-    <label class="fld">보행 주출입구 (남동측 모서리)</label>
-    <select id="g-ped-status">
-      <option value="candidate" selected>후보 (보행 주출입구 후보)</option>
-      <option value="confirmed">확정 (보행 주출입구)</option>
-    </select>
+    <div class="row2">
+      <div>
+        <label class="fld">최고층수</label>
+        <input type="text" id="g-maxf" value="7F">
+      </div>
+      <div>
+        <label class="fld">가구 · 획지</label>
+        <input type="text" id="g-lot" value="준주거 · 1획지">
+      </div>
+    </div>
+    <label class="fld">층별 지정·권장용도</label>
+    <input type="text" id="g-use" value="1–2F 근린생활시설 / 3F+ 공동주택">
+    <label class="fld">대지면적 (DXF 측정)</label>
+    <input type="text" id="g-area" value="약 3,916 ㎡">
+  </div>
+
+  <div class="sec">
+    <details class="fold" open>
+      <summary>주변 블록 층수제한 (빈칸 = ( )F)</summary>
+      <div class="row2">
+        <div>
+          <label class="fld">좌측 준주거</label>
+          <input type="text" id="fl-left" placeholder="( )F">
+        </div>
+        <div>
+          <label class="fld">우측 상업</label>
+          <input type="text" id="fl-right" placeholder="( )F">
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label class="fld">하단 좌측 주거</label>
+          <input type="text" id="fl-botl" placeholder="( )F">
+        </div>
+        <div>
+          <label class="fld">하단 우측 준주거</label>
+          <input type="text" id="fl-botr" placeholder="( )F">
+        </div>
+      </div>
+    </details>
   </div>
 
   <div class="sec">
     <details class="fold">
-      <summary>확인 필요 항목 (비워두면 도면 미출력) <span class="pill tbd">확인 필요</span></summary>
+      <summary>확인 필요 항목 (4분할 기호 연동) <span class="pill tbd">확인 필요</span></summary>
       <div class="note" style="margin:4px 0 6px">춘천시 건축조례 원문 및 팀 결정 확인 전에는 임의 수치를 넣지 않습니다.</div>
-      <label class="fld">가구·획지번호</label>
-      <input type="text" id="tbd-block" placeholder="확인 필요 (미입력 시 미출력)">
-      <label class="fld">건폐율 / 용적률</label>
-      <input type="text" id="tbd-far" placeholder="확인 필요 (법정 상한 70% / 500%)">
-      <label class="fld">건축선 이격거리 (m)</label>
-      <input type="text" id="tbd-setback" placeholder="춘천시 건축조례 확인 필요">
-      <label class="fld">최저층수 / 불허용도 / 공지</label>
-      <input type="text" id="tbd-etc" placeholder="확인 필요 (미입력 시 미출력)">
+      <div class="row2">
+        <div>
+          <label class="fld">건폐율 (%)</label>
+          <input type="text" id="tbd-bcr" placeholder="- (법정 ≤70%)">
+        </div>
+        <div>
+          <label class="fld">용적률 (%)</label>
+          <input type="text" id="tbd-far" placeholder="- (법정 ≤500%)">
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label class="fld">최저층수</label>
+          <input type="text" id="tbd-minf" placeholder="-">
+        </div>
+        <div>
+          <label class="fld">건축한계선 이격 (m)</label>
+          <input type="text" id="tbd-setback" placeholder="조례 확인 (2–6m)">
+        </div>
+      </div>
     </details>
   </div>
 
@@ -422,14 +318,14 @@ main{
   <div class="note">
     · 화면 미리보기 = SVG = PNG = DXF 단일 <code>DrawingDoc</code> 엔진.<br>
     · A3 가로 1:500 기준 20m 스케일 바 = 40.0mm.<br>
-    · DXF: AC1024(mm), 한글 <code>KOR(malgun.ttf)</code>, TrueColor(420), 선가중치(370), <code>LTYPE</code>(DASHED/CENTER/DASHDOT).
+    · DXF: AC1024(mm), 한글 <code>KOR(malgun.ttf)</code>, TrueColor(420), 선가중치(370), <code>PHANTOM/DASHED/CENTER/DASHDOT</code>.
   </div>
 </aside>
 
 <main>
   <div class="topbar">
     <div id="top-title"><strong>A-002 지구단위계획지침도</strong> · 강원특별자치도 춘천시 후평동 904 일대</div>
-    <div class="mono" id="top-meta">A3 420×297mm · 1:500 · 20m = 40mm</div>
+    <div class="mono" id="top-meta">A3 420×297mm · 1:500 · 20m = 40.0mm</div>
   </div>
   <div class="stage" id="stage">
     <div class="pv-bar">
@@ -449,7 +345,7 @@ main{
 "use strict";
 
 /* ============================================================================
-   1. CORE PLANNER W10 / lineweights.json SSOT Constants
+   1. CORE PLANNER W10 / lineweights.json SSOT + Practice District Guide Spec
    ============================================================================ */
 const FONT_STACK = "'IBM Plex Sans KR', Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
 const PAPERS = {
@@ -458,14 +354,16 @@ const PAPERS = {
   A3: [420, 297, 10],
   A4: [297, 210, 8]
 };
-const H_CLEAR = 21; // Bottom borderless title block + legend band (mm)
+const H_CLEAR = 25; // Full-width practice bottom bar (Title + Legend + 4-cell Regulation Key, mm)
 const NORTH_DEG = 60; // Core-planner D-81: +60 deg clockwise from drawing +Y
 
-/* Low-saturation architectural zoning palette + Fine-Line SSOT (0.35–0.05mm) */
+/* Low-saturation architectural zoning palette + Fine-Line SSOT (0.50–0.05mm) */
 const LAYER_SPEC = {
-  /* Sheet chrome (W10) */
+  /* Sheet chrome (W10 + minimalist hairline table) */
   'A-PAPER':          { lw: 5,  aci: 8,  rgb: [196, 202, 210], lt: 'Continuous', plot: false, label: '용지 외곽 (비인쇄)' },
   'A-BORDER':         { lw: 25, aci: 7,  rgb: [15, 23, 42],    lt: 'Continuous', plot: true,  label: '도곽선' },
+  'A-TABLE':          { lw: 13, aci: 7,  rgb: [30, 41, 59],    lt: 'Continuous', plot: true,  label: '하단 바 · 규제표 선' },
+  'A-TABLE-SUB':      { lw: 9,  aci: 8,  rgb: [148, 163, 184], lt: 'Continuous', plot: true,  label: '내부 헤어라인' },
   'A-TITLE':          { lw: 13, aci: 7,  rgb: [15, 23, 42],    lt: 'Continuous', plot: true,  label: '표제 · 범례 문자' },
   'A-TITLE-SUB':      { lw: 5,  aci: 8,  rgb: [100, 116, 139], lt: 'Continuous', plot: true,  label: '보조 주기' },
   'A-TITLE-SB':       { lw: 13, aci: 7,  rgb: [15, 23, 42],    lt: 'Continuous', plot: true,  label: '스케일 바' },
@@ -487,15 +385,15 @@ const LAYER_SPEC = {
   'G-ROAD':           { lw: 9,  aci: 8,  rgb: [148, 163, 184], lt: 'Continuous', plot: true, label: '도로 · 보도' },
   'G-TRAFFIC':        { lw: 9,  aci: 8,  rgb: [148, 163, 184], lt: 'Continuous', plot: true, label: '횡단보도 · 교통' },
   'G-DISTRICT':       { lw: 13, aci: 8,  rgb: [71, 85, 105],   lt: 'CENTER',     plot: true, label: '지구단위계획구역계' },
-  'G-PARCEL':         { lw: 9,  aci: 8,  rgb: [148, 163, 184], lt: 'Continuous', plot: true, label: '주변 획지 · 필지' },
 
   /* Guidelines & regulation lines (distinct lineweights & linetypes) */
-  'G-BLDG-LINE':      { lw: 18, aci: 150, rgb: [59, 110, 168],  bw: [51, 65, 85],  lt: 'DASHED',     plot: true, label: '건축선 (주변 블록)' },
-  'G-LIMIT-LINE':     { lw: 18, aci: 210, rgb: [124, 82, 149],  bw: [71, 85, 105], lt: 'DASHDOT',    plot: true, label: '한계선 (주변 블록)' },
-  'G-SITE-BOUNDARY':  { lw: 35, aci: 7,   rgb: [15, 23, 42],    bw: [15, 23, 42],  lt: 'Continuous', plot: true, label: '대상지 경계 (1획지)' },
+  'G-BLDG-LINE':      { lw: 18, aci: 150, rgb: [45, 104, 168],  bw: [51, 65, 85],  lt: 'DASHED',     plot: true, label: '건축선 (청색 파선)' },
+  'G-LIMIT-LINE':     { lw: 18, aci: 210, rgb: [124, 74, 154],  bw: [71, 85, 105], lt: 'DASHDOT',    plot: true, label: '건축한계선 (보라 1점쇄)' },
+  'G-SITE-BOUNDARY':  { lw: 50, aci: 1,   rgb: [185, 28, 28],   bw: [15, 23, 42],  lt: 'PHANTOM',    plot: true, label: '대상지 경계 (적색 2점쇄)' },
   'G-ACTIVE-EDGE':    { lw: 35, aci: 30,  rgb: [180, 83, 9],    bw: [30, 41, 59],  lt: 'Continuous', plot: true, label: '가로활성화 (1–2F 상가)' },
   'G-NO-CAR':         { lw: 25, aci: 1,   rgb: [185, 28, 28],   bw: [15, 23, 42],  lt: 'Continuous', plot: true, label: '차량출입불허 (DXF)' },
-  'G-PED-ENTRY':      { lw: 18, aci: 150, rgb: [37, 99, 155],   bw: [15, 23, 42],  lt: 'Continuous', plot: true, label: '보행 주출입구 (△)' },
+  'G-PED-ARROW':      { lw: 25, aci: 1,   rgb: [194, 46, 46],   bw: [15, 23, 42],  lt: 'Continuous', plot: true, label: '보행 주출입구 (적색 화살)' },
+  'G-CAR-ARROW':      { lw: 25, aci: 150, rgb: [29, 98, 176],   bw: [30, 41, 59],  lt: 'Continuous', plot: true, label: '지하주차장 입구 (청색 화살)' },
   'G-ANNO-MAIN':      { lw: 13, aci: 7,   rgb: [15, 23, 42],    bw: [15, 23, 42],  lt: 'Continuous', plot: true, label: '대상지 지침 주기' },
   'G-ANNO-SUB':       { lw: 9,  aci: 8,   rgb: [71, 85, 105],   bw: [71, 85, 105], lt: 'Continuous', plot: true, label: '주변 블록 · 도로 주기' }
 };
@@ -503,7 +401,8 @@ const LAYER_SPEC = {
 const DASH_PAT = {
   DASHED:  [3.0, 1.6],
   CENTER:  [6.0, 1.5, 1.5, 1.5],
-  DASHDOT: [4.2, 1.4, 0.7, 1.4]
+  DASHDOT: [4.2, 1.4, 0.7, 1.4],
+  PHANTOM: [7.0, 1.4, 1.1, 1.4, 1.1, 1.4] // Practice red double-dot-dash (이점쇄선)
 };
 
 /* ============================================================================
@@ -526,38 +425,50 @@ function readState(){
     scale: +$('opt-scale').value || 500,
     mode: segVal('seg-mode') || 'A',
     tone: segVal('seg-tone') || 'color',
-    tb: segVal('seg-tb') || 'L',
     kp: segVal('seg-kp') === 'on',
+    kpBg: segVal('seg-kpbg') || 'transparent',
     ly: {
       zones: $('ly-zones').checked,
       site: $('ly-site').checked,
-      active: $('ly-active').checked,
       bldgline: $('ly-bldgline').checked,
       limitline: $('ly-limitline').checked,
+      active: $('ly-active').checked,
+      pedArrow: $('ly-ped-arrow').checked,
+      carArrow: $('ly-car-arrow').checked,
       nocar: $('ly-nocar').checked,
-      ped: $('ly-ped').checked,
       road: $('ly-road').checked,
       planbldg: $('ly-planbldg').checked,
       existbldg: $('ly-existbldg').checked,
       northVerified: $('ly-north-verified').checked
     },
     guide: {
-      maxf: $('g-maxf').value.trim(),
-      lot: $('g-lot').value.trim(),
-      use1: $('g-use1').value.trim(),
-      use2: $('g-use2').value.trim(),
-      pedStatus: $('g-ped-status').value,
-      tbdBlock: $('tbd-block').value.trim(),
+      maxf: $('g-maxf').value.trim() || '7F',
+      lot: $('g-lot').value.trim() || '준주거 · 1획지',
+      use: $('g-use').value.trim() || '1–2F 근린생활시설 / 3F+ 공동주택',
+      area: $('g-area').value.trim() || '약 3,916 ㎡',
+      flLeft: $('fl-left').value.trim(),
+      flRight: $('fl-right').value.trim(),
+      flBotL: $('fl-botl').value.trim(),
+      flBotR: $('fl-botr').value.trim(),
+      tbdBcr: $('tbd-bcr').value.trim(),
       tbdFar: $('tbd-far').value.trim(),
-      tbdSetback: $('tbd-setback').value.trim(),
-      tbdEtc: $('tbd-etc').value.trim()
+      tbdMinf: $('tbd-minf').value.trim(),
+      tbdSetback: $('tbd-setback').value.trim()
     }
   };
 }
 
 /* ============================================================================
-   3. Geometry Helpers & Clipping (Liang-Barsky + Sutherland-Hodgman)
+   3. Geometry Helpers & Clipping (Liang-Barsky + Sutherland-Hodgman + Inset)
    ============================================================================ */
+function polyArea(pts){
+  let a = 0;
+  for(let i = 0; i < pts.length; i++){
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return a / 2;
+}
 function polyCentroid(pts){
   let a = 0, cx = 0, cy = 0;
   for(let i = 0; i < pts.length; i++){
@@ -580,6 +491,26 @@ function polyBox(pts){
     if(p.y < y0) y0 = p.y; if(p.y > y1) y1 = p.y;
   }
   return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+}
+/* Inward polygon offset for site building/limit lines */
+function insetPoly(pts, dist){
+  const n = pts.length;
+  if(n < 3) return pts;
+  const sg = polyArea(pts) > 0 ? 1 : -1;
+  const lines = pts.map((a, i) => {
+    const b = pts[(i + 1) % n];
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L;
+    const inx = -uy * sg, iny = ux * sg;
+    return { a: { x: a.x + inx * dist, y: a.y + iny * dist }, u: { x: ux, y: uy } };
+  });
+  const intersect = (A, B) => {
+    const den = A.u.x * B.u.y - A.u.y * B.u.x;
+    if(Math.abs(den) < 1e-9) return B.a;
+    const t = ((B.a.x - A.a.x) * B.u.y - (B.a.y - A.a.y) * B.u.x) / den;
+    return { x: A.a.x + A.u.x * t, y: A.a.y + A.u.y * t };
+  };
+  return pts.map((_, i) => intersect(lines[(i - 1 + n) % n], lines[i]));
 }
 function clipSeg(a, b, R){
   let t0 = 0, t1 = 1;
@@ -634,25 +565,19 @@ function clipPolygon(pts, R){
   return res.length >= 3 ? res : null;
 }
 
-/* Classify surrounding masterplan blocks (from 건축선 closed polygons) strictly per brief:
-   - 바로 왼쪽 블록: 준주거
-   - 오른쪽 블록: 상업
-   - 상단에 잘린 땅들: 상업
-   - 하단 왼쪽: 주거
-   - 하단 오른쪽: 준주거
-   - 좌측 끝에 잘린 별도 블록: 주거 */
+/* Classify surrounding masterplan blocks & map to floor-limit input key */
 function classifyBlock(pts, scx, scy){
   const b = polyBox(pts);
   const rx = b.cx - scx, ry = b.cy - scy;
-  if(ry > 60000) return { lay: 'G-ZONE-COM', name: '상업' };
+  if(ry > 60000) return { lay: 'G-ZONE-COM', name: '상업', flKey: null };
   if(ry < -42000){
-    if(rx < 5000) return { lay: 'G-ZONE-RES', name: '주거' };
-    return { lay: 'G-ZONE-SEMI', name: '준주거' };
+    if(rx < 5000) return { lay: 'G-ZONE-RES', name: '주거', flKey: 'flBotL' };
+    return { lay: 'G-ZONE-SEMI', name: '준주거', flKey: 'flBotR' };
   }
-  if(rx < -102000) return { lay: 'G-ZONE-RES', name: '주거' };
-  if(rx < -15000)  return { lay: 'G-ZONE-SEMI', name: '준주거' };
-  if(rx > 40000)   return { lay: 'G-ZONE-COM', name: '상업' };
-  return { lay: 'G-ZONE-SEMI', name: '준주거' };
+  if(rx < -102000) return { lay: 'G-ZONE-RES', name: '주거', flKey: null };
+  if(rx < -15000)  return { lay: 'G-ZONE-SEMI', name: '준주거', flKey: 'flLeft' };
+  if(rx > 40000)   return { lay: 'G-ZONE-COM', name: '상업', flKey: 'flRight' };
+  return { lay: 'G-ZONE-SEMI', name: '준주거', flKey: null };
 }
 
 function toPts(arr){ return arr.map(([x, y]) => ({ x, y })); }
@@ -660,14 +585,25 @@ function toPts(arr){ return arr.map(([x, y]) => ({ x, y })); }
 function getSitePoly(){
   const raw = (CAD.layers['SITE 경계선'] || []).find(g => g.k === 'pl' && g.p.length >= 4);
   if(!raw) return null;
-  let pts = toPts(raw.p);
-  /* Remove near-duplicate colinear corner vertex if present (e.g. 5th vertex on east edge) */
+  const pts = toPts(raw.p);
   const clean = [];
   for(let i = 0; i < pts.length; i++){
     const prev = clean[clean.length - 1];
     if(!prev || Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y) > 10) clean.push(pts[i]);
   }
   if(clean.length > 2 && Math.hypot(clean[0].x - clean[clean.length - 1].x, clean[0].y - clean[clean.length - 1].y) < 10) clean.pop();
+  /* Remove intermediate colinear vertex along east edge (x ≈ max) */
+  if(clean.length > 4){
+    const res = [];
+    for(let i = 0; i < clean.length; i++){
+      const a = clean[(i - 1 + clean.length) % clean.length];
+      const b = clean[i];
+      const c = clean[(i + 1) % clean.length];
+      const cross = Math.abs((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x));
+      if(cross > 1e5) res.push(b);
+    }
+    if(res.length >= 4) return res;
+  }
   return clean;
 }
 
@@ -697,7 +633,7 @@ function buildSheetDoc(st){
   const Wd = Wp - 2 * Mg;
   const Hd = Hp - 2 * Mg - H_CLEAR;
   const k = st.mode === 'A' ? S : 1;
-  const f = k / S; // model mm -> output units
+  const f = k / S;
 
   const sitePts = getSitePoly();
   const sbox = sitePts ? polyBox(sitePts) : { x0: 1274613, x1: 1355805, y0: -673146, y1: -605690, cx: 1315209.2, cy: -639418.1 };
@@ -720,9 +656,9 @@ function buildSheetDoc(st){
   const usedLayers = new Set();
 
   const useL = lay => { usedLayers.add(lay); return lay; };
-  const addHatch = (lay, pts, isPaper) => {
+  const addHatch = (lay, pts, isPaper, extra = {}) => {
     if(!pts || pts.length < 3) return;
-    hatches.push({ lay: useL(lay), loops: [isPaper ? pts.map(([u, v]) => P(u, v)) : pts.map(T)] });
+    hatches.push({ lay: useL(lay), ...extra, loops: [isPaper ? pts.map(([u, v]) => P(u, v)) : pts.map(T)] });
   };
   const addPoly = (lay, pts, closed, lt, isPaper) => {
     if(!pts || pts.length < 2) return;
@@ -759,7 +695,22 @@ function buildSheetDoc(st){
     });
   };
 
-  /* Helper: emit clipped DXF layer geometry */
+  /* Helper: architectural directional arrow (shaft + crisp filled triangular head) */
+  const addArrow = (lay, tail, tip, headLen, headHalfW, isPaper) => {
+    const dx = tip.x - tail.x, dy = tip.y - tail.y, L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const base = { x: tip.x - ux * headLen, y: tip.y - uy * headLen };
+    const w1 = { x: base.x + nx * headHalfW, y: base.y + ny * headHalfW };
+    const w2 = { x: base.x - nx * headHalfW, y: base.y - ny * headHalfW };
+    if(isPaper){
+      addPoly(lay, [[tail.x, tail.y], [base.x, base.y]], false, null, true);
+      addHatch(lay, [[tip.x, tip.y], [w1.x, w1.y], [w2.x, w2.y]], true);
+    } else {
+      addPoly(lay, [tail, base], false, null, false);
+      addHatch(lay, [tip, w1, w2], false);
+    }
+  };
+
   const emitLayer = (srcName, targetLay, opts = {}) => {
     const list = CAD.layers[srcName] || [];
     for(const g of list){
@@ -776,17 +727,15 @@ function buildSheetDoc(st){
     }
   };
 
-  /* ---- A. Background Zoning Solid Fills (drawn first = bottom draw order) ---- */
+  /* ---- A. Background Zoning Solid Fills ---- */
   const blockLabels = [];
   if(st.ly.zones){
-    /* 1. Parks & linear green (녹지) */
     for(const g of (CAD.layers['녹지'] || [])){
       if(g.k === 'pl' && g.p.length >= 3){
         const cl = clipPolygon(toPts(g.p), crop);
         if(cl) addHatch('G-ZONE-PARK', cl, false);
       }
     }
-    /* 2. Surrounding blocks (건축선 closed polygons) */
     for(const g of (CAD.layers['건축선'] || [])){
       if(g.k === 'pl' && g.c && g.p.length >= 3){
         const pts = toPts(g.p);
@@ -796,19 +745,20 @@ function buildSheetDoc(st){
           addHatch(cls.lay, cl, false);
           const cb = polyBox(cl);
           if(cb.w > 12000 && cb.h > 10000){
-            blockLabels.push({ p: polyCentroid(cl), name: cls.name });
+            const flVal = cls.flKey ? st.guide[cls.flKey] : '';
+            const flText = flVal ? (/[fF층]$/.test(flVal) ? flVal : flVal + 'F') : '(  )F';
+            blockLabels.push({ p: polyCentroid(cl), name: cls.name, fl: flText });
           }
         }
       }
     }
-    /* 3. Target site fill (준주거지역, slightly richer tone than neighbor) */
     if(sitePts){
       const cl = clipPolygon(sitePts, crop);
       if(cl) addHatch('G-ZONE-SITE', cl, false);
     }
   }
 
-  /* ---- B. Optional Background Buildings (very faint or OFF) ---- */
+  /* ---- B. Optional Background Buildings ---- */
   if(st.ly.existbldg) emitLayer('건물', 'G-BLDG-EXIST');
   if(st.ly.planbldg)  emitLayer('단지내 건물', 'G-BLDG-PLAN');
 
@@ -820,97 +770,115 @@ function buildSheetDoc(st){
   }
   emitLayer('단지 경계선', 'G-DISTRICT');
 
-  /* ---- D. Surrounding Block Building & Limit Lines (original DXF layers, NOT transferred to site) ---- */
+  /* ---- D. Surrounding Block Building & Limit Lines (original DXF layers) ---- */
   if(st.ly.bldgline)  emitLayer('건축선', 'G-BLDG-LINE');
   if(st.ly.limitline) emitLayer('한계선', 'G-LIMIT-LINE');
 
   /* ---- E. Vehicle Entry Prohibited (actual DXF 차량불허 entities) ---- */
-  if(st.ly.nocar){
-    emitLayer('차량불허', 'G-NO-CAR');
+  if(st.ly.nocar) emitLayer('차량불허', 'G-NO-CAR');
+
+  /* ---- F. Target Site Building Line & Limit Line (elevated above site fill & clearly visible!) ---- */
+  if(sitePts){
+    /* 1. Target site building line (inset slightly inside red boundary so both lines read distinctly) */
+    if(st.ly.bldgline){
+      const blPts = insetPoly(sitePts, 700);
+      for(const s of clipPolyLine(blPts, true, crop)) addPoly('G-BLDG-LINE', s.pts, s.closed, 'DASHED');
+    }
+    /* 2. Target site building limit line (purple dash-dot; uses user value if entered, else schematic 3m preview labeled '이격 확인') */
+    if(st.ly.limitline){
+      const parsedSb = parseFloat(st.guide.tbdSetback);
+      const sbMm = (isFinite(parsedSb) && parsedSb > 0) ? parsedSb * 1000 : 3000;
+      const limPts = insetPoly(sitePts, sbMm);
+      for(const s of clipPolyLine(limPts, true, crop)) addPoly('G-LIMIT-LINE', s.pts, s.closed, 'DASHDOT');
+      const sbLabel = (isFinite(parsedSb) && parsedSb > 0) ? `이격 ${parsedSb}m` : '이격 (조례 확인)';
+      addText('G-LIMIT-LINE', { x: sbox.x1 - sbMm - 1800, y: sbox.y0 + 3600 }, 1.45, sbLabel, 'right', 500, false);
+    }
   }
 
-  /* ---- F. Target Site Boundary (crisp 0.35mm) ---- */
+  /* ---- G. Target Site Boundary: Practice Red Bold Double-Dot-Dash (PHANTOM, thickest 0.50mm) ---- */
   if(st.ly.site && sitePts){
-    const segs = clipPolyLine(sitePts, true, crop);
-    for(const s of segs) addPoly('G-SITE-BOUNDARY', s.pts, s.closed, null);
+    for(const s of clipPolyLine(sitePts, true, crop)) addPoly('G-SITE-BOUNDARY', s.pts, s.closed, 'PHANTOM');
   }
 
-  /* ---- G. Street Activation Edges (e0 top horizontal & e1 left diagonal, 1-2F continuous retail) ---- */
-  if(st.ly.active && sitePts){
-    /* Identify top horizontal edge (y ≈ sbox.y1) and left diagonal edge (x0=sbox.x0, y=sbox.y1 -> bottom-left) */
-    const pTopL = { x: sbox.x0, y: sbox.y1 };
-    const pTopR = { x: sbox.x1, y: sbox.y1 };
-    /* Find bottom-left vertex (minimum x among y ≈ sbox.y0) */
-    const botPts = sitePts.filter(p => Math.abs(p.y - sbox.y0) < 500).sort((a, b) => a.x - b.x);
-    const pBotL = botPts[0] || { x: 1320891.5, y: sbox.y0 };
+  /* ---- H. Street Activation Edges (e0 top & e1 left diagonal, 1-2F continuous retail) ---- */
+  const pTopL = { x: sbox.x0, y: sbox.y1 };
+  const pTopR = { x: sbox.x1, y: sbox.y1 };
+  const botPts = sitePts ? sitePts.filter(p => Math.abs(p.y - sbox.y0) < 500).sort((a, b) => a.x - b.x) : [];
+  const pBotL = botPts[0] || { x: 1320891.5, y: sbox.y0 };
 
-    /* Offset slightly outward (1100mm = 2.2mm at 1:500) so it never covers the site boundary line */
-    const off = 1100;
+  if(st.ly.active && sitePts){
+    const off = 1400;
     const e0a = { x: pTopL.x, y: pTopL.y + off }, e0b = { x: pTopR.x, y: pTopR.y + off };
     const dx = pBotL.x - pTopL.x, dy = pBotL.y - pTopL.y, L = Math.hypot(dx, dy) || 1;
-    /* Outward normal pointing toward left-south plaza */
-    const nx = dy / L, ny = -dx / L; // dy < 0, dx > 0 => nx < 0, ny < 0
+    const nx = dy / L, ny = -dx / L;
     const e1a = { x: pTopL.x + nx * off, y: pTopL.y + ny * off };
     const e1b = { x: pBotL.x + nx * off, y: pBotL.y + ny * off };
-
     for(const s of clipPolyLine([e0a, e0b], false, crop)) addPoly('G-ACTIVE-EDGE', s.pts, false, null);
     for(const s of clipPolyLine([e1a, e1b], false, crop)) addPoly('G-ACTIVE-EDGE', s.pts, false, null);
+    addText('G-ACTIVE-EDGE', { x: (pTopL.x + pTopR.x) / 2 + 6000, y: pTopL.y + 3400 }, 1.55, '가로활성화 구간 (1–2F 상가 연속)', 'center', 600, false);
   }
 
-  /* ---- H. Pedestrian Main Entrance (△ at SE corner e2 × e3) ---- */
-  if(st.ly.ped && sitePts){
-    const se = { x: sbox.x1 - 2600, y: sbox.y0 - 200 };
-    const r = 2100; // ~4.2mm triangle on A3 1:500
-    const tri = [
-      { x: se.x, y: se.y + r * 1.1 },
-      { x: se.x - r * 0.9, y: se.y - r * 0.65 },
-      { x: se.x + r * 0.9, y: se.y - r * 0.65 }
-    ];
-    addHatch('G-PED-ENTRY', tri, false);
-    addPoly('G-PED-ENTRY', tri, true, null);
-    const pedLabel = st.guide.pedStatus === 'confirmed' ? '보행 주출입구' : '보행 주출입구 (후보)';
-    addText('G-PED-ENTRY', { x: se.x - 1600, y: se.y - 3600 }, 1.75, pedLabel, 'right', 600, false);
+  /* ---- I. Directional Entry Arrows (Red = Pedestrian Main Entry, Blue = Underground Parking Entry) ---- */
+  if(st.ly.pedArrow && sitePts){
+    /* 1. NW Park edge (e0) pedestrian entry arrow pointing into site */
+    addArrow('G-PED-ARROW', { x: pTopL.x + 8500, y: pTopL.y + 11500 }, { x: pTopL.x + 11000, y: pTopL.y + 2400 }, 3200, 1800, false);
+    addText('G-PED-ARROW', { x: pTopL.x + 8500, y: pTopL.y + 13200 }, 1.6, '보행 주출입구', 'center', 600, false);
+
+    /* 2. SW Plaza/Linear Green edge (e1) pedestrian entry arrow pointing into site */
+    addArrow('G-PED-ARROW', { x: pBotL.x - 18500, y: pBotL.y + 10000 }, { x: pBotL.x - 9000, y: pBotL.y + 11200 }, 3200, 1800, false);
+    addText('G-PED-ARROW', { x: pBotL.x - 19500, y: pBotL.y + 6200 }, 1.6, '보행 주출입구', 'center', 600, false);
   }
 
-  /* ---- I. Annotations inside Site & Surrounding Context ---- */
-  /* 1. Target site primary hierarchy: 최고 7층 first! */
-  const tx = scx + 4500, ty = scy + 11500;
-  addText('G-ANNO-MAIN', { x: tx, y: ty }, 4.2, st.guide.maxf || '최고 7층', 'center', 700, false);
-  addText('G-ANNO-MAIN', { x: tx, y: ty - 5400 }, 2.3, st.guide.lot || '준주거지역 · 1획지', 'center', 600, false);
-  addText('G-ANNO-SUB',  { x: tx, y: ty - 9200 }, 1.8, '분할·공동개발 없음', 'center', 400, false);
-  addText('G-ANNO-MAIN', { x: tx, y: ty - 14400 }, 1.9, st.guide.use1 || '1–2층 제1·2종 근린생활시설', 'center', 500, false);
-  addText('G-ANNO-MAIN', { x: tx, y: ty - 18200 }, 1.9, st.guide.use2 || '3층 이상 공동주택', 'center', 500, false);
-
-  /* Optional confirmed TBD fields (only rendered if user explicitly enters verified values) */
-  let extraY = ty - 22800;
-  const extras = [];
-  if(st.guide.tbdBlock)   extras.push('가구·획지 ' + st.guide.tbdBlock);
-  if(st.guide.tbdFar)     extras.push('건폐·용적 ' + st.guide.tbdFar);
-  if(st.guide.tbdSetback) extras.push('이격 ' + st.guide.tbdSetback);
-  if(st.guide.tbdEtc)     extras.push(st.guide.tbdEtc);
-  for(const line of extras){
-    addText('G-ANNO-SUB', { x: tx, y: extraY }, 1.6, line, 'center', 400, false);
-    extraY -= 3400;
+  if(st.ly.carArrow && sitePts){
+    /* East road (e3) underground parking entry arrow pointing into site */
+    const cyCar = scy - 2000;
+    addArrow('G-CAR-ARROW', { x: sbox.x1 + 11000, y: cyCar }, { x: sbox.x1 + 1800, y: cyCar }, 3200, 1800, false);
+    addText('G-CAR-ARROW', { x: sbox.x1 + 6500, y: cyCar - 3600 }, 1.55, '지하주차장 입구', 'center', 600, false);
   }
 
-  /* 2. Surrounding block zone labels (ensures B&W print readability) */
+  /* ---- J. Target Site Practice 4-Cell Regulation Box + Annotations ---- */
+  const tx = scx + 6500, ty = scy + 4500;
+  /* Primary headline: 최고 7층 */
+  const maxfDisplay = /^최고/.test(st.guide.maxf) ? st.guide.maxf : `최고 ${st.guide.maxf}`;
+  addText('G-ANNO-MAIN', { x: tx, y: ty + 14500 }, 4.2, maxfDisplay, 'center', 700, false);
+  addText('G-ANNO-MAIN', { x: tx, y: ty + 9600 }, 2.1, `${st.guide.lot} · ${st.guide.area}`, 'center', 600, false);
+  addText('G-ANNO-SUB',  { x: tx, y: ty + 6200 }, 1.6, '분할·공동개발 없음', 'center', 400, false);
+
+  /* Practice 4-cell regulation box (Seoul Naegok / Dangsan style, minimalist CORE PLANNER hairlines) */
+  const bw = 34000, bhTop = 6200, bhRow = 5200;
+  const bx0 = tx - bw / 2, bx1 = tx + bw / 2, bxm = tx;
+  const by0 = ty - 14000, by1 = by0 + bhRow, by2 = by1 + bhRow, by3 = by2 + bhTop;
+  /* Clean light-tinted backing inside box for crisp legibility */
+  addPoly('A-TABLE', [[bx0, by0], [bx1, by0], [bx1, by3], [bx0, by3]].map(([x, y]) => ({ x, y })), true, null);
+  addPoly('A-TABLE', [{ x: bx0, y: by2 }, { x: bx1, y: by2 }], false, null);
+  addPoly('A-TABLE-SUB', [{ x: bx0, y: by1 }, { x: bx1, y: by1 }], false, null);
+  addPoly('A-TABLE-SUB', [{ x: bxm, y: by0 }, { x: bxm, y: by2 }], false, null);
+
+  addText('G-ANNO-MAIN', { x: tx, y: by2 + 2200 }, 1.65, st.guide.use, 'center', 600, false);
+  addText('G-ANNO-MAIN', { x: (bx0 + bxm) / 2, y: by1 + 1900 }, 1.6, `용적률 ${st.guide.tbdFar || '-'}`, 'center', 500, false);
+  addText('G-ANNO-MAIN', { x: (bxm + bx1) / 2, y: by1 + 1900 }, 1.6, `최고 ${st.guide.maxf}`, 'center', 700, false);
+  addText('G-ANNO-MAIN', { x: (bx0 + bxm) / 2, y: by0 + 1900 }, 1.6, `건폐율 ${st.guide.tbdBcr || '-'}`, 'center', 500, false);
+  addText('G-ANNO-MAIN', { x: (bxm + bx1) / 2, y: by0 + 1900 }, 1.6, `최저 ${st.guide.tbdMinf || '-'}`, 'center', 500, false);
+
+  /* Surrounding block labels: Zone name + Floor limit ( )F */
   for(const bl of blockLabels){
-    addText('G-ANNO-SUB', bl.p, 2.2, bl.name, 'center', 500, false);
+    addText('G-ANNO-SUB', { x: bl.p.x, y: bl.p.y + 1800 }, 2.2, bl.name, 'center', 600, false);
+    addText('G-ANNO-SUB', { x: bl.p.x, y: bl.p.y - 2400 }, 1.85, bl.fl, 'center', 500, false);
   }
 
-  /* 3. Park, plaza/linear green, and measured road widths */
-  if(sbox.y1 + 14000 <= crop.y1){
-    addText('G-ANNO-SUB', { x: scx - 6000, y: sbox.y1 + 15000 }, 2.3, '공원', 'center', 500, false);
+  /* Park, Plaza/Linear Green & Road annotations */
+  if(sbox.y1 + 15000 <= crop.y1){
+    addText('G-ANNO-SUB', { x: scx - 6000, y: sbox.y1 + 16500 }, 2.3, '공원', 'center', 500, false);
   }
-  addText('G-ANNO-SUB', { x: sbox.x0 + 6000, y: scy - 6000 }, 2.0, '광장 · 선형녹지', 'center', 500, false);
-  addText('G-ANNO-SUB', { x: scx + 12000, y: sbox.y0 - 8200 }, 1.85, '도로 폭 약 16.5 m (DXF 측정)', 'center', 400, false);
-  addText('G-ANNO-SUB', { x: sbox.x1 + 8200, y: scy + 2000 }, 1.75, '약 16.5 m', 'center', 400, false);
+  addText('G-ANNO-SUB', { x: sbox.x0 + 5000, y: scy - 6000 }, 2.0, '광장 · 선형녹지', 'center', 500, false);
+  addText('G-ANNO-SUB', { x: scx + 6000, y: sbox.y0 - 8400 }, 1.8, '단지내 도로 · 폭 약 16.5 m (보도 3 + 차도 10.5 + 보도 3 · DXF 측정)', 'center', 500, false);
+  addText('G-ANNO-SUB', { x: sbox.x1 + 8200, y: scy + 13000 }, 1.65, '폭 약 16.5 m', 'center', 500, false);
+  addText('G-ANNO-SUB', { x: sbox.x1 + 8200, y: scy + 9400 }, 1.4, '(북단 공원 종결)', 'center', 400, false);
 
-  /* ---- J. Mini Keyplan (Block Zoning Location Map, top-left inside border, separate scale) ---- */
+  /* ---- K. Mini Keyplan (Transparent background by default!) ---- */
   if(st.kp){
     const kpW = 48, kpH = 36;
     const kx = Mg + 4.5, ky = Hp - Mg - 4.5 - kpH;
-    /* Compute masterplan extent from 단지 경계선 + 건축선 */
     const mpPts = [];
     for(const lyName of ['단지 경계선', '건축선', '녹지', 'SITE 경계선']){
       for(const g of (CAD.layers[lyName] || [])){
@@ -919,20 +887,20 @@ function buildSheetDoc(st){
     }
     if(mpPts.length){
       const mb = polyBox(mpPts);
-      const pad = 2.2;
+      const pad = 2.0;
       const ks = Math.min((kpW - 2 * pad) / (mb.w || 1), (kpH - 5.5 - pad) / (mb.h || 1));
       const ox = kx + (kpW - mb.w * ks) / 2;
-      const oy = ky + 4.4 + ((kpH - 4.4 - pad) - mb.h * ks) / 2;
+      const oy = ky + 4.2 + ((kpH - 4.2 - pad) - mb.h * ks) / 2;
       const K = p => [ox + (p.x - mb.x0) * ks, oy + (p.y - mb.y0) * ks];
 
-      /* Subtle clean white mask behind keyplan (no box border, matching CORE PLANNER) */
-      ents.push({
-        k: 'mask',
-        lay: useL('A-KEYPLAN'),
-        pts: [[kx - 1, ky - 1], [kx + kpW + 1, ky - 1], [kx + kpW + 1, ky + kpH + 1], [kx - 1, ky + kpH + 1]].map(([u, v]) => P(u, v))
-      });
+      if(st.kpBg === 'white'){
+        ents.push({
+          k: 'mask',
+          lay: useL('A-KEYPLAN'),
+          pts: [[kx - 1, ky - 1], [kx + kpW + 1, ky - 1], [kx + kpW + 1, ky + kpH + 1], [kx - 1, ky + kpH + 1]].map(([u, v]) => P(u, v))
+        });
+      }
 
-      /* Keyplan zone fills (tagged with kp:true so SVG renders them above the white mask!) */
       const addKpHatch = (lay, pts) => {
         if(!pts || pts.length < 3) return;
         hatches.push({ lay: useL(lay), kp: true, loops: [pts.map(([u, v]) => P(u, v))] });
@@ -950,12 +918,11 @@ function buildSheetDoc(st){
       }
       if(sitePts){
         addKpHatch('G-ZONE-SITE', sitePts.map(K));
-        addPoly('A-KEYPLAN-FRAME', sitePts.map(K), true, null, true);
+        addPoly('G-SITE-BOUNDARY', sitePts.map(K), true, null, true);
       }
       for(const g of (CAD.layers['단지 경계선'] || [])){
         if(g.k === 'pl') addPoly('A-KEYPLAN', toPts(g.p).map(K), !!g.c, 'CENTER', true);
       }
-      /* Dashed rectangle showing A3 1:500 main drawing frame */
       const fPts = [
         K({ x: crop.x0, y: crop.y0 }),
         K({ x: crop.x1, y: crop.y0 }),
@@ -963,31 +930,41 @@ function buildSheetDoc(st){
         K({ x: crop.x0, y: crop.y1 })
       ];
       addPoly('A-KEYPLAN-FRAME', fPts, true, 'DASHED', true);
-      addText('A-TITLE-SUB', [kx + 1, ky + 1.0], 1.55, '위치도 · 주변 블록 용도 (NTS · 점선 = 본도)', 'left', 500, true);
+      addText('A-TITLE-SUB', [kx + 1, ky + 0.8], 1.55, '위치도 · 주변 블록 용도 (NTS · 점선 = 본도)', 'left', 500, true);
     }
   }
 
-  /* ---- K. Paper Guide & Inner Border (W10 spec §3-1) ---- */
+  /* ---- L. Paper Guide & Outer Border + Full-Width Practice Bottom Bar ---- */
   addPoly('A-PAPER', [[0, 0], [Wp, 0], [Wp, Hp], [0, Hp]], true, null, true);
   addPoly('A-BORDER', [[Mg, Mg], [Wp - Mg, Mg], [Wp - Mg, Hp - Mg], [Mg, Hp - Mg]], true, null, true);
 
-  /* ---- L. Borderless Modern Title Block (exact CORE PLANNER W10 §3-3) ---- */
-  const [sbL, sbT, Wsb] = getScaleBar(S);
-  const wTB = Wsb + 4 + 11;
-  const xTB = st.tb === 'R' ? Wp - Mg - 4 - wTB : Mg + 4;
-  const yTB = Mg + 3.6;
+  /* Minimalist CORE PLANNER hairline divider separating map from full-width bottom bar */
+  const yBarTop = Mg + H_CLEAR;
+  addPoly('A-TABLE', [[Mg, yBarTop], [Wp - Mg, yBarTop]], false, null, true);
 
-  /* Row 3 (bottom): studio + location + date */
+  /* Vertical column dividers inside bottom bar:
+     Col 1 (Title + Scale Bar + North): [Mg .. xCol2] (width = 96mm)
+     Col 2 (Full-scale Practice LEGEND): [xCol2 .. xCol3] (width = Wd - 96 - 68 = 236mm on A3)
+     Col 3 (4-cell Regulation Key):      [xCol3 .. Wp-Mg] (width = 68mm) */
+  const col1W = Math.min(96, Wd * 0.28);
+  const col3W = Math.min(68, Wd * 0.20);
+  const xCol2 = Mg + col1W;
+  const xCol3 = Wp - Mg - col3W;
+  addPoly('A-TABLE', [[xCol2, Mg], [xCol2, yBarTop]], false, null, true);
+  addPoly('A-TABLE', [[xCol3, Mg], [xCol3, yBarTop]], false, null, true);
+
+  /* ---- Col 1: CORE PLANNER Modern Title Block + 20m=40mm Scale Bar + Simple North ---- */
+  const [sbL, sbT, Wsb] = getScaleBar(S);
+  const xTB = Mg + 4.5, yTB = Mg + 3.2;
   const now = new Date();
   const ds = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  addText('A-TITLE-SUB', [xTB, yTB], 1.4, `26-2 DESIGN STUDIO 8 · 춘천 후평동 904 일대 · 팀 제안 · ${ds}`, 'left', 400, true);
+  addText('A-TITLE-SUB', [xTB, yTB], 1.45, `26-2 DESIGN STUDIO 8 · 춘천 후평동 904 · ${ds}`, 'left', 400, true);
 
-  /* Row 2: Scale bar (20m = 40.0mm at 1:500) */
-  const yB = yTB + 4.8, hB = 1.6;
+  const yB = yTB + 5.6, hB = 1.8;
   addPoly('A-TITLE-SB', [[xTB, yB], [xTB + Wsb, yB], [xTB + Wsb, yB + hB], [xTB, yB + hB]], true, null, true);
   sbT.forEach((v, j) => {
     const u = xTB + (v / sbL) * Wsb;
-    addText('A-TITLE-SB', [u, yTB + 2.5], 1.55, j === sbT.length - 1 ? `${v / 1000} m` : String(v / 1000), 'center', 400, true);
+    addText('A-TITLE-SB', [u, yTB + 2.8], 1.65, j === sbT.length - 1 ? `${v / 1000} m` : String(v / 1000), 'center', 400, true);
     if(j < sbT.length - 1 && j % 2 === 0){
       const u1 = xTB + (sbT[j + 1] / sbL) * Wsb;
       addHatch('A-TITLE-SB', [[u, yB], [u1, yB], [u1, yB + hB], [u, yB + hB]], true);
@@ -996,14 +973,14 @@ function buildSheetDoc(st){
     }
   });
 
-  /* Row 1: Code · Drawing Name · Scale (locked within Wsb or cleanly sized like W10) */
   const titleStr = `A-002  지구단위계획지침도  1:${S}`;
-  let hTitle = 2.4;
-  while(hTitle > 1.85 && textW(titleStr, hTitle) > Wsb) hTitle = Math.round((hTitle - 0.1) * 10) / 10;
-  addText('A-TITLE', [xTB, yB + hB + 1.6], hTitle, titleStr, 'left', 700, true);
+  let hTitle = 2.6;
+  while(hTitle > 1.9 && textW(titleStr, hTitle) > col1W - 22) hTitle = Math.round((hTitle - 0.1) * 10) / 10;
+  addText('A-TITLE', [xTB, yB + hB + 2.4], hTitle, titleStr, 'left', 700, true);
+  addText('A-TITLE-SUB', [xTB, yB + hB + 6.0], 1.5, '강원특별자치도 춘천시 후평동 904 일대 · 팀 제안', 'left', 400, true);
 
-  /* Column 2: CORE PLANNER Simple Modern North Symbol (NO '잠정 60°' text!) */
-  const ncx = xTB + Wsb + 4 + 5.5, ncy = yTB + 8.4, nR = 4.5;
+  /* Simple CORE PLANNER Modern North Symbol (NO '잠정 60°' text!) */
+  const ncx = xCol2 - 11.5, ncy = Mg + H_CLEAR / 2, nR = 4.8;
   const nRad = NORTH_DEG * Math.PI / 180;
   const nx = Math.sin(nRad), ny = Math.cos(nRad);
   addCircle('A-NORTH', [ncx, ncy], nR, true);
@@ -1014,56 +991,76 @@ function buildSheetDoc(st){
     st.ly.northVerified ? null : 'DASHED',
     true
   );
-  addText('A-NORTH', [ncx + nx * nR * 1.15 + nx * 1.7, ncy + ny * nR * 1.15 + ny * 1.7 - 0.85], 1.8, 'N', 'center', 600, true);
+  addText('A-NORTH', [ncx + nx * nR * 1.15 + nx * 1.8, ncy + ny * nR * 1.15 + ny * 1.8 - 0.9], 1.9, 'N', 'center', 600, true);
 
-  /* ---- M. Borderless Inline Legend (opposite side of title block, zero boxes/tables) ---- */
-  const legW = 166;
-  const xLeg = st.tb === 'R' ? Mg + 4 : Wp - Mg - 4 - legW;
-  const yTop = Mg + 13.8;
-  const yBot = Mg + 8.0;
-  const sq = 2.8;
+  /* ---- Col 2: Full-Size Practice LEGEND fitting the bottom bar ---- */
+  const legX0 = xCol2 + 5.0;
+  const legW = xCol3 - xCol2 - 10.0;
+  addText('A-TITLE', [legX0, yBarTop - 4.4], 2.0, 'LEGEND · 범례', 'left', 700, true);
+  addPoly('A-TABLE-SUB', [[xCol2, yBarTop - 6.2], [xCol3, yBarTop - 6.2]], false, null, true);
 
-  /* Zone swatches (small solid squares + labels, 2x2 grid) */
-  const zItems = [
-    ['G-ZONE-RES',  '주거지역',   xLeg,      yTop],
-    ['G-ZONE-SEMI', '준주거지역', xLeg + 24, yTop],
-    ['G-ZONE-COM',  '상업지역',   xLeg,      yBot],
-    ['G-ZONE-PARK', '공원·녹지',  xLeg + 24, yBot]
+  const r1 = Mg + 13.0, r2 = Mg + 7.8, r3 = Mg + 2.6;
+  const sq = 3.2;
+  const cW = legW / 4;
+
+  /* Column 2-1: Zoning swatches (4 items in 2x2 sub-grid) */
+  const zGrid = [
+    ['G-ZONE-RES',  '주거지역',   legX0,            r1],
+    ['G-ZONE-SEMI', '준주거지역', legX0 + cW * 0.54, r1],
+    ['G-ZONE-COM',  '상업지역',   legX0,            r2],
+    ['G-ZONE-PARK', '공원·녹지',  legX0 + cW * 0.54, r2]
   ];
-  for(const [lay, lbl, x, y] of zItems){
+  for(const [lay, lbl, x, y] of zGrid){
     addHatch(lay, [[x, y], [x + sq, y], [x + sq, y + sq], [x, y + sq]], true);
     addPoly('A-KEYPLAN', [[x, y], [x + sq, y], [x + sq, y + sq], [x, y + sq]], true, null, true);
-    addText('A-TITLE', [x + sq + 1.6, y + 0.5], 1.6, lbl, 'left', 400, true);
+    addText('A-TITLE', [x + sq + 1.8, y + 0.6], 1.8, lbl, 'left', 500, true);
   }
+  addPoly('G-DISTRICT', [[legX0, r3 + 1.5], [legX0 + 8.0, r3 + 1.5]], false, 'CENTER', true);
+  addText('A-TITLE', [legX0 + 9.8, r3 + 0.6], 1.75, '지구단위계획구역계', 'left', 400, true);
 
-  /* Line & symbol legend (right of zone swatches, 2 rows x 3 cols) */
-  const sx1 = xLeg + 52, sx2 = xLeg + 92, sx3 = xLeg + 130;
-  const lnLen = 6.5;
+  /* Column 2-2 & 2-3: Regulation lines */
+  const lx1 = legX0 + cW * 1.18, lx2 = legX0 + cW * 2.18, lx3 = legX0 + cW * 3.12;
+  const lnLen = 8.5;
   const drawLegLine = (lay, x, y, lbl, lt) => {
-    addPoly(lay, [[x, y + 1.3], [x + lnLen, y + 1.3]], false, lt, true);
-    addText('A-TITLE', [x + lnLen + 1.8, y + 0.5], 1.6, lbl, 'left', 400, true);
+    addPoly(lay, [[x, y + 1.5], [x + lnLen, y + 1.5]], false, lt, true);
+    addText('A-TITLE', [x + lnLen + 2.0, y + 0.6], 1.8, lbl, 'left', 400, true);
   };
-  drawLegLine('G-SITE-BOUNDARY', sx1, yTop, '대상지 경계 (1획지)', null);
-  drawLegLine('G-ACTIVE-EDGE',   sx1, yBot, '가로활성화 (1–2F 상가)', null);
-  drawLegLine('G-BLDG-LINE',     sx2, yTop, '건축선 (주변)', 'DASHED');
-  drawLegLine('G-LIMIT-LINE',    sx2, yBot, '한계선 (주변)', 'DASHDOT');
+  drawLegLine('G-SITE-BOUNDARY', lx1, r1, '대상지 경계 (1획지)', 'PHANTOM');
+  drawLegLine('G-ACTIVE-EDGE',   lx1, r2, '가로활성화 (1–2F 상가)', null);
+  drawLegLine('G-BLDG-LINE',     lx2, r1, '건축선', 'DASHED');
+  drawLegLine('G-LIMIT-LINE',    lx2, r2, '건축한계선', 'DASHDOT');
 
-  /* Pedestrian entry △ symbol */
+  /* Column 2-4: Entry & traffic symbols (Red Ped Arrow, Blue Car Arrow, Vehicle Prohibited) */
+  addArrow('G-PED-ARROW', { x: lx3, y: r1 + 1.5 }, { x: lx3 + 7.5, y: r1 + 1.5 }, 2.6, 1.3, true);
+  addText('A-TITLE', [lx3 + 9.4, r1 + 0.6], 1.8, '보행 주출입구', 'left', 400, true);
+
+  addArrow('G-CAR-ARROW', { x: lx3, y: r2 + 1.5 }, { x: lx3 + 7.5, y: r2 + 1.5 }, 2.6, 1.3, true);
+  addText('A-TITLE', [lx3 + 9.4, r2 + 0.6], 1.8, '지하주차장 입구', 'left', 400, true);
+
   {
-    const cx = sx3 + 3.0, cy = yTop + 1.3, tr = 1.5;
-    const tpts = [[cx, cy + tr], [cx - tr * 0.85, cy - tr * 0.65], [cx + tr * 0.85, cy - tr * 0.65]];
-    addHatch('G-PED-ENTRY', tpts, true);
-    addPoly('G-PED-ENTRY', tpts, true, null, true);
-    addText('A-TITLE', [sx3 + lnLen + 1.8, yTop + 0.5], 1.6, st.guide.pedStatus === 'confirmed' ? '보행 주출입구' : '보행 주출입구 (후보)', 'left', 400, true);
-  }
-  /* Vehicle entry prohibited ⊗ symbol */
-  {
-    const cx = sx3 + 3.0, cy = yBot + 1.3, cr = 1.35;
+    const cx = lx3 + 3.6, cy = r3 + 1.5, cr = 1.5;
     addCircle('G-NO-CAR', [cx, cy], cr, true);
     addPoly('G-NO-CAR', [[cx - cr * 0.7, cy - cr * 0.7], [cx + cr * 0.7, cy + cr * 0.7]], false, null, true);
     addPoly('G-NO-CAR', [[cx - cr * 0.7, cy + cr * 0.7], [cx + cr * 0.7, cy - cr * 0.7]], false, null, true);
-    addText('A-TITLE', [sx3 + lnLen + 1.8, yBot + 0.5], 1.6, '차량출입불허 (DXF)', 'left', 400, true);
+    addText('A-TITLE', [lx3 + 9.4, r3 + 0.6], 1.8, '차량출입불허구간', 'left', 400, true);
   }
+
+  /* ---- Col 3: Practice 4-Cell Regulation Key (Seoul Naegok / Dangsan standard) ---- */
+  addText('A-TITLE', [xCol3 + 4.5, yBarTop - 4.4], 1.9, '가구 · 획지 규제 기호', 'left', 700, true);
+  addPoly('A-TABLE-SUB', [[xCol3, yBarTop - 6.2], [Wp - Mg, yBarTop - 6.2]], false, null, true);
+
+  const rx0 = xCol3 + 5.0, rx1 = Wp - Mg - 5.0, rxm = (rx0 + rx1) / 2;
+  const ry0 = Mg + 2.4, ry1 = ry0 + 4.8, ry2 = ry1 + 4.8, ry3 = ry2 + 4.8;
+  addPoly('A-TABLE', [[rx0, ry0], [rx1, ry0], [rx1, ry3], [rx0, ry3]], true, null, true);
+  addPoly('A-TABLE', [[rx0, ry2], [rx1, ry2]], false, null, true);
+  addPoly('A-TABLE-SUB', [[rx0, ry1], [rx1, ry1]], false, null, true);
+  addPoly('A-TABLE-SUB', [[rxm, ry0], [rxm, ry2]], false, null, true);
+
+  addText('A-TITLE', [(rx0 + rx1) / 2, ry2 + 1.6], 1.65, '허용 · 권장용도', 'center', 600, true);
+  addText('A-TITLE', [(rx0 + rxm) / 2, ry1 + 1.6], 1.6, '용적률 (%)', 'center', 400, true);
+  addText('A-TITLE', [(rxm + rx1) / 2, ry1 + 1.6], 1.6, '최고층수', 'center', 600, true);
+  addText('A-TITLE', [(rx0 + rxm) / 2, ry0 + 1.6], 1.6, '건폐율 (%)', 'center', 400, true);
+  addText('A-TITLE', [(rxm + rx1) / 2, ry0 + 1.6], 1.6, '최저층수', 'center', 400, true);
 
   return {
     meta: { Wp, Hp, Mg, Wd, Hd, S, k, mode: st.mode, tone: st.tone, Wsb, sbL },
@@ -1085,7 +1082,7 @@ function layerColor(lay, tone){
   if(tone === 'bw'){
     if(sp.bw) return rgbHex(sp.bw);
     if(sp.plot === false) return '#cbd5e1';
-    return lay === 'A-TITLE-SUB' || lay === 'G-ROAD' || lay === 'G-TRAFFIC' ? '#64748b' : '#111111';
+    return lay === 'A-TITLE-SUB' || lay === 'G-ROAD' || lay === 'G-TRAFFIC' || lay === 'A-TABLE-SUB' ? '#64748b' : '#111111';
   }
   return rgbHex(sp.rgb || [15, 23, 42]);
 }
@@ -1101,7 +1098,6 @@ function renderSvg(doc, opt = {}){
     groups.get(lay).push(str);
   };
 
-  /* Draw hatches first inside their layer groups (keyplan hatches go above white mask) */
   for(const h of doc.hatches){
     const col = layerColor(h.lay, tone);
     const d = h.loops.map(P => 'M' + P.map(p => n2(p.x) + ' ' + n2(-p.y)).join('L') + 'Z').join('');
@@ -1129,12 +1125,12 @@ function renderSvg(doc, opt = {}){
     }
   }
 
-  /* Deterministic architectural draw order (zones -> context -> guidelines -> keyplan -> text -> frame) */
   const ORDER = [
     'G-ZONE-PARK', 'G-ZONE-RES', 'G-ZONE-SEMI', 'G-ZONE-COM', 'G-ZONE-SITE',
-    'G-BLDG-EXIST', 'G-BLDG-PLAN', 'G-ROAD', 'G-TRAFFIC', 'G-PARCEL', 'G-DISTRICT',
-    'G-BLDG-LINE', 'G-LIMIT-LINE', 'G-NO-CAR', 'G-ACTIVE-EDGE', 'G-SITE-BOUNDARY', 'G-PED-ENTRY',
-    'G-ANNO-SUB', 'G-ANNO-MAIN',
+    'G-BLDG-EXIST', 'G-BLDG-PLAN', 'G-ROAD', 'G-TRAFFIC', 'G-DISTRICT',
+    'G-BLDG-LINE', 'G-LIMIT-LINE', 'G-NO-CAR', 'G-ACTIVE-EDGE', 'G-SITE-BOUNDARY',
+    'G-PED-ARROW', 'G-CAR-ARROW',
+    'A-TABLE-SUB', 'A-TABLE', 'G-ANNO-SUB', 'G-ANNO-MAIN',
     'A-KEYPLAN__MASK', 'A-KEYPLAN__FILL', 'A-KEYPLAN', 'A-KEYPLAN-FRAME',
     'A-PAPER', 'A-BORDER', 'A-TITLE-SB', 'A-TITLE-SUB', 'A-TITLE', 'A-NORTH', 'A-NORTH-AXIS'
   ];
@@ -1160,7 +1156,7 @@ function renderSvg(doc, opt = {}){
 }
 
 /* ============================================================================
-   7. AutoCAD AC1024 DXF Exporter (reusing CORE PLANNER DXF_TPL + TrueColor 420)
+   7. AutoCAD AC1024 DXF Exporter (PHANTOM + DASHED + CENTER + DASHDOT + TrueColor)
    ============================================================================ */
 function rgbInt(arr){
   return ((arr[0] & 255) << 16) | ((arr[1] & 255) << 8) | (arr[2] & 255);
@@ -1177,11 +1173,11 @@ function exportDxf(doc){
   const LWS = [0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211];
   const snapLw = v => LWS.reduce((b, x) => Math.abs(x - v) < Math.abs(b - v) ? x : b, 0);
 
-  /* Register DASHED, CENTER, DASHDOT linetypes in LTYPE table */
   const ltExtra =
     `0\nLTYPE\n5\n${H()}\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n2\nDASHED\n70\n0\n3\nDashed __ __ __\n72\n65\n73\n2\n40\n4.6\n49\n3.0\n74\n0\n49\n-1.6\n74\n0\n` +
     `0\nLTYPE\n5\n${H()}\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n2\nCENTER\n70\n0\n3\nCenter ____ _ ____\n72\n65\n73\n4\n40\n10.5\n49\n6.0\n74\n0\n49\n-1.5\n74\n0\n49\n1.5\n74\n0\n49\n-1.5\n74\n0\n` +
-    `0\nLTYPE\n5\n${H()}\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n2\nDASHDOT\n70\n0\n3\nDashDot ___ . ___\n72\n65\n73\n4\n40\n7.7\n49\n4.2\n74\n0\n49\n-1.4\n74\n0\n49\n0.7\n74\n0\n49\n-1.4\n74\n0\n`;
+    `0\nLTYPE\n5\n${H()}\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n2\nDASHDOT\n70\n0\n3\nDashDot ___ . ___\n72\n65\n73\n4\n40\n7.7\n49\n4.2\n74\n0\n49\n-1.4\n74\n0\n49\n0.7\n74\n0\n49\n-1.4\n74\n0\n` +
+    `0\nLTYPE\n5\n${H()}\n330\n2\n100\nAcDbSymbolTableRecord\n100\nAcDbLinetypeTableRecord\n2\nPHANTOM\n70\n0\n3\nPhantom ____ _ _ ____\n72\n65\n73\n6\n40\n13.4\n49\n7.0\n74\n0\n49\n-1.4\n74\n0\n49\n1.1\n74\n0\n49\n-1.4\n74\n0\n49\n1.1\n74\n0\n49\n-1.4\n74\n0\n`;
 
   let layers = '';
   for(const lay of [...doc.layers].sort()){
@@ -1203,7 +1199,6 @@ function exportDxf(doc){
 
   const outEnts = [];
 
-  /* 1. SOLID HATCHES first (underneath lines & text) */
   for(const e of doc.hatches){
     const L = e.loops.filter(P => P.length >= 3);
     if(!L.length) continue;
@@ -1221,7 +1216,6 @@ function exportDxf(doc){
     outEnts.push(t + `75\n0\n76\n1\n98\n0\n`);
   }
 
-  /* 2. Polylines, Circles, Text */
   for(const e of doc.ents){
     if(e.k === 'mask') continue;
     if(e.k === 'pl'){
@@ -1250,8 +1244,8 @@ function exportDxf(doc){
     }
   }
 
-  let s = TPL
-    .replace('2\nLTYPE\n5\n2\n330\n0\n100\nAcDbSymbolTable\n70\n7\n', '2\nLTYPE\n5\n2\n330\n0\n100\nAcDbSymbolTable\n70\n10\n' + ltExtra)
+  const s = TPL
+    .replace('2\nLTYPE\n5\n2\n330\n0\n100\nAcDbSymbolTable\n70\n7\n', '2\nLTYPE\n5\n2\n330\n0\n100\nAcDbSymbolTable\n70\n11\n' + ltExtra)
     .replace('999\n%%LAYERS%%\n', layers)
     .replace('999\n%%ENTS%%\n', outEnts.join(''))
     .replace('%%SEED%%', (h + 1).toString(16).toUpperCase());
@@ -1260,7 +1254,7 @@ function exportDxf(doc){
 }
 
 /* ============================================================================
-   8. PNG Export with embedded pHYs DPI chunk (from tools/shared/mm-sheet.js)
+   8. PNG Export with embedded pHYs DPI chunk
    ============================================================================ */
 const CRC_TBL = (() => {
   const t = [];
@@ -1289,9 +1283,7 @@ function withPhys(buf, dpi){
 function exportPng(svgStr, doc, dpi = 300){
   const pw = Math.round(doc.meta.Wp / 25.4 * dpi);
   const ph = Math.round(doc.meta.Hp / 25.4 * dpi);
-  const sized = svgStr
-    .replace(/width="[^"]*"/, `width="${pw}"`)
-    .replace(/height="[^"]*"/, `height="${ph}"`);
+  const sized = svgStr.replace(/width="[^"]*"/, `width="${pw}"`).replace(/height="[^"]*"/, `height="${ph}"`);
   return new Promise((res, rej) => {
     const img = new Image();
     const url = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml;charset=utf-8' }));
@@ -1315,14 +1307,13 @@ function exportPng(svgStr, doc, dpi = 300){
 }
 
 /* ============================================================================
-   9. Browser DXF Upload Parser (reads original CAD layers, ignores GUIDE_*)
+   9. Browser DXF Upload Parser
    ============================================================================ */
 function parseDxfText(text, fileName){
   const lines = text.split(/\r?\n/);
   const SKIP = new Set(['0', 'GUIDE_PAPER', 'GUIDE_BORDER', 'GUIDE_NOTE', 'GUIDE_SYMBOL', 'GUIDE_ACTIVE', 'GUIDE_FILL', 'A-VPORT', 'VIEWPORTS', '종이', '해치', 'Defpoints']);
   let sec = null, curBlk = null, blkEnt = null, cur = null;
   const blocks = {}, ents = [];
-
   for(let i = 0; i + 1 < lines.length; i += 2){
     const code = lines[i].trim(), val = lines[i + 1].trim();
     if(code === '2' && (val === 'HEADER' || val === 'TABLES' || val === 'BLOCKS' || val === 'ENTITIES' || val === 'OBJECTS')){ sec = val; continue; }
@@ -1349,7 +1340,6 @@ function parseDxfText(text, fileName){
       }
     }
   }
-
   const layers = {};
   const put = (ly, item) => { (layers[ly] || (layers[ly] = [])).push(item); };
   for(let i = 0; i < ents.length; i++){
@@ -1399,8 +1389,8 @@ function renderCtbTable(tone){
   const tbody = $('ctb-table').querySelector('tbody');
   const keys = [
     'G-ZONE-RES', 'G-ZONE-SEMI', 'G-ZONE-SITE', 'G-ZONE-COM', 'G-ZONE-PARK',
-    'G-SITE-BOUNDARY', 'G-ACTIVE-EDGE', 'G-NO-CAR', 'G-BLDG-LINE', 'G-LIMIT-LINE', 'G-PED-ENTRY',
-    'G-ROAD', 'A-BORDER', 'A-TITLE', 'A-NORTH-AXIS'
+    'G-SITE-BOUNDARY', 'G-ACTIVE-EDGE', 'G-PED-ARROW', 'G-CAR-ARROW', 'G-NO-CAR',
+    'G-BLDG-LINE', 'G-LIMIT-LINE', 'G-ROAD', 'A-BORDER', 'A-TABLE'
   ];
   tbody.innerHTML = keys.map(k => {
     const sp = LAYER_SPEC[k];
@@ -1412,14 +1402,12 @@ function renderCtbTable(tone){
   }).join('');
 }
 
-function applyPv(){
-  $('pv-wrap').style.transform = `translate(${PV.x}px,${PV.y}px) scale(${PV.k})`;
-}
+function applyPv(){ $('pv-wrap').style.transform = `translate(${PV.x}px,${PV.y}px) scale(${PV.k})`; }
 function fitPreview(){
   const stage = $('stage'), wrap = $('pv-wrap'), svg = wrap.querySelector('svg');
   if(!svg) return;
   const sw = +svg.getAttribute('width') || 924, sh = +svg.getAttribute('height') || 653;
-  const pad = 36;
+  const pad = 32;
   const k = Math.min((stage.clientWidth - pad * 2) / sw, (stage.clientHeight - pad * 2) / sh);
   PV.k = Math.max(0.2, Math.min(4, k));
   PV.x = (stage.clientWidth - sw * PV.k) / 2;
@@ -1440,8 +1428,7 @@ function render(){
   const st = readState();
   lastDoc = buildSheetDoc(st);
   lastSvg = renderSvg(lastDoc, { preview: false });
-  const pvSvg = renderSvg(lastDoc, { preview: true });
-  $('pv-wrap').innerHTML = pvSvg;
+  $('pv-wrap').innerHTML = renderSvg(lastDoc, { preview: true });
   if(!PV.init) fitPreview(); else applyPv();
 
   const m = lastDoc.meta;
@@ -1453,7 +1440,6 @@ function render(){
     `개체: 선/문자 ${lastDoc.ents.length} · 해치 ${lastDoc.hatches.length} · 레이어 ${lastDoc.layers.length}`;
   renderCtbTable(st.tone);
 
-  /* Update print stylesheet & root */
   let pst = $('guide-print-style');
   if(!pst){ pst = document.createElement('style'); pst.id = 'guide-print-style'; document.head.appendChild(pst); }
   pst.textContent = `@page{size:${m.Wp}mm ${m.Hp}mm;margin:0}#print-root{width:${m.Wp}mm;height:${m.Hp}mm}`;
@@ -1472,7 +1458,6 @@ function stamp(){
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/* Segmented buttons */
 document.querySelectorAll('.seg').forEach(seg => {
   seg.addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -1482,7 +1467,6 @@ document.querySelectorAll('.seg').forEach(seg => {
   });
 });
 
-/* Inputs & checkboxes */
 let timer = null;
 document.querySelector('aside').addEventListener('input', e => {
   if(e.target.type === 'file') return;
@@ -1495,7 +1479,6 @@ document.querySelector('aside').addEventListener('change', e => {
   render();
 });
 
-/* DXF file upload */
 $('dxf-input').addEventListener('change', e => {
   const file = e.target.files[0];
   if(!file) return;
@@ -1510,7 +1493,6 @@ $('dxf-input').addEventListener('change', e => {
   fr.readAsText(file);
 });
 
-/* Export buttons */
 $('btn-dxf').onclick = () => {
   if(!lastDoc) return;
   const r = exportDxf(lastDoc);
@@ -1538,7 +1520,6 @@ $('btn-png').onclick = async () => {
 };
 $('btn-print').onclick = () => window.print();
 
-/* Preview pan & zoom */
 const stage = $('stage');
 stage.addEventListener('wheel', e => {
   e.preventDefault();
@@ -1568,7 +1549,6 @@ $('pz-out').onclick = () => { const r = stage.getBoundingClientRect(); zoomAt(0.
 $('pz-fit').onclick = fitPreview;
 window.addEventListener('resize', fitPreview);
 
-/* Expose API for automated verification */
 window.DISTRICT_GUIDE_API = { readState, buildSheetDoc, renderSvg, exportDxf, render };
 
 render();
