@@ -532,6 +532,7 @@ body{display:flex;flex-direction:column;margin:0}
 <!-- 원본은 세 파일 (D-98): 단위세대 엔진(window.JUHO, complex-site와 같은 파일) · 주호 채우기 엔진(window.UNITFILL). 게시본은 build.sh가 한 파일로 묶는다 -->
 <script src="../juho-unit-plan/engine.js"></script>
 <script src="unitfill.js"></script>
+<script src="syntaxanim.js"></script>
 <script src="roofv2core.js"></script>
 <script src="roofflat.js"></script>
 <script src="roofdetail.js"></script>
@@ -6085,7 +6086,7 @@ const LAYERS=[
   {id:'s11a',name:'지붕층 · 정상층 (주거층 · 경사지붕 · 드러난 경계벽 · 정상층 표시, S11a)',col:'--accent',on:true},
 ];
 const LY=Object.fromEntries(LAYERS.map(l=>[l.id,l]));
-const vis=id=>LY[id].on&&(PRES_MASK==null||presShow(id))   /* W13 (D-622): 발표 단계 마스크 */, locked=id=>!!LY[id].lock;
+const vis=id=>(window.SYNA&&SYNA.hold()?id==='core':LY[id].on)&&(PRES_MASK==null||presShow(id))   /* W13 (D-622): 발표 단계 마스크 */, locked=id=>!!LY[id].lock;
 let CC={};const col=v=>CC[v]||(CC[v]=getComputedStyle(document.documentElement).getPropertyValue(v).trim());
 
 /* ---------- 상호작용 상태 ---------- */
@@ -6146,10 +6147,10 @@ function drawPlan(){
     /* D-525 W1-1: 예각 자름 초록 빗금 · 라벨 끔 (클리핑 clipBevels는 그대로) */
   }
   const PUBV=PFLOOR!=null&&G&&G.closed&&PFLOOR<floorList(doc.P).base;   /* D-548 W4-2: 공공층 · 지하층은 기준층 주호 · 벽 · 방 · 문 · 가구를 부르지 않음 */
-  if(G&&G.closed&&!PUBV){try{drawUnits();drawWalls();drawWallCL();drawEnv();drawStruct();drawRooms();drawOpen();drawFurn();drawMan();drawEdx();drawFix();drawRoomNet();drawSight();drawZoning();drawVoids();drawMassPlan()}catch(err){console.error(err);if(!window._drawErr){window._drawErr=1;log('화면 일부를 그리지 못했습니다: '+err.message,'err')}}}
-  if(G&&G.closed){xLayer('P-그룹경계벽');if(vis('group')&&!PUBV)drawGroupLines();if(!PUBV&&!XR&&editOK())drawBwHud();xLayer('S-코어');if(vis('core'))doc.cores.forEach((c,k)=>{const gm=coreGeom(c);if(gm)drawCoreGeom(gm,{sel:sel&&sel.type==='core'&&sel.k===k})});
+  if(G&&G.closed&&!PUBV){try{if(window.SYNA&&SYNA.hold())SYNA.draw();else{drawUnits();drawWalls();drawWallCL();drawEnv();drawStruct();drawRooms();drawOpen();drawFurn();drawMan();drawEdx();drawFix();drawRoomNet();drawSight();drawZoning();drawVoids();drawMassPlan();if(window.SYNA)SYNA.drawFinal()}}catch(err){console.error(err);if(!window._drawErr){window._drawErr=1;log('화면 일부를 그리지 못했습니다: '+err.message,'err')}}}
+  if(G&&G.closed){xLayer('P-그룹경계벽');if(vis('group')&&!PUBV)drawGroupLines();if(!PUBV&&!XR&&editOK()&&!(window.SYNA&&SYNA.hold()))drawBwHud();xLayer('S-코어');if(vis('core'))doc.cores.forEach((c,k)=>{const gm=coreGeom(c);if(gm)drawCoreGeom(gm,{sel:sel&&sel.type==='core'&&sel.k===k})});
     try{drawS4dSpots()}catch(err){console.error(err)}if(ghost&&ghost.c){const gm=coreGeom(ghost.c);if(gm)drawCoreGeom(gm,{ghost:true,ok:ghost.ok})}}
-  drawFloorOverlay();if(G&&G.closed){try{drawBalc();drawMassOptBadges()}catch(e){console.error(e)}try{drawW6Fac(PFLOOR)}catch(e){console.error(e)}}try{drawAccess()}catch(e){console.error(e)}try{drawS9b()}catch(e){console.error(e)}try{drawHatch();drawWetAbove()}catch(e){console.error(e)}
+  if(!(window.SYNA&&SYNA.hold())){drawFloorOverlay();if(G&&G.closed){try{drawBalc();drawMassOptBadges()}catch(e){console.error(e)}try{drawW6Fac(PFLOOR)}catch(e){console.error(e)}}try{drawAccess()}catch(e){console.error(e)}try{drawS9b()}catch(e){console.error(e)}try{drawHatch();drawWetAbove()}catch(e){console.error(e)}}
   if(areaHL){ctx.beginPath();areaHL.polys.forEach(P=>{P.forEach((p,i)=>{const s=w2s(p);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()});ctx.fillStyle=col('--accent-soft');ctx.fill('evenodd')}
   // 중심선
   xLayer('A-중심선');if(vis('cl')&&doc.cl.pts.length){
@@ -6176,7 +6177,7 @@ function drawPlan(){
     const lb=lobbyOf(e);if(lb){xLayer('12.txt_cor');txt('ENT',add(q.mid,mul(q.nIn,q.half?q.half*0.4:1500)),{size:10,w:700,c:col('--svc')});xLayer('A-로비');const gm=coreGeom(lb.c);if(gm&&gm.outline&&gm.outline.length){const cc=centroid(gm.outline),s1=w2s(q.mid),s2=w2s(cc);ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.strokeStyle=col('--svc');ctx.lineWidth=1.2;ctx.setLineDash([2,3]);ctx.stroke();ctx.setLineDash([]);
       if(view.s>0.004)txt(`로비 · 출입구 ${k+1} (D-25)`,cc,{size:10,c:col('--svc'),bg:col('--canvas'),w:600})}}});
   if(vis('dim'))drawPlanDims();   /* W8-4 (D-608) 평면 치수선 */
-  try{w16PlanAnno()}catch(e){console.error('w16PlanAnno',e)}
+  if(!(window.SYNA&&SYNA.hold()))try{w16PlanAnno()}catch(e){console.error('w16PlanAnno',e)}
   xLayer('0');
   // 임시선
   if(mode==='pl'&&tmp.length){path(tmp);ctx.strokeStyle=col('--accent');ctx.lineWidth=1.5;ctx.stroke();
