@@ -1,3 +1,5 @@
+<meta charset="utf-8">
+<style>[hidden]{display:none!important}</style>
 <title>중정형 코어 플래너</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -508,6 +510,7 @@ body{display:flex;flex-direction:column;margin:0}
 <div id="startModal" class="ovl" hidden><div class="box"><strong>이전 작업이 있습니다</strong><p class="note">마지막으로 저장된 중심선·코어·파라미터를 불러올까요? 처음부터를 고르면 예시 중심선만 있는 상태로 시작하고, 이전 작업은 지워집니다.</p><div class="acts"><button class="btn2" id="stNew">처음부터</button><button class="btn" id="stResume" style="padding:0 14px">이어서 하기</button></div></div></div>
 <div id="fileMenu" class="pop" role="menu" hidden>
   <div class="ph">열기 · 가져오기</div>
+  <button class="mi" role="menuitem" data-fm="plan3f">3F 기준층 예시 열기 <span class="mk">PLAN 1 · 고정 도면</span></button>
   <button class="mi" role="menuitem" data-fm="openfile">파일 열기… <span class="mk">.json · 캔버스에 끌어 놓기</span></button>
   <button class="mi" role="menuitem" data-fm="paste">JSON 붙여 넣기… <span class="mk">open</span></button>
   <button class="mi" role="menuitem" data-fm="edxfin">편집용 DXF 가져오기… <span class="mk">edxfin · .dxf 끌어 놓기</span></button>
@@ -2373,10 +2376,11 @@ function doorPolish(cores){if(!DSP_ON()||typeof UNITFILL==='undefined'||!UNITFIL
 /* D-321 칸막이 단계 현관 제안 · 적용 버튼은 D-324에서 뺌 (현관 자리는 기준층 탐색 door_spine · doorShift가 고름 → 원라인 · 벽 · DXF · 칸막이 현관이 늘 같음). 엔진 경로 (u.doorSeg)는 시험용으로 남음: doc.P.doorAlt = 1 */
 /* D-329 (unitfill 2.5): 모서리 칸 다리 좌표 주호의 외벽 선분. facadeEdges (가로 · 중정 선 위 변, 세계 좌표)를 같은 다리 좌표로 옮겨 축 (v = 가로 방향 면 · s = 다른 팔 면)마다 {ax, at, lo, hi, side}. 사선은 뺌. 끄기 doc.P.cnExt = 0 */
 function extSv(E,fr){const out=[];(E||[]).forEach(e=>{const a=fr(e.p),b=fr(e.q);if(Math.abs(a.v-b.v)<30)out.push({ax:'v',at:Math.round((a.v+b.v)/2),lo:Math.min(a.s,b.s),hi:Math.max(a.s,b.s),side:e.side});else if(Math.abs(a.s-b.s)<30)out.push({ax:'s',at:Math.round((a.s+b.s)/2),lo:Math.min(a.v,b.v),hi:Math.max(a.v,b.v),side:e.side})});return out}
+function unitLegFrame(k,d,fl){const g=G.segs[k];return p=>{const r=sub(p,g.a),v=d/2-dot(r,g.nIn);return {s:Math.round(g.s0+dot(r,g.dir))+SV_OFF*(k+1),v:Math.round(fl?d-v:v)}}}
 function ufillInput(U){const fl=svFlip();return U.units.map(u=>{let parts=u.parts.map(P=>P.map(q=>svOf(q,fl))),pw=u.parts,roles=u.roles,kind=u.kind,wedge=[],net=u.net,area=u.area,cnv=null;
   let door=u.doorW?svOf(u.doorW,fl):null,cnExtL=null,cnMode=null,kite=[],bend=null,pentU=false,altO=null;
   if(u.kind==='cn'||(roles||[]).includes('corner')||parts.some(P=>!svOrth(P))){const S=cnSplit(u,fl);if(S&&S.parts.length){const n=G.segs.length,kA=(S.j-1+n)%n,kB=S.j,d=doc.P.d,ang=G.verts[S.j].ang,obt=+doc.P.cnObt===1&&ang>CN_OBT[0]&&ang<CN_OBT[1];/* D-285: 둔각 두 팔 + 꺾임 거실은 시험 단계 — 기본 끔 (방 윤곽 겹침 · 큰 쐐기, 측정) */
-      const frW=k=>{const g=G.segs[k],fr=p=>{const r=sub(p,g.a),v=d/2-dot(r,g.nIn);return {s:Math.round(g.s0+dot(r,g.dir))+SV_OFF*(k+1),v:Math.round(fl?d-v:v)}};return {parts:u.parts.map(P=>P.map(fr)),wedge:[],door:u.doorW?fr(u.doorW):null,mode:'frame'+(k===kA?'A':'B'),k,ext:+doc.P.cnExt===0?null:extSv(facadeEdges(u.parts,u.facE),fr)}};
+      const frW=k=>{const fr=unitLegFrame(k,d,fl);return {parts:u.parts.map(P=>P.map(fr)),wedge:[],door:u.doorW?fr(u.doorW):null,mode:'frame'+(k===kA?'A':'B'),k,ext:+doc.P.cnExt===0?null:extSv(facadeEdges(u.parts,u.facE),fr)}};
       const bz=u.z&&u.z.balc,pref=bz&&bz.seg===kB?'frameB':'frameA';
       /* D-322 (D-297 ③ 오각형 거실, 세션 3): 둔각 (CN_OBT) 모서리 사선 주호는 한 팔 좌표 (frameA · frameB 중 직교 부분이 큰 쪽)로 펴고, 사선 쪽 남는 조각 전부 = 연 (kite) → 거실에 붙임 (wedgeMerge), 엔진은 거실이 연 쪽 끝 칸을 덮게 함 (u.bend). 끄기 doc.P.pent = 0 */
       const pent=!obt&&+doc.P.pent!==0&&ang>CN_OBT[0]&&ang<CN_OBT[1];
@@ -6125,6 +6129,46 @@ function path(P,close){ctx.beginPath();P.forEach((p,i)=>{const s=w2s(p);i?ctx.li
 function txt(t,p,o={}){const s=w2s(p);ctx.save();ctx.font=`${o.w||400} ${o.size||11}px ${o.mono?'JetBrains Mono':'IBM Plex Sans KR'}, sans-serif`;ctx.fillStyle=o.c||col('--muted');ctx.textAlign=o.al||'center';ctx.textBaseline='middle';
   if(o.bg){const m=ctx.measureText(t);ctx.fillStyle=o.bg;ctx.fillRect(s.x-m.width/2-3+(o.dx||0),s.y-8+(o.dy||0),m.width+6,16);ctx.fillStyle=o.c||col('--muted')}
   ctx.fillText(t,s.x+(o.dx||0),s.y+(o.dy||0));ctx.restore()}
+// Opt-in, screen-only review in the independent Unit Planner's inert frame.
+var unitReviewPaint
+if(window.parent!==window && location.hash==='#unit-review'){
+  window.reviewUnit=function(data,overlay,audit,paint){
+    const fix=data.doc.fix
+    if(fix.id!==overlay.id || !fix.sourcePlan || fix.floor!==3)throw Error('3F 원본 불일치')
+    applyLoaded(migrateDoc(data),'3F 검토')
+    showPlan3F()
+    const units=UNITS.units.map(u=>({key:u.key,door:u.doorW,polys:unitPolys(u).map(poly=>poly.map(p=>[p.x,p.y]))}))
+    const check=audit(fix,units,overlay.boundary,w2s,s2w)
+    if(!(check.error<.01))throw Error('좌표 왕복 실패')
+    const target=ufillInput(UNITS).find(u=>u.key===check.candidate?.key)
+    const fl=svFlip()
+    const points=[...overlay.boundary,check.entry,...overlay.rings.flat(2),
+      ...overlay.walls.flatMap(w=>w.polygon),...overlay.fixed.flat(),...overlay.doors.flatMap(d=>d.points)]
+    check.frames=[]
+    for(const input of [target,target?.alt]){
+      if(!input?.cnMode?.startsWith('frame'))continue
+      const k=Math.round(input.parts[0][0].s/SV_OFF)-1
+      const project=unitLegFrame(k,doc.P.d,fl)
+      let max=0
+      for(const [x,y] of points){
+        const sv=project({x,y})
+        max=Math.max(max,dist({x,y},svToW(sv.s,sv.v,fl)))
+      }
+      check.frames.push({mode:input.cnMode,max})
+    }
+    window.reviewDifference=enabled=>{overlay.difference=enabled;draw()}
+    unitReviewPaint=()=>{
+      if(doc.fix?.id===overlay.id)paint(ctx,w2s,overlay,check)
+    }
+    window.focusReview=closeUp=>{
+      if(closeUp)Object.assign(view,{cx:71000,cy:59800,s:Math.min(W/17500,H/15000)})
+      else zoomExt()
+      draw()
+    }
+    window.focusReview(true)
+    return {...check,total:units.length}
+  }
+}
 function drawPlan(){
   if(!(W>0&&H>0)||!(view.s>0)||!isFinite(view.cx)||!isFinite(view.cy))return;CC={};xLayer('0');ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=col('--canvas');ctx.fillRect(0,0,W,H);
   if(!XR)drawGrid();
@@ -6139,6 +6183,17 @@ function drawPlan(){
   xLayer('A-대지경계');if(vis('site')){path(sitePoly,true);ctx.strokeStyle=col('--site');ctx.lineWidth=2;ctx.stroke();
     const c=sitePoly.reduce((a,p)=>add(a,p),{x:0,y:0});}
   xLayer('A-대지이격선');if(vis('setback')&&doc.P.setback>0){const sb=offsetSite(doc.P.setback);if(sb){path(sb,true);ctx.strokeStyle=col('--muted');ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([])}}
+  // The surveyed 3F sheet replaces the calculated plan only on its own floor.
+  if(doc.fix?.sourcePlan&&fixFloorOK()){
+    drawFix();
+    if(!XR && !XOFF && unitReviewPaint)unitReviewPaint();
+    if(!XR){
+      ctx.save();ctx.fillStyle=col('--canvas');ctx.fillRect(8,8,345,25);
+      ctx.font='12px sans-serif';ctx.fillStyle=col('--ink');ctx.textAlign='left';ctx.textBaseline='middle';
+      ctx.fillText('3F · PLAN 1 고정 도면   |   3D · 면적표는 기존 예시 기준',16,21);ctx.restore();
+    }
+    return;
+  }
   // 띠
   if(G&&G.closed&&G.outer){
     xLayer('A-외곽선_중정선');if(vis('band')){ctx.beginPath();[G.outer,G.inner].forEach(P=>{P.forEach((p,i)=>{const s=w2s(p);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()});
@@ -8034,7 +8089,7 @@ function thumbSVG(){const polys=[];if(G&&G.closed&&G.outer){polys.push({P:G.oute
   return `<svg viewBox="0 0 ${W2} ${H2}"><polygon points="${sitePoly.map(pt).join(' ')}" fill="none" stroke="var(--muted)" stroke-width=".8"/>${polys.map(o=>`<polygon points="${o.P.map(pt).join(' ')}" fill="${o.f||'none'}" stroke="${o.c}" stroke-width="${o.w}"/>`).join('')}</svg>`}
 function saveNow(){const L=getSaves();const id='s'+Date.now().toString(36);const u=UNITS?`코어 ${doc.cores.length} · ${UNITS.tot}세대`:(doc.cores.length?`코어 ${doc.cores.length}`:'코어 없음');
   L.unshift({id,name:`저장 ${L.length+1}`,at:new Date().toISOString(),summary:u,ver:FILE_VER,calc:calcState(),doc:JSON.parse(snapDoc()),rooms:roomsSnap(),thumb:thumbSVG()});if(putSaves(L)){curSave=id;log(`현재 상태를 '저장 ${L.length}'(으)로 저장했습니다.`,'res');renderSaves()}}
-function loadSave(id){const it=getSaves().find(x=>x.id===id);if(!it)return;let m;try{m=migrateDoc({...it,doc:it.doc})}catch(e){log(`'${it.name}'을(를) 불러오지 못했습니다: ${e.message}`,'err');return}curSave=id;applyLoaded(m,`'${it.name}' 불러오기`);renderSaves()}   /* D-366: 단계 · 옵션 번호도 되살림, 옵션 목록 없이 다음 단계 계산 */
+function loadSave(id){const it=getSaves().find(x=>x.id===id);if(!it)return;let m;try{m=migrateDoc({...it,doc:it.doc})}catch(e){log(`'${it.name}'을(를) 불러오지 못했습니다: ${e.message}`,'err');return}curSave=id;applyLoaded(m,`'${it.name}' 불러오기`);renderSaves();showPlan3F()}   /* D-366: 단계 · 옵션 번호도 되살림, 옵션 목록 없이 다음 단계 계산 */
 function renderSaves(){const L=getSaves();const el=$('#pane-saves');
   el.innerHTML=fixPaneHTML()+`<div class="grp"><h3>저장한 상태</h3><button class="btn" id="svNew">현재 상태 저장</button><p class="note">중심선, 파라미터, 출입구, 코어(현관 수정 포함)를 통째로 저장합니다. 썸네일을 누르면 그 상태로 바뀌고, 이름은 바로 고칠 수 있습니다. 이 브라우저에만 저장됩니다.</p></div>
   ${L.length?L.map(it=>`<div class="savecard${curSave===it.id?' on':''}"><button class="th" data-load="${it.id}" aria-label="${it.name} 불러오기">${it.thumb||''}</button>
@@ -8094,11 +8149,36 @@ async function unzipJson(u8,re=/\.json$/i,raw=false){const dv=new DataView(u8.bu
     const nm=new TextDecoder().decode(u8.subarray(o+30,o+30+nl)),s=o+30+nl+xl,data=u8.subarray(s,s+csz);
     if(re.test(nm)){const dec=d=>raw?d:new TextDecoder().decode(d);if(meth===0)return dec(data);if(meth===8&&typeof DecompressionStream!=='undefined'){const st=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return dec(new Uint8Array(await new Response(st).arrayBuffer()))}throw new Error('zip 압축 방식을 읽을 수 없습니다')}o=s+csz}
   throw new Error('zip 안에 .json이 없습니다')}
+// D-751: keep the project separate from the public widget and its generic examples.
+async function openPlan3F(){
+  const embedded=document.getElementById('plan3f-data');
+  if(!embedded&&location.protocol==='file:'){
+    log('examples/3f/plan-3f.json 파일을 선택하세요.','res');
+    openFile();return;
+  }
+  try{
+    let data;
+    if(embedded)data=JSON.parse(embedded.textContent);
+    else{
+      const res=await fetch(new URL('examples/3f/plan-3f.json',document.baseURI),{cache:'no-cache'});
+      if(!res.ok)throw Error(String(res.status));
+      data=await res.json();
+    }
+    if(data.format!=='ccp-2'||data.doc?.fix?.floor!==3||!data.doc.fix.sourcePlan||floorList(data.doc.P).base!==3)throw Error('기준층 형식 오류');
+    applyLoaded(migrateDoc(data),'3F 기준층 예시');
+    fixAutoSave();showPlan3F();
+  }catch(e){log('3F 예시 열기 실패 ('+e.message+'). 저장소의 examples/3f/plan-3f.json을 파일 열기로 선택하세요.','err')}
+}
+function showPlan3F(){
+  if(!doc.fix?.sourcePlan||doc.fix.floor!==3)return;
+  setAppMode('design');setSplit(1);setPaneKey(0,'b');zoomExt();draw();
+  log('3F · PLAN 1 고정 평면입니다. 면적표와 3D는 별도 엔진 계산 결과입니다.','res');
+}
 async function openFileObj(f){if(!f)return;try{const u8=new Uint8Array(await f.arrayBuffer()),zip=u8[0]===0x50&&u8[1]===0x4b;   /* D-379: .dxf (또는 .dxf가 든 zip) = 편집용 DXF 가져오기 */
     if(zip&&!/\.json$/i.test(f.name)){const d=await unzipJson(u8,/\.dxf$/i,true).catch(()=>null);if(d){edxOpenBytes(d,f.name);return}}
     const txt=zip?await unzipJson(u8):new TextDecoder().decode(u8);
     if(/\.dxf$/i.test(f.name)||/^\s*0\s*\r?\n\s*SECTION/.test(txt.slice(0,40))){edxOpenBytes(u8,f.name);return}
-    applyLoaded(migrateDoc(JSON.parse(txt)),`'${f.name}' 열기`);fixAutoSave()}
+    applyLoaded(migrateDoc(JSON.parse(txt)),`'${f.name}' 열기`);fixAutoSave();showPlan3F()}
   catch(e){console.error(e);log(`'${f.name}'을(를) 열지 못했습니다: ${e.message||e}. 이 위젯이 저장한 .json (ccp-1 · ccp-2)인지 확인하세요.`,'err')}}
 function openFile(){closePops();const i=$('#fileIn');i.value='';i.click()}
 /* ---------- 팝업 · 아이콘 카드 ---------- */
@@ -8118,7 +8198,7 @@ function initToolbar(){document.querySelectorAll('#w9Meas [data-cmd]').forEach(b
   {const pb=$('#procBtn');pb.classList.toggle('on',PROC_ON);pb.setAttribute('aria-pressed',String(PROC_ON));pb.onclick=procToggle}   /* W9-1: 과정 보기 = 상태바 왼쪽 하나 (▾ = 속도 · 건너뛰기 #procPop) */
   $('#fileBtn').onclick=()=>{const m=$('#fileMenu');if(!m.hidden){closePops();return}closePops();m.hidden=false;placePop(m,$('#fileBtn'));$('#fileBtn').setAttribute('aria-expanded','true');const f=m.querySelector('.mi:not([disabled])');if(f)f.focus()};
   $('#fileMenu').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{const a=b.dataset.fm;closePops();
-    if(a==='openfile')openFile();else if(a==='paste')openModal('open');else if(a==='savefile')saveFile();else if(a==='copy')openModal('save');else if(a==='dxf')exportDXF();else if(a==='dxfall')exportDXFAll();else if(a==='edxf')exportEDXF();else if(a==='png')exportPNG();else if(a==='svg')exportSVG();else if(a==='csv')exportCSV();else if(a==='edxfin')openFile();
+    if(a==='plan3f')openPlan3F();else if(a==='openfile')openFile();else if(a==='paste')openModal('open');else if(a==='savefile')saveFile();else if(a==='copy')openModal('save');else if(a==='dxf')exportDXF();else if(a==='dxfall')exportDXFAll();else if(a==='edxf')exportEDXF();else if(a==='png')exportPNG();else if(a==='svg')exportSVG();else if(a==='csv')exportCSV();else if(a==='edxfin')openFile();
     else if(a==='savetab'){saveNow();w9Tab('review','saves')}});
   $('#fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)openFileObj(f)};
   document.addEventListener('pointerdown',e=>{if(e.target.closest('#fileMenu,#recalcPop,#fileBtn,#w9Step,#procPop,#procMenuBtn'))return;if(!$('#fileMenu').hidden||!$('#recalcPop').hidden||!$('#procPop').hidden)closePops()},true);
@@ -9014,7 +9094,7 @@ function dxfCollect(fn,noCore){
   sel=null;hover=null;areaHL=null;dsLine=null;snapMark=null;ghost=null;tmp=[];if(mode==='pl'||mode==='ds')mode='idle';
   view.s=DXF_VIEW_S;XR={ents:[],lay:new Map(),frames:[]};const R=XR;XL='0';
   try{xRecStart();(fn||draw)()}finally{xRecStop();XR=null;XL='0';view.s=keep.s;sel=keep.sel;hover=keep.hover;areaHL=keep.areaHL;dsLine=keep.dsLine;snapMark=keep.snapMark;ghost=keep.ghost;tmp=keep.tmp;mode=keep.mode;draw()}
-  if(!noCore)R.frames.push(...dxfCoreFrames());return R}
+  if(!noCore&&!doc.fix?.sourcePlan)R.frames.push(...dxfCoreFrames());return R}
 /* 방위표·축척 막대·도면명: 화면 고정 요소라 가로채지 않고 대지 옆에 새로 그린다 */
 function dxfExtras(R){const xs=sitePoly.map(p=>p.x),ys=sitePoly.map(p=>p.y);const x1=Math.max(...xs),y1=Math.max(...ys),x0=Math.min(...xs),y0=Math.min(...ys);
   const c={x:x1+14000,y:y1-6000},r=4000,a=NORTH*Math.PI/180,rot=p=>({x:c.x+p.x*Math.cos(a)+p.y*Math.sin(a),y:c.y-p.x*Math.sin(a)+p.y*Math.cos(a)});
@@ -9308,7 +9388,9 @@ function edxText(C,useO){const WP=p=>useO?localToWorld(p,0):p,rot0=useO&&SITE_FR
   let s=DXF_TPL.replace('999\n%%LAYERS%%\n',layers).replace('999\n%%ENTS%%\n',out.join(''));const nb=C.blocks.size;
   if(nb){s=s.replace('BLOCK_RECORD\n5\n9\n330\n0\n100\nAcDbSymbolTable\n70\n2\n',`BLOCK_RECORD\n5\n9\n330\n0\n100\nAcDbSymbolTable\n70\n${2+nb}\n`).replace('0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n',brec+'0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n').replace('0\nENDSEC\n0\nSECTION\n2\nENTITIES\n',blks+'0\nENDSEC\n0\nSECTION\n2\nENTITIES\n')}
   s=s.replace('%%SEED%%',(h+1).toString(16).toUpperCase());return {text:s,nEnt:out.length,nLay:lays.size,nBlk:nb}}
-async function exportEDXF(){let C,r;try{C=edxCollect();r=edxText(C,doc.P.dxfOrigin!==false)}catch(e){console.error(e);log('편집용 DXF를 만들지 못했습니다: '+e.message,'err');return}
+async function exportEDXF(){
+  if(doc.fix?.sourcePlan&&!confirm('편집용 DXF에는 PLAN 1 대신 기존 엔진 주호가 들어갑니다. 3F 고정 도면은 일반 DXF 내보내기를 사용하세요. 기존 엔진 주호를 내보낼까요?'))return;
+  let C,r;try{C=edxCollect();r=edxText(C,doc.P.dxfOrigin!==false)}catch(e){console.error(e);log('편집용 DXF를 만들지 못했습니다: '+e.message,'err');return}
   const now=new Date(),stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`,name=`core-planner_${stamp}_edit_${floorList(doc.P).base}F.dxf`,bytes=new TextEncoder().encode(r.text);
   log(`편집용 DXF (DXF-EDIT.md 약속, D-379): 기준층 ${floorList(doc.P).base}층 · 선 ${C.lines.length} · 코어 블록 ${r.nBlk}종 ${C.ins.length}개 · 방 글자 ${C.texts.filter(t=>t.lay===EDX.room).length}${C.R?'':' (③ 칸막이 결과가 없어 주호 안 벽 · 문 없이)'}${C.altN?` · 다른 팔 좌표 모서리 주호 ${C.altN}개는 안 칸막이 빼고 (D-330 좌표가 이웃과 겹침)`:''} · ${fmt(bytes.length/1024,0)}KB. 라이노에서 E- 레이어만 고쳐 파일 ▾ → 편집용 DXF 가져오기로 돌려보내세요.`,'res');
   const dl=await DLP;if(dl){try{await dl.save({filename:name.replace(/\.dxf$/,'.zip'),data:zipStore(name,bytes)});log('저장했습니다 (zip 안에 .dxf).','res')}catch(e){const c=e&&e.code;log(c==='declined'?'저장을 취소했습니다.':`저장하지 못했습니다 (${c||e}).`,c==='declined'?'':'err')}return}
@@ -9492,7 +9574,7 @@ var FIX_SUP=null,FIX_SK=null,FIX_DRAW=false;
 const FIX_STG=['','① 코어','② 주호','③ 칸막이','④ 가구'];
 const FIX_DER={'02.wal_str':['02.wal_all','02.wal_rc','02.wal_non','10.hat_pch'],'02.wal_cor':['02.wal_all','02.wal_rc','10.hat_pch'],'02.wal_nlb':['02.wal_all','02.wal_non'],'02.wal_ilb':['02.wal_all','02.wal_rc'],'03.win_gls':['03.win_fra','03.win_cut'],'04.dor_lea':['04.dor_swg','04.dor_cut']};
 function fixSup(){const F=doc&&doc.fix;if(!F||!F.L){FIX_SUP=null;FIX_SK=null;return null}const k=F.id+'|'+Object.keys(F.L).join(',');if(FIX_SK===k&&FIX_SUP)return FIX_SUP;const s=new Set();Object.keys(F.L).forEach(c=>{s.add(c);(FIX_DER[c]||[]).forEach(x=>s.add(x))});(F.T||[]).forEach(t=>s.add(t.code));FIX_SUP=s;FIX_SK=k;return s}
-function fixFloorOK(){if(PFLOOR==null)return true;try{return PFLOOR>=floorList(doc.P).base}catch(e){return true}}
+function fixFloorOK(){if(doc.fix?.sourcePlan)return (PFLOOR??floorList(doc.P).base)===doc.fix.floor;if(PFLOOR==null)return true;try{return PFLOOR>=floorList(doc.P).base}catch(e){return true}}
 function fixHid(n){if(FIX_DRAW||typeof doc==='undefined'||!doc||!doc.fix)return false;const S=fixSup();if(!S)return false;const r=ltRow(n);return !!(r&&r[0]&&S.has(r[0])&&fixFloorOK())}
 function fixLv(){const F=doc&&doc.fix;return F?(F.all?4:(+F.lock||0)):0}
 function fixSig(lv){const a=[doc.cl,doc.cores.map(c=>[c.t,Math.round(c.s),!!c.mir,!!c.flip]),doc.ents,doc.P.d];if(lv>=2)a.push(geomKey(),doc.wallPin||null,doc.unitType||null);if(lv>=3)a.push(Object.keys(doc.manual||{}).sort().map(k=>[k,doc.manual[k].at]));if(lv>=4)a.push(doc.manualFl||null,doc.balcPin||null);return JSON.stringify(a)}
@@ -9503,9 +9585,14 @@ function fixGuard(){const F=doc&&doc.fix,lv=fixLv();if(!F||!lv||!F.sig||!F.snap)
 function drawFix(){const F=doc.fix;if(!F||!F.L||!fixFloorOK())return;FIX_DRAW=true;ctx.save();try{
     Object.keys(F.L).forEach(c=>{const r=LTAB.find(x=>x[0]===c);if(!r)return;xLayer(r[3][0]);if(XOFF)return;
       ctx.strokeStyle=/^(02\.wal_cor|08\.)/.test(c)?col('--core'):/^02\.wal_(str|ilb)/.test(c)?col('--ink'):/^0[34]\./.test(c)?col('--accent'):col('--muted');ctx.lineWidth=/^02\.wal_(str|cor)/.test(c)?1.4:/^02\.wal_(ilb|nlb)/.test(c)?1.1:.8;ctx.setLineDash([]);
-      F.L[c].forEach(o=>{if(!o.p||o.p.length<2)return;path(o.p.map(q=>({x:q[0],y:q[1]})),!!o.c);ctx.stroke()})});
-    if(view.s>0.004||XR)(F.T||[]).forEach(t=>{const r=LTAB.find(x=>x[0]===t.code);if(!r)return;xLayer(r[3][0]);if(!XOFF)txt(t.t,{x:t.p[0],y:t.p[1]},{size:10,c:col('--ink')})});
-    if(!XR){FIX_DRAW=false;xLayer('A-고정도면 표시');if(!XOFF){(F.fixes||[]).forEach((f,i)=>{const s=w2s({x:f.p[0],y:f.p[1]});ctx.strokeStyle=col('--warn');ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.stroke()});
+      F.L[c].forEach(o=>{
+        if(o.center&&o.radius>0){
+          const p=w2s({x:o.center[0],y:o.center[1]});
+          ctx.beginPath();ctx.arc(p.x,p.y,o.radius*view.s,0,2*Math.PI);ctx.stroke();return;
+        }
+        if(!o.p||o.p.length<2)return;path(o.p.map(q=>({x:q[0],y:q[1]})),!!o.c);ctx.stroke()})});
+    if(view.s>(F.sourcePlan?0.014:0.004)||XR)(F.T||[]).forEach(t=>{const r=LTAB.find(x=>x[0]===t.code);if(!r)return;xLayer(r[3][0]);if(!XOFF)txt(t.t,{x:t.p[0],y:t.p[1]},{size:10,c:col('--ink')})});
+    if(!XR&&!F.sourcePlan){FIX_DRAW=false;xLayer('A-고정도면 표시');if(!XOFF){(F.fixes||[]).forEach((f,i)=>{const s=w2s({x:f.p[0],y:f.p[1]});ctx.strokeStyle=col('--warn');ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.stroke()});
       (F.errs||[]).forEach(f=>{const s=w2s({x:f.p[0],y:f.p[1]});ctx.strokeStyle=col('--err');ctx.lineWidth=1.5;ctx.strokeRect(s.x-5,s.y-5,10,10)})}}
   }finally{FIX_DRAW=false;ctx.restore();xLayer('0')}}
 function fixAutoSave(){const F=doc.fix;if(!F||!F.id)return;const L=getSaves();if(L.some(x=>x.fid===F.id))return;const id='s'+Date.now().toString(36);
@@ -9518,9 +9605,10 @@ function fixClear(){if(!doc.fix){log('고정 도면이 없습니다.','err');ret
 function fixGo(n){const F=doc.fix;if(!F){log('고정 도면이 없습니다.','err');return}const A=[...(F.errs||[]).map(e=>({...e,lv:'err'})),...(F.fixes||[]).map(e=>({...e,lv:'fix'}))],e=A[+n-1];if(!e){log('그 번호가 없습니다.','err');return}view.cx=e.p[0];view.cy=e.p[1];view.s=Math.max(view.s,0.05);draw();log(`${n}: ${e.lv==='err'?'못 읽음':'고침 (ai-draft)'} · ${e.code} · ${e.why}`,e.lv==='err'?'err':'')}
 function fixPaneHTML(){const F=doc.fix;if(!F)return '';const h=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const m=F.meas||{};
   const A=[...(F.errs||[]).map(e=>({...e,lv:'err'})),...(F.fixes||[]).map(e=>({...e,lv:'fix'}))];
-  return `<div class="grp"><h3>고정 도면 (D-730)</h3><p class="note">${h(F.src||F.name)} · Claude가 넣음 ${F.at?new Date(F.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}<br>받은 단계: ${(F.stages||[]).map(s=>FIX_STG[s]).join(' · ')||'—'}<br>잠금: <b>${F.all?'전체 (모든 단계 · 탐색 멈춤)':F.lock?FIX_STG[F.lock]+'까지 (뒤 단계는 엔진)':'풂'}</b></p>
+  const plan=F.sourcePlan&&Array.isArray(F.labels)?`<p class="note">3F 원본 표기 · ${F.labels.length}세대 · 합계 ${F.labels.reduce((n,u)=>n+Number(u.area),0)}㎡ (표기 합산)<br>기존 계산 예시와 윤곽이 다릅니다. 3D와 면적표는 원본 평면을 반영하지 않습니다.</p>`:'';
+  return `<div class="grp">${plan}<h3>고정 도면 (D-730)</h3><p class="note">${h(F.src||F.name)} · 불러온 도면 ${F.at?new Date(F.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}<br>받은 단계: ${(F.stages||[]).map(s=>FIX_STG[s]).join(' · ')||'—'}<br>잠금: <b>${F.all?'전체 (모든 단계 · 탐색 멈춤)':F.lock?FIX_STG[F.lock]+'까지 (뒤 단계는 엔진)':'풂'}</b></p>
   <div class="acts"><button class="btn2" data-fixl="recv">받은 단계까지</button><button class="btn2" data-fixl="all">전체 잠금</button><button class="btn2" data-fixl="off">잠금 풀기</button></div>
-  <p class="note">실수로 보고 고친 곳 ${(F.fixes||[]).length} (ai-draft, 노란 원) · 못 읽은 곳 ${(F.errs||[]).length} (빨간 네모)${m.coreSame!=null?` · 코어 엔진과 같음 ${m.coreSame} / 다름 ${m.coreDiff}`:''}${m.unitOk!=null?` · 주호 엔진에 넣음 ${m.unitOk} (손 편집 ${m.unitChg}) / 윤곽 달라 측정만 ${m.unitBad}`:''}</p>
+  <p class="note">${F.sourcePlan?'엔진 변환 시도에서 보정한 곳':'실수로 보고 고친 곳'} ${(F.fixes||[]).length} ${F.sourcePlan?'(원본 유지)':'(ai-draft, 노란 원)'} · 진단 ${(F.errs||[]).length}건${m.coreSame!=null?` · 코어 엔진과 같음 ${m.coreSame} / 다름 ${m.coreDiff}`:''}${m.unitOk!=null?` · 주호 엔진에 넣음 ${m.unitOk} (손 편집 ${m.unitChg}) / 윤곽 달라 측정만 ${m.unitBad}`:''}</p>
   ${A.slice(0,10).map((e,i)=>`<div class="meta"><button class="btn2" data-fixgo="${i+1}">${i+1}</button> ${e.lv==='err'?'✗':'△'} ${h(e.why)}</div>`).join('')}${A.length>10?`<p class="note">… ${A.length-10}개 더 (명령 fixgo 번호)</p>`:''}</div>`}
 function fixPaneBind(el){el.querySelectorAll('[data-fixl]').forEach(b=>b.onclick=()=>fixSetLock(b.dataset.fixl));el.querySelectorAll('[data-fixgo]').forEach(b=>b.onclick=()=>fixGo(b.dataset.fixgo))}
 const APP_MODES=['start','design','detail','print','pres'],APP_MODE_ID={start:'modeStart',design:'modeDesign',detail:'modeDetail',print:'modePrint',pres:'modePres'};
@@ -9706,7 +9794,7 @@ function startRender(){const el=typeof document!=='undefined'&&document.getEleme
   el.innerHTML=`<div class="w12">
   <div class="w12l">
     <h2 class="w12h">시작 <small>대지 · 중심선 · 링 폭 · 변 용도 → 설계</small></h2>
-    <section class="w12g"><h3>1 열기</h3><div class="w12btns"><button data-w12="open">저장 파일 · 편집용 DXF 열기…</button><span class="w12note">.json · .zip · .dxf — 이 화면에 끌어 놓아도 됩니다</span></div>
+    <section class="w12g"><h3>1 열기</h3><div class="w12btns"><button data-w12="plan3f">3F 기준층 예시 · PLAN 1</button><button data-w12="open">저장 파일 · 편집용 DXF 열기…</button><span class="w12note">.json · .zip · .dxf — 이 화면에 끌어 놓아도 됩니다</span></div>
       ${saves.length?`<div class="w12recent">${saves.map(it=>`<button class="w12rc" data-w12load="${esc(it.id)}" title="${esc(it.summary||'')}"><span class="th">${it.thumb||''}</span><span class="nm">${esc(it.name)}</span><span class="w12note">${esc(new Date(it.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</span></button>`).join('')}</div>`:'<p class="w12note">브라우저 저장함이 비어 있습니다 (설계 모드 검토 › 저장).</p>'}</section>
     <section class="w12g"><h3>2 중심선</h3><div class="w12cards">${W12_SHAPES.map(card).join('')}</div>
       <div class="w12btns"><button data-w12="pl">직접 그리기 (설계 모드 pl) →</button><span class="w12note">예시를 고르면 코어 · 손 편집 주호를 비웁니다 (되돌리기 Ctrl+Z).</span></div></section>
@@ -9726,7 +9814,7 @@ function startRender(){const el=typeof document!=='undefined'&&document.getEleme
   el.querySelectorAll('[data-w12use]').forEach(s=>s.onchange=()=>w12SetUse(+s.dataset.w12use,s.value));
   el.querySelectorAll('[data-w12com]').forEach(c=>c.onchange=()=>w12SetCom(+c.dataset.w12com,c.checked));
   const q=k=>el.querySelector(`[data-w12="${k}"]`);
-  q('open').onclick=()=>openFile();q('pl').onclick=()=>{setAppMode('design');try{zoomExt()}catch(e){}run('pl')};
+  q('plan3f').onclick=openPlan3F; q('open').onclick=()=>openFile();q('pl').onclick=()=>{setAppMode('design');try{zoomExt()}catch(e){}run('pl')};
   q('d').onchange=e=>w12SetD(e.target.value);q('auto1').onchange=e=>{W12.auto1=e.target.checked};q('pref').onchange=e=>w12Pref(e.target.checked);q('go').onclick=()=>w12Go();
   if(!el.dataset.w12dnd){el.dataset.w12dnd='1';el.addEventListener('dragover',e=>{e.preventDefault()});el.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)openFileObj(f)})}}
 /* 기록 (log)을 시작 화면에도 한 줄 (설계 모드 기록창은 숨어 있으므로) */
@@ -10218,7 +10306,7 @@ function w10PlanMarks(){if(typeof W8==='undefined'||!G||!G.closed||!LY.sec_line|
   EE.forEach((e,i)=>{const m=w2s(mul(add(e.a,e.b),.5)),o=w2s(add(mul(add(e.a,e.b),.5),e.out)),dl=Math.hypot(o.x-m.x,o.y-m.y)||1,dv={x:(o.x-m.x)/dl,y:(o.y-m.y)/dl},c={x:m.x+dv.x*46,y:m.y+dv.y*46};
     ctx.lineWidth=1;ctx.beginPath();ctx.arc(c.x,c.y,9,0,7);ctx.stroke();tri({x:c.x-dv.x*9,y:c.y-dv.y*9},{x:-dv.x,y:-dv.y},7);ctx.font='600 10px IBM Plex Sans KR, sans-serif';ctx.fillText('A-'+(201+i),c.x+dv.x*20,c.y+dv.y*20)});
   ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.restore()}
-if(typeof drawPlan==='function'){const _w10dp=drawPlan;drawPlan=function(){const r=_w10dp.apply(this,arguments);try{w10PlanMarks()}catch(e){}return r}}
+if(typeof drawPlan==='function'){const _w10dp=drawPlan;drawPlan=function(){const r=_w10dp.apply(this,arguments);try{if(!doc.fix?.sourcePlan||!fixFloorOK())w10PlanMarks()}catch(e){}return r}}
 /* 뷰 미니바: 해치 축척 · D1 / D2 입력 (change) */
 (function(){const el=document.getElementById('w9Vmb');if(!el)return;el.addEventListener('change',e=>{const t=e.target,o=w10dOpt();
   if(t.dataset.vmbSel==='dS'){o.dS=+t.value||100}else if(t.dataset.vmbNum){const v=Math.round(+t.value*1000);if(!(v>0))return;o[t.dataset.vmbNum]=v;if(o.D2<=o.D1)o.D2=o.D1+1000}else return;save();draw();w9Vmb()})})();
