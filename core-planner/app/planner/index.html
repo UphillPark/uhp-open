@@ -533,6 +533,18 @@ body{display:flex;flex-direction:column;margin:0}
 <div id="modal" hidden><div class="box"><strong id="mTitle"></strong><p class="note" id="mNote"></p><textarea id="mText" spellcheck="false"></textarea><div class="acts"><button class="btn2" id="mCancel">닫기</button><button class="btn2" id="mCopy">복사</button><button class="btn" id="mOk" style="padding:0 14px">불러오기</button></div></div></div>
 
 <!-- 원본은 세 파일 (D-98): 단위세대 엔진(window.JUHO, complex-site와 같은 파일) · 주호 채우기 엔진(window.UNITFILL). 게시본은 build.sh가 한 파일로 묶는다 -->
+<script>
+// The inert review loads a different document. Keep all of its autosaves
+// and view preferences in this frame only, including bundled modules.
+if(window.parent!==window && location.hash==='#unit-review'){
+  const reviewMemory=new Map()
+  Object.defineProperty(window,'localStorage',{value:{
+    getItem:key=>reviewMemory.get(String(key))??null,
+    setItem:(key,value)=>reviewMemory.set(String(key),String(value)),
+    removeItem:key=>reviewMemory.delete(String(key))
+  }})
+}
+</script>
 <script src="../juho-unit-plan/engine.js"></script>
 <script src="unitfill.js"></script>
 <script src="syntaxanim.js"></script>
@@ -6132,6 +6144,111 @@ function txt(t,p,o={}){const s=w2s(p);ctx.save();ctx.font=`${o.w||400} ${o.size|
 // Opt-in, screen-only review in the independent Unit Planner's inert frame.
 var unitReviewPaint
 if(window.parent!==window && location.hash==='#unit-review'){
+  // Run on detached cores. Station keys change on movement, so track the
+  // cloned core by object identity and each generated door by its index.
+  window.reviewEastStation=function(){
+    if(doc.fix?.id!=='3f-4711f10de4ad93e1')throw Error('PLAN 1 판본 불일치')
+    const i=doc.cores.findIndex(c=>c.t==='B' && c.s===14200)
+    if(i<0)throw Error('동측 기준 코어 없음')
+    const gm=coreGeom(doc.cores[i])
+    const center=points=>['x','y'].map(k=>{
+      const a=points.map(p=>p[k])
+      return (Math.max(...a)+Math.min(...a))/2
+    })
+    const cor=doc.fix.L['02.wal_cor']
+    const original=[175,189,193].flatMap(n=>cor[n].p.map(([x,y])=>({x,y})))
+    const source=center(original)
+    const base=center(gm.outline)
+    const shift=(source[0]-base[0])*gm.g.dir.x+(source[1]-base[1])*gm.g.dir.y
+    function state(cs,c,U){
+      const idx=cs.indexOf(c),g=coreGeom(c)
+      const active=U.units.filter(u=>u.core===idx).map(u=>({
+        key:u.key,di:u.door.di,door:u.doorW,
+        polys:unitPolys(u).map(poly=>poly.map(p=>[p.x,p.y]))
+      }))
+      // PLAN 1 has one instance of each straight type and two distinct K vertices.
+      const groups=cs.map((core,n)=>({
+        id:core.t+(core.t==='K'?core.vi:''),
+        doors:U.units.filter(u=>u.core===n).map(u=>u.door.di).sort((a,b)=>a-b),
+        auto:[...(U.autoOff[n]||[])],bad:U.units.filter(u=>u.core===n&&u.q?.bad).length
+      }))
+      return {groups,station:c.s,center:center(g.outline),total:U.units.length,
+        manual:c.off||[],auto:U.autoOff[idx]||[],active}
+    }
+    const before=state(doc.cores,doc.cores[i],UNITS)
+    const cs=structuredClone(doc.cores),c=cs[i]
+    c.s+=shift
+    const moved=coreGeom(c)
+    if(!moved.fit||moved.g.i!==gm.g.i)throw Error('동일 구간 이동 불가')
+    const after=state(cs,c,layoutView(cs,{full:true}))
+    // Re-run from a fresh copy. Freeze the baseline automatic exclusions
+    // independently of the manually disabled doors.
+    const locked=structuredClone(doc.cores),target=locked[i]
+    target.s+=shift
+    target.aoFix=[...before.auto]
+    const fixed=state(locked,target,layoutView(locked,{full:true}))
+    const ids=s=>s.active.map(a=>a.di).sort().join(',')
+    if(ids(before)!==ids(fixed))throw Error('기존 현관 유지 실패')
+    const axisX=gm.g.a.x+gm.g.dir.x*gm.loc
+    const west=points=>Math.min(...points.map(p=>p.x))
+    const offset={axisX,depth:doc.P.d,west:west(gm.outline),sourceWest:west(original)}
+    // D-104: band boundaries follow structural wall centre lines.
+    const str=doc.fix.L['02.wal_str']
+    const wallX=n=>center(str[n].p.map(([x,y])=>({x,y})))[0]
+    const band={west:wallX(5),east:wallX(99)}
+    band.axis=(band.west+band.east)/2
+    band.depth=band.east-band.west
+    function trialBand(freeze,axis=band.axis,depth=band.depth,north=shift){
+      const saved=doc,geometry=G,previousK=KSET
+      try{
+        doc=structuredClone(saved)
+        const pts=doc.cl.pts,j=gm.g.i
+        pts[j].x=pts[(j+1)%pts.length].x=axis
+        doc.P.d=depth
+        G=analyze()
+        if(G.errors.length)return {error:G.errors.join(' / ')}
+        kRefresh(doc.cores)
+        for(const corner of doc.cores.filter(item=>item.t==='K')){
+          const shape=kShape(corner)
+          if(!shape.valid||shape.doors.length<3)return {error:'모서리 '+corner.vi+' · '+shape.why}
+        }
+        const trial=doc.cores[i]
+        trial.s+=north
+        if(freeze==='all'){
+          doc.cores.forEach((core,n)=>{
+            if(core.t!=='K')core.aoFix=[...(UNITS.autoOff[n]||[])]
+          })
+        }else if(freeze)trial.aoFix=[...before.auto]
+        const g=coreGeom(trial)
+        if(!g.fit||g.g.i!==j)return {error:'동측 구간 이탈'}
+        const result=state(doc.cores,trial,layoutView(doc.cores,{full:true}))
+        if(freeze&&ids(before)!==ids(result))return {error:'기존 현관 유지 실패'}
+        return result
+      }finally{
+        doc=saved
+        G=geometry
+        KSET=previousK
+      }
+    }
+    band.auto=trialBand(false)
+    band.fixed=trialBand(true)
+    // SE leg must be at least 2d. With east face fixed, L=east-d/2-westVertex.
+    band.limit=(band.east-doc.cl.pts.at(-1).x)/2.5
+    band.stepDepth=300*Math.floor(band.limit/300)
+    band.stepAxis=band.east-band.stepDepth/2
+    band.stepAuto=trialBand(false,band.stepAxis,band.stepDepth)
+    band.stepFixed=trialBand(true,band.stepAxis,band.stepDepth)
+    band.allFixed=trialBand('all',band.stepAxis,band.stepDepth)
+    // With unchanged depth only the slack above 2d can be used at the SE corner.
+    band.slack=axisX-doc.cl.pts.at(-1).x-2*offset.depth
+    band.local=trialBand('all',axisX-band.slack,offset.depth)
+    const sample=(north,west)=>{
+      if(!Number.isFinite(north)||north<0||north>shift||![0,band.slack].includes(west))
+        throw Error('탐색 범위 이탈')
+      return trialBand('all',axisX-west,offset.depth,north)
+    }
+    return {source,shift,before,after,fixed,offset,band,sample}
+  }
   window.reviewUnit=function(data,overlay,audit,paint){
     const fix=data.doc.fix
     if(fix.id!==overlay.id || !fix.sourcePlan || fix.floor!==3)throw Error('3F 원본 불일치')
